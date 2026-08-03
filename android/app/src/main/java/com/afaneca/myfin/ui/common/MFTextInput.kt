@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,10 +40,11 @@ fun MFTextInput(
     suffix: @Composable (() -> Unit)? = null,
     supportingText: @Composable (() -> Unit)? = null,
     isError: Boolean = false,
+    shape: Shape = MaterialTheme.shapes.large,
 ) {
     OutlinedTextField(
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
+        shape = shape,
         value = value,
         onValueChange = onValueChange,
         label = { Text(text = label) },

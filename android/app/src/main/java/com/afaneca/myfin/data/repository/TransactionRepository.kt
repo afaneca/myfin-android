@@ -46,6 +46,7 @@ class TransactionRepository @Inject constructor(
                 accounts = dto.accounts?.map { acc -> acc.toDomain() } ?: emptyList(),
                 categories = dto.categories?.map { cat -> cat.toDomain() } ?: emptyList(),
                 entities = dto.entities?.map { ent -> ent.toDomain() } ?: emptyList(),
+                currency = transientDataSource.getSessionData()?.currency ?: "EUR",
             )
         }
     }

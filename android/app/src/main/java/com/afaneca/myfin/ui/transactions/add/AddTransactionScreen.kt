@@ -1,17 +1,25 @@
 package com.afaneca.myfin.ui.transactions.add
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -22,17 +30,38 @@ import com.afaneca.myfin.domain.model.Category
 import com.afaneca.myfin.domain.model.Entity
 import com.afaneca.myfin.domain.model.TransactionType
 import com.afaneca.myfin.domain.model.UserAccount
+import com.afaneca.myfin.ui.common.nav.LocalBottomSheetDismissInterceptor
 import java.math.BigDecimal
 
 @Composable
 fun AddTransactionScreen(
     viewModel: AddTransactionViewModel = hiltViewModel(),
+    onTransactionAdded: () -> Unit,
     goBackToList: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.mainState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val registerDismissInterceptor = LocalBottomSheetDismissInterceptor.current
+    var showDiscardConfirmation by remember { mutableStateOf(false) }
+
+    fun requestDismiss() {
+        if (uiState.hasChanges) {
+            showDiscardConfirmation = true
+        } else {
+            goBackToList()
+        }
+    }
+
+    DisposableEffect(registerDismissInterceptor, uiState.hasChanges) {
+        registerDismissInterceptor(if (uiState.hasChanges) ({ showDiscardConfirmation = true }) else null)
+        onDispose { registerDismissInterceptor(null) }
+    }
+
+    BackHandler(enabled = uiState.hasChanges && !showDiscardConfirmation) {
+        showDiscardConfirmation = true
+    }
 
     suspend fun showGenericError(@StringRes errorMessage: Int? = null) {
         snackbarHostState.showSnackbar(
@@ -51,17 +80,21 @@ fun AddTransactionScreen(
             .collect { effect ->
                 when (effect) {
                     is AddTransactionContract.Effect.ShowGenericError -> showGenericError(effect.errorMessage)
-                    AddTransactionContract.Effect.GoBackToList -> goBackToList()
+                    AddTransactionContract.Effect.GoBackToList -> {
+                        goBackToList()
+                        onTransactionAdded()
+                    }
                 }
             }
     }
 
     Box(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxSize(),
     ) {
         AddTransactionContent(
             uiState = uiState,
             onTypeUpdated = { viewModel.triggerEvent(AddTransactionContract.Event.TypeUpdated(it)) },
+            onDismissClicked = ::requestDismiss,
             onDateUpdated = { viewModel.triggerEvent(AddTransactionContract.Event.DateUpdated(it)) },
             onAmountUpdated = { viewModel.triggerEvent(AddTransactionContract.Event.AmountUpdated(it)) },
             onAccountFromUpdated = { viewModel.triggerEvent(AddTransactionContract.Event.AccountFromUpdated(it)) },
@@ -77,6 +110,29 @@ fun AddTransactionScreen(
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+
+    if (showDiscardConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDiscardConfirmation = false },
+            title = { Text(text = stringResource(R.string.discard_transaction_title)) },
+            text = { Text(text = stringResource(R.string.discard_transaction_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDiscardConfirmation = false
+                        goBackToList()
+                    },
+                ) {
+                    Text(text = stringResource(R.string.discard))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardConfirmation = false }) {
+                    Text(text = stringResource(R.string.keep_editing))
+                }
+            },
         )
     }
 }

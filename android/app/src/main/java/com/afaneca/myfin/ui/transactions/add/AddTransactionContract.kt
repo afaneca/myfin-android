@@ -21,9 +21,11 @@ object AddTransactionContract {
      * Persistent view state. Single object per logical section (might contain other objects inside it for better organization).
      */
     data class MainState(
+        val currency: String = "EUR",
         val isInitialized: Boolean = false,
         val isLoading: Boolean = false,
         val isLoadingFormData: Boolean = false,
+        val hasChanges: Boolean = false,
         val type: TransactionType? = null,
         val date: Long? = null,
         val amount: BigDecimal? = null,

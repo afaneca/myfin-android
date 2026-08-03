@@ -5,7 +5,7 @@ import com.squareup.moshi.JsonClass
 
 @JsonClass(generateAdapter = true)
 data class AutoCatResponseDto(
-    @Json(name = "category_id") val categoryId: Int?,
-    @Json(name = "entity_id") val entityId: Int?,
+    @Json(name = "selectedCategoryID") val categoryId: Int?,
+    @Json(name = "selectedEntityID") val entityId: Int?,
 )
 

@@ -1,6 +1,10 @@
 package com.afaneca.myfin.ui.common.nav
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -9,13 +13,24 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.scene.OverlayScene
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import androidx.navigation3.ui.NavDisplay
+
+val LocalBottomSheetDismissInterceptor =
+    compositionLocalOf<((() -> Unit)?) -> Unit> { { _ -> } }
 
 @Composable
 fun <T : Any> MFNavDisplay(
@@ -66,12 +81,34 @@ internal class BottomSheetScene<T : Any>(
     override val entries: List<NavEntry<T>> = listOf(entry)
 
     override val content: @Composable (() -> Unit) = {
+        var dismissInterceptor by remember { mutableStateOf<(() -> Unit)?>(null) }
+        val requestDismiss = {
+            dismissInterceptor?.invoke() ?: onBack()
+        }
+        val sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = { nextValue ->
+                if (nextValue == SheetValue.Hidden && dismissInterceptor != null) {
+                    dismissInterceptor?.invoke()
+                    false
+                } else {
+                    true
+                }
+            },
+        )
+
         ModalBottomSheet(
-            onDismissRequest = onBack,
+            onDismissRequest = requestDismiss,
             properties = modalBottomSheetProperties,
+            sheetState = sheetState,
             containerColor = MaterialTheme.colorScheme.surface,
+            contentWindowInsets = { WindowInsets.safeDrawing.union(WindowInsets.ime) },
         ) {
-            entry.Content()
+            CompositionLocalProvider(
+                LocalBottomSheetDismissInterceptor provides { dismissInterceptor = it },
+            ) {
+                entry.Content()
+            }
         }
     }
 }

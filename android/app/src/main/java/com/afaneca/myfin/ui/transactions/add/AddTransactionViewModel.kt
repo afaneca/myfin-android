@@ -40,6 +40,7 @@ class AddTransactionViewModel @Inject constructor(
                 _mainState.update {
                     it.copy(
                         accountFrom = event.account,
+                        hasChanges = true,
                         isSubmitButtonEnabled = isInputValid(accountFrom = event.account),
                     )
                 }
@@ -49,6 +50,7 @@ class AddTransactionViewModel @Inject constructor(
                 _mainState.update {
                     it.copy(
                         accountTo = event.account,
+                        hasChanges = true,
                         isSubmitButtonEnabled = isInputValid(accountTo = event.account),
                     )
                 }
@@ -58,6 +60,7 @@ class AddTransactionViewModel @Inject constructor(
                 _mainState.update {
                     it.copy(
                         amount = event.amount,
+                        hasChanges = true,
                         isSubmitButtonEnabled = isInputValid(amount = event.amount),
                     )
                 }
@@ -65,8 +68,9 @@ class AddTransactionViewModel @Inject constructor(
 
             AddTransactionContract.Event.AutoCategorizeClicked -> {
                 val state = mainState.value
-                val description = state.description ?: return
+                val description = state.description?.trim().takeUnless { it.isNullOrBlank() } ?: return
                 val amount = state.amount ?: return
+                if (amount <= BigDecimal.ZERO) return
                 viewModelScope.launch {
                     _mainState.update { it.copy(isLoadingAutoCategorization = true, isSubmitButtonEnabled = false) }
                     when (val result = autoCatUseCase(
@@ -106,7 +110,11 @@ class AddTransactionViewModel @Inject constructor(
 
             is AddTransactionContract.Event.CategoryUpdated -> {
                 _mainState.update {
-                    it.copy(category = event.category, isSubmitButtonEnabled = isInputValid())
+                    it.copy(
+                        category = event.category,
+                        hasChanges = true,
+                        isSubmitButtonEnabled = isInputValid(),
+                    )
                 }
             }
 
@@ -114,6 +122,7 @@ class AddTransactionViewModel @Inject constructor(
                 _mainState.update {
                     it.copy(
                         date = event.date,
+                        hasChanges = true,
                         isSubmitButtonEnabled = isInputValid(date = event.date),
                     )
                 }
@@ -121,19 +130,31 @@ class AddTransactionViewModel @Inject constructor(
 
             is AddTransactionContract.Event.DescriptionUpdated -> {
                 _mainState.update {
-                    it.copy(description = event.description, isSubmitButtonEnabled = isInputValid())
+                    it.copy(
+                        description = event.description,
+                        hasChanges = true,
+                        isSubmitButtonEnabled = isInputValid(),
+                    )
                 }
             }
 
             is AddTransactionContract.Event.EntityUpdated -> {
                 _mainState.update {
-                    it.copy(entity = event.entity, isSubmitButtonEnabled = isInputValid())
+                    it.copy(
+                        entity = event.entity,
+                        hasChanges = true,
+                        isSubmitButtonEnabled = isInputValid(),
+                    )
                 }
             }
 
             is AddTransactionContract.Event.IsEssentialUpdated -> {
                 _mainState.update {
-                    it.copy(isEssential = event.isEssential, isSubmitButtonEnabled = isInputValid())
+                    it.copy(
+                        isEssential = event.isEssential,
+                        hasChanges = true,
+                        isSubmitButtonEnabled = isInputValid(),
+                    )
                 }
             }
 
@@ -145,10 +166,12 @@ class AddTransactionViewModel @Inject constructor(
                     val accountTo = it.accountTo.takeIf { isAccountToVisible }
                     it.copy(
                         type = event.type,
+                        hasChanges = true,
                         accountFrom = accountFrom,
                         accountTo = accountTo,
                         isAccountFromVisible = isAccountFromVisible,
                         isAccountToVisible = isAccountToVisible,
+                        isEssential = it.isEssential && event.type == TransactionType.EXPENSE,
                         isSubmitButtonEnabled = isInputValid(
                             type = event.type,
                             accountFrom = accountFrom,
@@ -162,7 +185,9 @@ class AddTransactionViewModel @Inject constructor(
                 val state = mainState.value
                 val type = state.type ?: return
                 val amount = state.amount ?: return
+                if (amount <= BigDecimal.ZERO) return
                 val date = state.date ?: return
+                if (!isInputValid()) return
                 viewModelScope.launch {
                     _mainState.update { it.copy(isLoading = true, isSubmitButtonEnabled = false) }
                     when (addTransactionUseCase(
@@ -202,6 +227,9 @@ class AddTransactionViewModel @Inject constructor(
             it.copy(
                 isInitialized = true,
                 date = defaultDate,
+                type = TransactionType.EXPENSE,
+                isAccountFromVisible = true,
+                isAccountToVisible = false,
                 isSubmitButtonEnabled = isInputValid(date = defaultDate),
             )
         }
@@ -213,9 +241,10 @@ class AddTransactionViewModel @Inject constructor(
                     _mainState.update {
                         it.copy(
                             isLoadingFormData = false,
-                            availableAccounts = result.data.accounts,
-                            availableCategories = result.data.categories,
+                            availableAccounts = result.data.accounts.filter { it.status?.trim()?.lowercase() in setOf("ativa", "active") },
+                            availableCategories = result.data.categories.filter { it.isActive },
                             availableEntities = result.data.entities,
+                            currency = result.data.currency,
                         )
                     }
                 }

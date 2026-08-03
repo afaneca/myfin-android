@@ -56,6 +56,7 @@ class TransactionListViewModel @Inject constructor(
         when (event) {
             TransactionListContract.Event.Init -> init()
             TransactionListContract.Event.Refresh -> refresh()
+            TransactionListContract.Event.RefreshSilently -> refresh(showIndicator = false)
             TransactionListContract.Event.ClearQueryClicked -> {
                 _mainState.update { it.copy(query = "") }
                 _queryDebouncedFlow.value = ""
@@ -115,8 +116,8 @@ class TransactionListViewModel @Inject constructor(
         getTransactions()
     }
 
-    private fun refresh() {
-        getTransactions(isRefresh = true)
+    private fun refresh(showIndicator: Boolean = true) {
+        getTransactions(isRefresh = true, showRefreshIndicator = showIndicator)
     }
 
     private fun getTransactions(
@@ -124,11 +125,12 @@ class TransactionListViewModel @Inject constructor(
         pageSize: Int = TransactionListContract.DEFAULT_PAGE_SIZE,
         query: String? = mainState.value.query,
         isRefresh: Boolean = false,
+        showRefreshIndicator: Boolean = isRefresh,
     ) = viewModelScope.launch {
         _mainState.update {
             it.copy(
                 isLoading = page == 0 && !isRefresh,
-                isRefreshing = isRefresh,
+                isRefreshing = isRefresh && showRefreshIndicator,
                 isLoadingAdditionalPage = page != 0,
             )
         }
@@ -136,17 +138,17 @@ class TransactionListViewModel @Inject constructor(
             page = page, pageSize = pageSize, query = query,
         )
         val result = getTransactionListByPageUseCase(params)
-        _mainState.update {
-            it.copy(
-                isLoading = false,
-                isRefreshing = false,
-                isLoadingAdditionalPage = false,
-                // clear list if on first page
-                items = if (page == 0) emptyList() else it.items,
-            )
-        }
         when (result) {
-            is Result.Error -> handleError(error = result.error)
+            is Result.Error -> {
+                _mainState.update {
+                    it.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        isLoadingAdditionalPage = false,
+                    )
+                }
+                handleError(error = result.error)
+            }
             is Result.Success -> {
                 _mainState.update {
                     val updatedItems =
@@ -155,6 +157,9 @@ class TransactionListViewModel @Inject constructor(
                         else
                             it.items + result.data.results
                     it.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        isLoadingAdditionalPage = false,
                         page = page,
                         items = updatedItems,
                         canRequestMoreItems = result.data.filteredCount != updatedItems.size,

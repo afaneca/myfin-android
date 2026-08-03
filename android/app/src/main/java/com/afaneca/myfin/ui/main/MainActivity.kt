@@ -55,6 +55,8 @@ import com.afaneca.myfin.ui.transactions.add.AddTransactionScreen
 import com.afaneca.myfin.ui.transactions.list.TransactionListScreen
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.serialization.Serializable
 
 sealed interface AppRoute : NavKey {
@@ -99,6 +101,9 @@ class MainActivity : FragmentActivity() {
                     AppRoute.Transactions,
                 ),
             )
+            val transactionAddedEvents = remember {
+                MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+            }
 
             val navigator = remember { Navigator(navigationState) }
 
@@ -233,6 +238,8 @@ class MainActivity : FragmentActivity() {
                                 )
                                 privateNav(
                                     openNavigationDrawer = { openNavigationDrawer() },
+                                     transactionAddedEvents = transactionAddedEvents,
+                                     onTransactionAdded = { transactionAddedEvents.tryEmit(Unit) },
                                     goToSettings = { navigator.navigate(AppRoute.Settings) },
                                     goToTransactions = { navigator.navigate(AppRoute.Transactions) },
                                     goToAccounts = { /* TODO */ },
@@ -307,6 +314,8 @@ class MainActivity : FragmentActivity() {
         goToAccounts: () -> Unit,
         goToBudgets: () -> Unit,
         goToAddTransaction: () -> Unit,
+        transactionAddedEvents: Flow<Unit>,
+        onTransactionAdded: () -> Unit,
         goToEditTransaction: (Transaction) -> Unit,
         goBack: () -> Unit,
     ) {
@@ -324,6 +333,7 @@ class MainActivity : FragmentActivity() {
                 openNavigationDrawer = openNavigationDrawer,
                 goToSettings = goToSettings,
                 goToAddTransaction = goToAddTransaction,
+                transactionAddedEvents = transactionAddedEvents,
                 goToEditTransaction = goToEditTransaction,
             )
         }
@@ -332,6 +342,7 @@ class MainActivity : FragmentActivity() {
             metadata = BottomSheetSceneStrategy.bottomSheet(),
         ) { key ->
             AddTransactionScreen(
+                onTransactionAdded = onTransactionAdded,
                 goBackToList = { goBack() },
             )
         }

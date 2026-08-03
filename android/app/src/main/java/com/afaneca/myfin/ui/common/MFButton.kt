@@ -2,8 +2,10 @@ package com.afaneca.myfin.ui.common
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +74,7 @@ class MFSecondaryButton {
             modifier: Modifier = Modifier,
             isEnabled: Boolean = true,
             color: Color = MaterialTheme.colorScheme.primary,
+            leadingIcon: (@Composable () -> Unit)? = null,
             onClick: () -> Unit,
         ) {
             OutlinedButton(
@@ -86,6 +89,10 @@ class MFSecondaryButton {
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
                 border = BorderStroke(width = 1.dp, color = color)
             ) {
+                leadingIcon?.let {
+                    it()
+                    Spacer(modifier = Modifier.width(LocalSpacing.current.small))
+                }
                 Text(
                     text = text,
                     style = MaterialTheme.typography.bodyMedium,

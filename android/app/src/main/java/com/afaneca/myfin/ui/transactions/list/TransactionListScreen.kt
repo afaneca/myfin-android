@@ -9,6 +9,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +29,7 @@ import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.Transaction
 import com.afaneca.myfin.ui.common.MFScaffoldWithNavDrawer
 import com.afaneca.myfin.ui.transactions.details.TransactionDetailsBottomSheet
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -40,6 +42,7 @@ fun TransactionListScreen(
     openNavigationDrawer: () -> Unit,
     goToSettings: () -> Unit,
     goToAddTransaction: () -> Unit,
+    transactionAddedEvents: Flow<Unit>,
     goToEditTransaction: (Transaction) -> Unit,
 ) {
     val context = LocalContext.current
@@ -94,6 +97,16 @@ fun TransactionListScreen(
 
     LaunchedEffect(Unit) {
         viewModel.triggerEvent(TransactionListContract.Event.Init)
+    }
+
+    LaunchedEffect(transactionAddedEvents) {
+        transactionAddedEvents.collect {
+            viewModel.triggerEvent(TransactionListContract.Event.RefreshSilently)
+            snackbarHostState.showSnackbar(
+                message = context.getString(R.string.transaction_added),
+                duration = SnackbarDuration.Short,
+            )
+        }
     }
 
     LaunchedEffect(lifecycleOwner) {

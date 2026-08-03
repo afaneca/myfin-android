@@ -15,6 +15,7 @@
     <string name="settings">Configurações</string>
     <string name="dashboard">Dashboard</string>
     <string name="transactions">Transações</string>
+    <string name="transaction_added">Transa&#231;&#227;o adicionada</string>
     <string name="error_invalid_credentials">Credenciais inválidas</string>
     <string name="error_generic">Ocorreu um erro. Por favor, tente novamente.</string>
     <string name="settings_base_api_url_label">URL base da API</string>
@@ -39,6 +40,10 @@
     <string name="description">Descrição</string>
     <string name="transactions_sender_account">Conta origem</string>
     <string name="transactions_destination_account">Conta destino</string>
+    <string name="select_account">Selecionar conta</string>
+    <string name="select_category">Selecionar categoria</string>
+    <string name="select_entity">Selecionar entidade</string>
+    <string name="add_note_optional">Adicionar uma nota (opcional)</string>
     <string name="account_external">Conta externa</string>
     <string name="category">Categoria</string>
     <string name="entity">Entidade</string>
@@ -60,6 +65,15 @@
     <string name="biometric_key_invalidated">As credenciais biométricas foram invalidadas. Por favor, inicie sessão novamente para reativar a autenticação biométrica</string>
     <string name="session_invalid_error">Sessão inválida. Por favor, inicie sessão novamente.</string>
     <string name="add_transaction">Adicionar transação</string>
+    <string name="discard_transaction_title">Descartar transa&#231;&#227;o?</string>
+    <string name="discard_transaction_message">As altera&#231;&#245;es ser&#227;o perdidas.</string>
+    <string name="keep_editing">Continuar a editar</string>
+    <string name="discard">Descartar</string>
+    <string name="accounts">Contas</string>
+    <string name="essential_description">Marcar como uma despesa essencial recorrente</string>
+    <string name="search">Pesquisar</string>
+    <string name="done">Concluído</string>
+    <string name="selection_no_results">Sem correspondências</string>
     <string name="transaction_type_income">Receita</string>
     <string name="transaction_type_expense">Despesa</string>
     <string name="transaction_type_transfer">Transferência</string>

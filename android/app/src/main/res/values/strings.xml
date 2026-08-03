@@ -15,6 +15,7 @@
     <string name="settings">Settings</string>
     <string name="dashboard">Dashboard</string>
     <string name="transactions">Transactions</string>
+    <string name="transaction_added">Transaction added</string>
     <string name="error_invalid_credentials">Invalid credentials</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
     <string name="settings_base_api_url_label">Base API URL</string>
@@ -39,6 +40,10 @@
     <string name="description">Description</string>
     <string name="transactions_sender_account">Sender account</string>
     <string name="transactions_destination_account">Destination account</string>
+    <string name="select_account">Select account</string>
+    <string name="select_category">Select category</string>
+    <string name="select_entity">Select entity</string>
+    <string name="add_note_optional">Add a note (optional)</string>
     <string name="account_external">External account</string>
     <string name="category">Category</string>
     <string name="entity">Entity</string>
@@ -60,8 +65,15 @@
     <string name="biometric_key_invalidated">Biometric credentials were invalidated. Please login again to re-enable biometric authentication</string>
     <string name="session_invalid_error">Session is invalid. Please log in again.</string>
     <string name="add_transaction">Add transaction</string>
+    <string name="discard_transaction_title">Discard transaction?</string>
+    <string name="discard_transaction_message">Your changes will be lost.</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="discard">Discard</string>
     <string name="accounts">Accounts</string>
     <string name="essential_description">Mark as a recurring essential expense</string>
+    <string name="search">Search</string>
+    <string name="done">Done</string>
+    <string name="selection_no_results">No matches found</string>
     <string name="transaction_type_income">Income</string>
     <string name="transaction_type_expense">Expense</string>
     <string name="transaction_type_transfer">Transfer</string>

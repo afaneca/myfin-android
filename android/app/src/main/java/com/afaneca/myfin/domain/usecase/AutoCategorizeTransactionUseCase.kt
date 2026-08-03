@@ -15,8 +15,8 @@ class AutoCategorizeTransactionUseCase @Inject constructor(
         return transactionGateway.autoCategorizeTransaction(
             description = params.description,
             amount = params.amount,
-            accountFromId = params.accountFromId ?: 0,
-            accountToId = params.accountToId ?: 0,
+            accountFromId = params.accountFromId ?: -1,
+            accountToId = params.accountToId ?: -1,
         )
     }
 
