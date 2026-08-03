@@ -187,24 +187,13 @@ fun <T> MFSelectionBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = { WindowInsets.safeDrawing.union(WindowInsets.ime) },
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.86f),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.medium),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = title,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.headlineSmall,
-                )
+        MFBottomSheet(
+            title = title,
+            onDismissClicked = onDismissRequest,
+            trailingContent = {
                 if (multiSelect) {
                     Text(
                         text = draftSelection.size.toString() + "/" + items.size,
@@ -212,7 +201,9 @@ fun <T> MFSelectionBottomSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
+            },
+            modifier = Modifier.fillMaxHeight(0.86f),
+        ) {
 
             Spacer(modifier = Modifier.height(spacing.medium))
 
@@ -234,6 +225,7 @@ fun <T> MFSelectionBottomSheet(
                         IconButton(onClick = { query = "" }) {
                             Icon(
                                 painter = painterResource(R.drawable.close_24),
+                                modifier = Modifier.size(12.dp),
                                 contentDescription = null,
                             )
                         }

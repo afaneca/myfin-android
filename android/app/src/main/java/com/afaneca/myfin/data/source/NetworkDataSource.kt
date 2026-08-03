@@ -35,6 +35,19 @@ interface NetworkDataSource {
         isEssential: Boolean,
     ): Result<Unit, DomainError>
 
+    suspend fun updateTransaction(
+        transactionId: Int,
+        amount: String,
+        type: String,
+        description: String?,
+        entityId: Int?,
+        accountFromId: Int?,
+        accountToId: Int?,
+        categoryId: Int?,
+        dateTimestamp: Long,
+        isEssential: Boolean,
+    ): Result<Unit, DomainError>
+
     suspend fun autoCategorizeTransaction(
         description: String,
         amount: String,

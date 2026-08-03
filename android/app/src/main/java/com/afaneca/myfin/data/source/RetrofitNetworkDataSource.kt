@@ -70,6 +70,34 @@ class RetrofitNetworkDataSource @Inject constructor(
         }
     }
 
+    override suspend fun updateTransaction(
+        transactionId: Int,
+        amount: String,
+        type: String,
+        description: String?,
+        entityId: Int?,
+        accountFromId: Int?,
+        accountToId: Int?,
+        categoryId: Int?,
+        dateTimestamp: Long,
+        isEssential: Boolean,
+    ): Result<Unit, DomainError> {
+        return safeApiCall(transientDataSource) {
+            apiServices.updateTransaction(
+                transactionId = transactionId,
+                amount = amount,
+                type = type,
+                description = description,
+                entityId = entityId,
+                accountFromId = accountFromId,
+                accountToId = accountToId,
+                categoryId = categoryId,
+                dateTimestamp = dateTimestamp,
+                isEssential = isEssential,
+            )
+        }
+    }
+
     override suspend fun autoCategorizeTransaction(
         description: String,
         amount: String,

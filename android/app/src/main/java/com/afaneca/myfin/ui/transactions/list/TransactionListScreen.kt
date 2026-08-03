@@ -42,7 +42,7 @@ fun TransactionListScreen(
     openNavigationDrawer: () -> Unit,
     goToSettings: () -> Unit,
     goToAddTransaction: () -> Unit,
-    transactionAddedEvents: Flow<Unit>,
+    transactionAddedEvents: Flow<Boolean>,
     goToEditTransaction: (Transaction) -> Unit,
 ) {
     val context = LocalContext.current
@@ -100,10 +100,10 @@ fun TransactionListScreen(
     }
 
     LaunchedEffect(transactionAddedEvents) {
-        transactionAddedEvents.collect {
+        transactionAddedEvents.collect { isEditing ->
             viewModel.triggerEvent(TransactionListContract.Event.RefreshSilently)
             snackbarHostState.showSnackbar(
-                message = context.getString(R.string.transaction_added),
+                message = context.getString(if (isEditing) R.string.transaction_updated else R.string.transaction_added),
                 duration = SnackbarDuration.Short,
             )
         }
@@ -166,7 +166,9 @@ fun TransactionListScreen(
                 transaction = it,
                 sheetState = sheetState,
                 onDismiss = ::onDismissTransactionDetails,
-                onEditClicked = { /* TODO */ },
+                onEditClicked = { transaction ->
+                    viewModel.triggerEvent(TransactionListContract.Event.EditTransactionClicked(transaction))
+                },
                 onRemoveClicked = { /* TODO */ },
             )
         }

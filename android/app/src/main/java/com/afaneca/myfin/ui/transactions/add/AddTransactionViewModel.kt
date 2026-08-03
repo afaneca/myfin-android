@@ -3,11 +3,13 @@ package com.afaneca.myfin.ui.transactions.add
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.model.Transaction
 import com.afaneca.myfin.domain.model.TransactionType
 import com.afaneca.myfin.domain.model.UserAccount
 import com.afaneca.myfin.domain.usecase.AddTransactionUseCase
 import com.afaneca.myfin.domain.usecase.AutoCategorizeTransactionUseCase
 import com.afaneca.myfin.domain.usecase.GetAddTransactionFormDataUseCase
+import com.afaneca.myfin.domain.usecase.UpdateTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,18 +25,20 @@ import javax.inject.Inject
 class AddTransactionViewModel @Inject constructor(
     private val getFormDataUseCase: GetAddTransactionFormDataUseCase,
     private val addTransactionUseCase: AddTransactionUseCase,
+    private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val autoCatUseCase: AutoCategorizeTransactionUseCase,
 ) : ViewModel(), AddTransactionContract.ViewModel {
 
     private val _mainState = MutableStateFlow(AddTransactionContract.MainState())
     override val mainState = _mainState.asStateFlow()
 
+    private var transactionBeingEdited: Transaction? = null
     private val _effect = MutableSharedFlow<AddTransactionContract.Effect>(extraBufferCapacity = 1)
     override val effect: SharedFlow<AddTransactionContract.Effect> = _effect.asSharedFlow()
 
     override fun triggerEvent(event: AddTransactionContract.Event) {
         when (event) {
-            AddTransactionContract.Event.Init -> init()
+            is AddTransactionContract.Event.Init -> init(event.transaction)
 
             is AddTransactionContract.Event.AccountFromUpdated -> {
                 _mainState.update {
@@ -190,7 +194,22 @@ class AddTransactionViewModel @Inject constructor(
                 if (!isInputValid()) return
                 viewModelScope.launch {
                     _mainState.update { it.copy(isLoading = true, isSubmitButtonEnabled = false) }
-                    when (addTransactionUseCase(
+                    val saveResult = transactionBeingEdited?.let { transaction ->
+                        updateTransactionUseCase(
+                            UpdateTransactionUseCase.Params(
+                                transactionId = transaction.transactionId,
+                                type = type,
+                                amount = amount,
+                                description = state.description,
+                                entityId = state.entity?.entityId,
+                                accountFromId = state.accountFrom?.id,
+                                accountToId = state.accountTo?.id,
+                                categoryId = state.category?.categoryId,
+                                dateTimestamp = date,
+                                isEssential = state.isEssential,
+                            )
+                        )
+                    } ?: addTransactionUseCase(
                         AddTransactionUseCase.Params(
                             type = type,
                             amount = amount,
@@ -202,10 +221,11 @@ class AddTransactionViewModel @Inject constructor(
                             dateTimestamp = date,
                             isEssential = state.isEssential,
                         )
-                    )) {
+                    )
+                    when (saveResult) {
                         is Result.Success -> {
                             _mainState.update { it.copy(isLoading = false) }
-                            _effect.tryEmit(AddTransactionContract.Effect.GoBackToList)
+                            _effect.tryEmit(AddTransactionContract.Effect.GoBackToList(transactionBeingEdited != null))
                         }
                         is Result.Error -> {
                             _mainState.update {
@@ -219,18 +239,27 @@ class AddTransactionViewModel @Inject constructor(
         }
     }
 
-    private fun init() {
+    private fun init(transaction: Transaction?) {
         if (mainState.value.isInitialized) return
 
-        val defaultDate = System.currentTimeMillis() / 1000
+        val initialType = transaction?.type ?: TransactionType.EXPENSE
+        val initialDate = transaction?.dateTimestamp ?: (System.currentTimeMillis() / 1000)
+        transactionBeingEdited = transaction
         _mainState.update {
             it.copy(
                 isInitialized = true,
-                date = defaultDate,
-                type = TransactionType.EXPENSE,
-                isAccountFromVisible = true,
-                isAccountToVisible = false,
-                isSubmitButtonEnabled = isInputValid(date = defaultDate),
+                date = initialDate,
+                type = initialType,
+                amount = transaction?.amount,
+                description = transaction?.description,
+                isEssential = transaction?.isEssential ?: false,
+                isAccountFromVisible = initialType != TransactionType.INCOME,
+                isAccountToVisible = initialType != TransactionType.EXPENSE,
+                isSubmitButtonEnabled = isInputValid(
+                    type = initialType,
+                    date = initialDate,
+                    amount = transaction?.amount,
+                ),
             )
         }
 
@@ -245,6 +274,34 @@ class AddTransactionViewModel @Inject constructor(
                             availableCategories = result.data.categories.filter { it.isActive },
                             availableEntities = result.data.entities,
                             currency = result.data.currency,
+                        )
+                    }
+                    val availableAccounts = mainState.value.availableAccounts
+                    val availableCategories = mainState.value.availableCategories
+                    val availableEntities = mainState.value.availableEntities
+                    val originalTransaction = transactionBeingEdited
+                    val accountFrom = originalTransaction?.accountsAccountFromId?.let { id ->
+                        availableAccounts.find { it.id.toString() == id }
+                    }
+                    val accountTo = originalTransaction?.accountsAccountToId?.let { id ->
+                        availableAccounts.find { it.id.toString() == id }
+                    }
+                    val category = originalTransaction?.categoriesCategoryId?.let { id ->
+                        availableCategories.find { it.categoryId.toString() == id }
+                    }
+                    val entity = originalTransaction?.entityId?.let { id ->
+                        availableEntities.find { it.entityId.toString() == id }
+                    }
+                    _mainState.update {
+                        it.copy(
+                            accountFrom = accountFrom,
+                            accountTo = accountTo,
+                            category = category,
+                            entity = entity,
+                            isSubmitButtonEnabled = isInputValid(
+                                accountFrom = accountFrom,
+                                accountTo = accountTo,
+                            ),
                         )
                     }
                 }

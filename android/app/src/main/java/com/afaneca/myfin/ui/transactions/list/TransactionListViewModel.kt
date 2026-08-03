@@ -94,6 +94,7 @@ class TransactionListViewModel @Inject constructor(
             }
 
             is TransactionListContract.Event.EditTransactionClicked -> {
+                _mainState.update { it.copy(selectedTransaction = null) }
                 _effect.tryEmit(GoToEditTransaction(event.transaction))
             }
         }

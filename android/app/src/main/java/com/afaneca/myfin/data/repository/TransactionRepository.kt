@@ -75,6 +75,32 @@ class TransactionRepository @Inject constructor(
         )
     }
 
+    override suspend fun updateTransaction(
+        transactionId: Int,
+        type: TransactionType,
+        amount: BigDecimal,
+        description: String?,
+        entityId: Int?,
+        accountFromId: Int?,
+        accountToId: Int?,
+        categoryId: Int?,
+        dateTimestamp: Long,
+        isEssential: Boolean,
+    ): Result<Unit, DomainError> {
+        return networkDataSource.updateTransaction(
+            transactionId = transactionId,
+            amount = amount.toPlainString(),
+            type = type.value,
+            description = description,
+            entityId = entityId,
+            accountFromId = accountFromId,
+            accountToId = accountToId,
+            categoryId = categoryId,
+            dateTimestamp = dateTimestamp,
+            isEssential = isEssential,
+        )
+    }
+
     override suspend fun autoCategorizeTransaction(
         description: String,
         amount: BigDecimal,

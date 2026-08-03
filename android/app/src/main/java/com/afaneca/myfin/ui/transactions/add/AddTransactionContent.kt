@@ -70,6 +70,7 @@ import com.afaneca.myfin.domain.model.Category
 import com.afaneca.myfin.domain.model.Entity
 import com.afaneca.myfin.domain.model.TransactionType
 import com.afaneca.myfin.domain.model.UserAccount
+import com.afaneca.myfin.ui.common.MFBottomSheet
 import com.afaneca.myfin.ui.common.MFPrimaryButton
 import com.afaneca.myfin.ui.common.MFSelectionField
 import com.afaneca.myfin.ui.common.MFSecondaryButton
@@ -96,6 +97,7 @@ fun AddTransactionContent(
     onIsEssentialUpdated: (Boolean) -> Unit,
     onAutoCategorizeClicked: () -> Unit,
     onSaveClicked: () -> Unit,
+    isEditing: Boolean = false,
 ) {
     val spacing = LocalSpacing.current
     val scrollState = rememberScrollState()
@@ -118,16 +120,21 @@ fun AddTransactionContent(
         parsedAmount != null &&
         parsedAmount > BigDecimal.ZERO
 
-    Column(
+    MFBottomSheet(
+        title = stringResource(if (isEditing) R.string.edit_transaction else R.string.add_transaction),
+        subtitle = stringResource(
+            when (uiState.type) {
+                TransactionType.INCOME -> R.string.transaction_type_income
+                TransactionType.EXPENSE -> R.string.transaction_type_expense
+                TransactionType.TRANSFER -> R.string.transaction_type_transfer
+                null -> R.string.transaction_type_expense
+            },
+        ),
+        onDismissClicked = onDismissClicked,
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface),
     ) {
-        SheetHeader(
-            type = uiState.type,
-            onDismissClicked = onDismissClicked,
-        )
-
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -404,50 +411,6 @@ fun AddTransactionContent(
                 text = stringResource(R.string.save),
                 isEnabled = uiState.isSubmitButtonEnabled && !uiState.isLoading,
                 onClick = onSaveClicked,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SheetHeader(
-    type: TransactionType?,
-    onDismissClicked: () -> Unit,
-) {
-    val accentColor = MaterialTheme.colorScheme.primary
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.add_transaction),
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Text(
-                text = when (type) {
-                    TransactionType.INCOME -> stringResource(R.string.transaction_type_income)
-                    TransactionType.EXPENSE -> stringResource(R.string.transaction_type_expense)
-                    TransactionType.TRANSFER -> stringResource(R.string.transaction_type_transfer)
-                    null -> stringResource(R.string.transaction_type_expense)
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                color = accentColor,
-            )
-        }
-        Surface(
-            onClick = onDismissClicked,
-            modifier = Modifier.size(44.dp),
-            shape = androidx.compose.foundation.shape.CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.close_24),
-                contentDescription = stringResource(R.string.cancel),
-                modifier = Modifier.padding(13.dp),
             )
         }
     }

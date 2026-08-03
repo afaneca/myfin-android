@@ -11,6 +11,7 @@ import com.afaneca.myfin.domain.repository.TransactionGateway
 import com.afaneca.myfin.domain.usecase.AddTransactionUseCase
 import com.afaneca.myfin.domain.usecase.AutoCategorizeTransactionUseCase
 import com.afaneca.myfin.domain.usecase.GetAddTransactionFormDataUseCase
+import com.afaneca.myfin.domain.usecase.UpdateTransactionUseCase
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,11 +42,11 @@ class AddTransactionViewModelTest {
             assertTrue("Expected $event to mark the form as changed", viewModel.mainState.value.hasChanges)
         }
     }
-
     private fun createViewModel() = AddTransactionViewModel(
         getFormDataUseCase = GetAddTransactionFormDataUseCase(unusedGateway),
         addTransactionUseCase = AddTransactionUseCase(unusedGateway),
         autoCatUseCase = AutoCategorizeTransactionUseCase(unusedGateway),
+        updateTransactionUseCase = UpdateTransactionUseCase(unusedGateway),
     )
 
     private val unusedGateway = object : TransactionGateway {
@@ -69,6 +70,19 @@ class AddTransactionViewModelTest {
             dateTimestamp: Long,
             isEssential: Boolean,
         ): Result<Unit, DomainError> = error("Not used")
+
+        override suspend fun updateTransaction(
+            transactionId: Int,
+            type: TransactionType,
+            amount: BigDecimal,
+            description: String?,
+            entityId: Int?,
+            accountFromId: Int?,
+            accountToId: Int?,
+            categoryId: Int?,
+            dateTimestamp: Long,
+            isEssential: Boolean,
+        ): Result<Unit, DomainError> = throw NotImplementedError()
 
         override suspend fun autoCategorizeTransaction(
             description: String,

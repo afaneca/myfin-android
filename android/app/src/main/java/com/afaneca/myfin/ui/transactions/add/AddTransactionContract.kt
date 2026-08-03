@@ -3,6 +3,7 @@ package com.afaneca.myfin.ui.transactions.add
 import androidx.annotation.StringRes
 import com.afaneca.myfin.domain.model.Category
 import com.afaneca.myfin.domain.model.Entity
+import com.afaneca.myfin.domain.model.Transaction
 import com.afaneca.myfin.domain.model.TransactionType
 import com.afaneca.myfin.domain.model.UserAccount
 import kotlinx.coroutines.flow.SharedFlow
@@ -48,7 +49,7 @@ object AddTransactionContract {
      * UI interactions, such as button clicks, data input, etc...
      */
     sealed interface Event {
-        data object Init : Event
+        data class Init(val transaction: Transaction? = null) : Event
         data class TypeUpdated(val type: TransactionType) : Event
         data class DateUpdated(val date: Long) : Event
         data class AmountUpdated(val amount: BigDecimal?) : Event
@@ -67,6 +68,6 @@ object AddTransactionContract {
      */
     sealed interface Effect {
         data class ShowGenericError(@param:StringRes val errorMessage: Int? = null) : Effect
-        data object GoBackToList : Effect
+        data class GoBackToList(val isEditing: Boolean) : Effect
     }
 }

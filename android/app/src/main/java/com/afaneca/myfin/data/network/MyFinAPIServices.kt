@@ -49,6 +49,21 @@ interface MyFinApiServices {
     )
 
     @FormUrlEncoded
+    @PUT("trxs/")
+    suspend fun updateTransaction(
+        @Field("transaction_id") transactionId: Int,
+        @Field("new_amount") amount: String,
+        @Field("new_type") type: String,
+        @Field("new_description") description: String?,
+        @Field("new_entity_id") entityId: Int?,
+        @Field("new_account_from_id") accountFromId: Int?,
+        @Field("new_account_to_id") accountToId: Int?,
+        @Field("new_category_id") categoryId: Int?,
+        @Field("new_date_timestamp") dateTimestamp: Long,
+        @Field("new_is_essential") isEssential: Boolean,
+    )
+
+    @FormUrlEncoded
     @POST("trxs/auto-cat-trx")
     suspend fun autoCategorizeTransaction(
         @Field("description") description: String,

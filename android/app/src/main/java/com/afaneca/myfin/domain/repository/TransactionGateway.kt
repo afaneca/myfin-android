@@ -23,6 +23,19 @@ interface TransactionGateway {
         dateTimestamp: Long,
         isEssential: Boolean,
     ): Result<Unit, DomainError>
+
+    suspend fun updateTransaction(
+        transactionId: Int,
+        type: TransactionType,
+        amount: BigDecimal,
+        description: String?,
+        entityId: Int?,
+        accountFromId: Int?,
+        accountToId: Int?,
+        categoryId: Int?,
+        dateTimestamp: Long,
+        isEssential: Boolean,
+    ): Result<Unit, DomainError>
     suspend fun autoCategorizeTransaction(
         description: String,
         amount: BigDecimal,

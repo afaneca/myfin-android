@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -116,7 +117,7 @@ fun TransactionListContent(
                         trailingIcon = {
                             if (!uiState.query.isEmpty()) {
                                 Icon(
-                                    modifier = Modifier.clickable { onClearQueryClicked() },
+                                    modifier = Modifier.size(12.dp).clickable { onClearQueryClicked() },
                                     painter = painterResource(R.drawable.close_24),
                                     contentDescription = null,
                                 )

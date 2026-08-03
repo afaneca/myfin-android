@@ -28,6 +28,7 @@ import androidx.lifecycle.flowWithLifecycle
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.Category
 import com.afaneca.myfin.domain.model.Entity
+import com.afaneca.myfin.domain.model.Transaction
 import com.afaneca.myfin.domain.model.TransactionType
 import com.afaneca.myfin.domain.model.UserAccount
 import com.afaneca.myfin.ui.common.nav.LocalBottomSheetDismissInterceptor
@@ -36,8 +37,9 @@ import java.math.BigDecimal
 @Composable
 fun AddTransactionScreen(
     viewModel: AddTransactionViewModel = hiltViewModel(),
-    onTransactionAdded: () -> Unit,
+    onTransactionSaved: (Boolean) -> Unit,
     goBackToList: () -> Unit,
+    initialTransaction: Transaction? = null,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -71,7 +73,7 @@ fun AddTransactionScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.triggerEvent(AddTransactionContract.Event.Init)
+        viewModel.triggerEvent(AddTransactionContract.Event.Init(initialTransaction))
     }
 
     LaunchedEffect(lifecycleOwner) {
@@ -80,9 +82,9 @@ fun AddTransactionScreen(
             .collect { effect ->
                 when (effect) {
                     is AddTransactionContract.Effect.ShowGenericError -> showGenericError(effect.errorMessage)
-                    AddTransactionContract.Effect.GoBackToList -> {
+                    is AddTransactionContract.Effect.GoBackToList -> {
                         goBackToList()
-                        onTransactionAdded()
+                        onTransactionSaved(effect.isEditing)
                     }
                 }
             }
@@ -94,6 +96,7 @@ fun AddTransactionScreen(
         AddTransactionContent(
             uiState = uiState,
             onTypeUpdated = { viewModel.triggerEvent(AddTransactionContract.Event.TypeUpdated(it)) },
+            isEditing = initialTransaction != null,
             onDismissClicked = ::requestDismiss,
             onDateUpdated = { viewModel.triggerEvent(AddTransactionContract.Event.DateUpdated(it)) },
             onAmountUpdated = { viewModel.triggerEvent(AddTransactionContract.Event.AmountUpdated(it)) },

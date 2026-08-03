@@ -5,15 +5,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material3.Text
-import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,8 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -38,8 +36,10 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.Transaction
+import com.afaneca.myfin.domain.model.TransactionType
 import com.afaneca.myfin.ui.common.nav.BottomSheetSceneStrategy
 import com.afaneca.myfin.ui.common.GlobalLoadingOverlay
+import com.afaneca.myfin.ui.common.MFNavigationDrawerItem
 import com.afaneca.myfin.ui.common.MFModalNavigationDrawer
 import com.afaneca.myfin.ui.common.nav.MFNavDisplay
 import com.afaneca.myfin.ui.common.nav.Navigator
@@ -80,11 +80,59 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object AddTransaction : AppRoute
+
+    @Serializable
+    data class EditTransaction(
+        val transactionId: Int,
+        val amount: String,
+        val type: String,
+        val description: String,
+        val dateTimestamp: Long,
+        val accountFromId: String?,
+        val accountToId: String?,
+        val categoryId: String?,
+        val entityId: String?,
+        val isEssential: Boolean,
+    ) : AppRoute
+}
+
+private fun Transaction.toEditTransactionRoute(): AppRoute.EditTransaction {
+    return AppRoute.EditTransaction(
+        transactionId = transactionId,
+        amount = amount.toPlainString(),
+        type = type.value,
+        description = description,
+        dateTimestamp = dateTimestamp,
+        accountFromId = accountsAccountFromId,
+        accountToId = accountsAccountToId,
+        categoryId = categoriesCategoryId,
+        entityId = entityId,
+        isEssential = isEssential,
+    )
+}
+
+private fun AppRoute.EditTransaction.toTransaction(): Transaction {
+    return Transaction(
+        accountFromName = null,
+        accountToName = null,
+        accountsAccountFromId = accountFromId,
+        accountsAccountToId = accountToId,
+        amount = amount.toBigDecimal(),
+        categoriesCategoryId = categoryId,
+        categoryName = null,
+        dateTimestamp = dateTimestamp,
+        description = description,
+        entityId = entityId,
+        entityName = null,
+        transactionId = transactionId,
+        type = TransactionType.fromString(type),
+        isEssential = isEssential,
+    )
 }
 
 @AndroidEntryPoint
-class MainActivity : FragmentActivity() {
 
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -102,7 +150,7 @@ class MainActivity : FragmentActivity() {
                 ),
             )
             val transactionAddedEvents = remember {
-                MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+                MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
             }
 
             val navigator = remember { Navigator(navigationState) }
@@ -168,15 +216,14 @@ class MainActivity : FragmentActivity() {
                             drawerState = drawerState,
                             gesturesEnabled = isPrivateRoute,
                             balanceDigest = uiState.balanceDigest,
+                            onSettingsClicked = {
+                                navigator.navigate(AppRoute.Settings)
+                                scope.launch { drawerState.close() }
+                            },
                             itemContent = {
-                                NavigationDrawerItem(
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.dashboard_24),
-                                            contentDescription = stringResource(R.string.dashboard),
-                                        )
-                                    },
-                                    label = { Text(stringResource(R.string.dashboard)) },
+                                MFNavigationDrawerItem(
+                                    label = stringResource(R.string.dashboard),
+                                    icon = R.drawable.dashboard_24,
                                     selected = navigationState.currentRoute == AppRoute.Home,
                                     onClick = {
                                         navigator.navigate(
@@ -185,37 +232,30 @@ class MainActivity : FragmentActivity() {
                                         scope.launch { drawerState.close() }
                                     },
                                 )
-                                NavigationDrawerItem(
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.list_alt_24),
-                                            contentDescription = stringResource(R.string.transactions),
-                                        )
-                                    },
-                                    label = { Text(stringResource(R.string.transactions)) },
+                                Spacer(modifier = Modifier.height(8.dp))
+                                MFNavigationDrawerItem(
+                                    label = stringResource(R.string.transactions),
+                                    icon = R.drawable.list_alt_24,
                                     selected = navigationState.currentRoute == AppRoute.Transactions,
                                     onClick = {
                                         navigator.navigate(AppRoute.Transactions)
                                         scope.launch { drawerState.close() }
                                     },
                                 )
-                                NavigationDrawerItem(
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.logout_24),
-                                            contentDescription = stringResource(R.string.logout),
-                                        )
-                                    },
-                                    label = { Text(stringResource(R.string.logout)) },
+                            },
+                            footerContent = {
+                                MFNavigationDrawerItem(
+                                    label = stringResource(R.string.logout),
+                                    icon = R.drawable.logout_24,
                                     selected = false,
                                     onClick = {
                                         viewModel.triggerEvent(MainContract.Event.LogoutClicked)
                                         scope.launch { drawerState.close() }
                                     },
-                                    colors = NavigationDrawerItemDefaults.colors(
-                                        unselectedTextColor = MaterialTheme.colorScheme.error,
-                                        unselectedIconColor = MaterialTheme.colorScheme.error,
-                                    ),
+                                    supportingText = stringResource(R.string.drawer_logout_subtitle),
+                                    contentColor = MaterialTheme.colorScheme.error,
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    borderColor = MaterialTheme.colorScheme.outlineVariant,
                                 )
                             },
                         ) {
@@ -239,13 +279,17 @@ class MainActivity : FragmentActivity() {
                                 privateNav(
                                     openNavigationDrawer = { openNavigationDrawer() },
                                      transactionAddedEvents = transactionAddedEvents,
-                                     onTransactionAdded = { transactionAddedEvents.tryEmit(Unit) },
+                                     onTransactionAdded = { isEditing -> transactionAddedEvents.tryEmit(isEditing) },
                                     goToSettings = { navigator.navigate(AppRoute.Settings) },
                                     goToTransactions = { navigator.navigate(AppRoute.Transactions) },
                                     goToAccounts = { /* TODO */ },
                                     goToBudgets = { /* TODO */ },
                                     goToAddTransaction = { navigator.navigate(AppRoute.AddTransaction) },
-                                    goToEditTransaction = { /* TODO */ },
+                                    goToEditTransaction = { transaction ->
+                                        navigator.navigate(
+                                            route = transaction.toEditTransactionRoute(),
+                                        )
+                                    },
                                     goBack = { navigator.goBack() },
                                 )
                             }
@@ -314,8 +358,8 @@ class MainActivity : FragmentActivity() {
         goToAccounts: () -> Unit,
         goToBudgets: () -> Unit,
         goToAddTransaction: () -> Unit,
-        transactionAddedEvents: Flow<Unit>,
-        onTransactionAdded: () -> Unit,
+        transactionAddedEvents: Flow<Boolean>,
+        onTransactionAdded: (Boolean) -> Unit,
         goToEditTransaction: (Transaction) -> Unit,
         goBack: () -> Unit,
     ) {
@@ -342,7 +386,16 @@ class MainActivity : FragmentActivity() {
             metadata = BottomSheetSceneStrategy.bottomSheet(),
         ) { key ->
             AddTransactionScreen(
-                onTransactionAdded = onTransactionAdded,
+                onTransactionSaved = onTransactionAdded,
+                goBackToList = { goBack() },
+            )
+        }
+        entry<AppRoute.EditTransaction>(
+            metadata = BottomSheetSceneStrategy.bottomSheet(),
+        ) { key ->
+            AddTransactionScreen(
+                initialTransaction = key.toTransaction(),
+                onTransactionSaved = onTransactionAdded,
                 goBackToList = { goBack() },
             )
         }
