@@ -14,23 +14,16 @@ enum class SigningBehaviour {
     NONE // Will show no signs
 }
 
+data class FormattedCurrency(
+    val text: String,
+    val currencyRanges: List<IntRange>,
+)
+
 fun BigDecimal.formatAsCurrency(
     currency: String? = "EUR",
     signingBehaviour: SigningBehaviour = SigningBehaviour.NEGATIVE_ONLY,
 ): String {
-    val format = NumberFormat.getCurrencyInstance().apply {
-        minimumIntegerDigits = 1
-        maximumFractionDigits = 2
-        val mappedCurrency = try {
-            Currency.getInstance(currency)
-        } catch (_: Exception) {
-            Currency.getInstance("EUR")
-        }
-
-        this@apply.currency = mappedCurrency
-    }
-
-    val formattedAmount = format.format(this.abs())
+    val formattedAmount = currencyNumberFormat(currency).format(this.abs())
 
     return when (signingBehaviour) {
         SigningBehaviour.ALL -> when {
@@ -48,6 +41,67 @@ fun BigDecimal.formatAsCurrency(
         SigningBehaviour.NONE -> formattedAmount
     }
 }
+
+fun BigDecimal.formatAsCurrencyParts(
+    currency: String? = "EUR",
+    signingBehaviour: SigningBehaviour = SigningBehaviour.NEGATIVE_ONLY,
+): FormattedCurrency {
+    val iterator = currencyNumberFormat(currency).formatToCharacterIterator(this.abs())
+    val formattedAmount = StringBuilder()
+    val currencyRanges = mutableListOf<IntRange>()
+    var index = iterator.beginIndex
+
+    while (index < iterator.endIndex) {
+        iterator.setIndex(index)
+        val runLimit = iterator.runLimit
+        val isCurrency = iterator.getAttribute(NumberFormat.Field.CURRENCY) != null
+        val runStart = formattedAmount.length
+
+        while (index < runLimit) {
+            formattedAmount.append(iterator.current())
+            index += 1
+            if (index < runLimit) {
+                iterator.setIndex(index)
+            }
+        }
+
+        if (isCurrency) {
+            currencyRanges += runStart until formattedAmount.length
+        }
+    }
+
+    val signPrefix = when (signingBehaviour) {
+        SigningBehaviour.ALL -> when {
+            this > BigDecimal.ZERO -> "+ "
+            this < BigDecimal.ZERO -> "- "
+            else -> ""
+        }
+
+        SigningBehaviour.NEGATIVE_ONLY -> if (this < BigDecimal.ZERO) "- " else ""
+        SigningBehaviour.NONE -> ""
+    }
+
+    val offset = signPrefix.length
+    return FormattedCurrency(
+        text = signPrefix + formattedAmount,
+        currencyRanges = currencyRanges.map { range ->
+            (range.first + offset) until (range.last + 1 + offset)
+        },
+    )
+}
+
+private fun currencyNumberFormat(currency: String?): NumberFormat =
+    NumberFormat.getCurrencyInstance().apply {
+        minimumIntegerDigits = 1
+        maximumFractionDigits = 2
+        val mappedCurrency = try {
+            Currency.getInstance(currency ?: "EUR")
+        } catch (_: Exception) {
+            Currency.getInstance("EUR")
+        }
+
+        this.currency = mappedCurrency
+    }
 
 fun Long.toDisplayDate(
     dateFormat: String = "dd MMM yyyy",

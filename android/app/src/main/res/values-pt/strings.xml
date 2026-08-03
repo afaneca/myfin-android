@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="drawer_subtitle">Assuma o controlo do seu dinheiro</string>
     <string name="next">Próximo</string>
     <string name="previous">Anterior</string>
     <string name="edit">Editar</string>
@@ -16,6 +17,7 @@
     <string name="dashboard">Dashboard</string>
     <string name="transactions">Transações</string>
     <string name="transaction_added">Transa&#231;&#227;o adicionada</string>
+    <string name="transaction_updated">Transa&#231;&#227;o atualizada</string>
     <string name="error_invalid_credentials">Credenciais inválidas</string>
     <string name="error_generic">Ocorreu um erro. Por favor, tente novamente.</string>
     <string name="settings_base_api_url_label">URL base da API</string>
@@ -29,6 +31,7 @@
     <string name="debt">Passivo</string>
     <string name="last_update">Última atualização</string>
     <string name="logout">Sair</string>
+    <string name="drawer_logout_subtitle">At&#233; &#224; pr&#243;xima!</string>
     <string name="no_entity">Sem entidade</string>
     <string name="no_category">Sem categoria</string>
     <string name="no_description">Sem descrição</string>
@@ -64,6 +67,7 @@
     <string name="biometric_error">Falha na autenticação biométrica</string>
     <string name="biometric_key_invalidated">As credenciais biométricas foram invalidadas. Por favor, inicie sessão novamente para reativar a autenticação biométrica</string>
     <string name="session_invalid_error">Sessão inválida. Por favor, inicie sessão novamente.</string>
+    <string name="edit_transaction">Editar transa&#231;&#227;o</string>
     <string name="add_transaction">Adicionar transação</string>
     <string name="discard_transaction_title">Descartar transa&#231;&#227;o?</string>
     <string name="discard_transaction_message">As altera&#231;&#245;es ser&#227;o perdidas.</string>

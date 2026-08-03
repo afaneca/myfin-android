@@ -1,4 +1,5 @@
 <resources>
+    <string name="drawer_subtitle">Take control of your money</string>
     <string name="app_name" translatable="false">MyFin Budget</string>
     <string name="next">Next</string>
     <string name="previous">Previous</string>
@@ -16,6 +17,7 @@
     <string name="dashboard">Dashboard</string>
     <string name="transactions">Transactions</string>
     <string name="transaction_added">Transaction added</string>
+    <string name="transaction_updated">Transaction updated</string>
     <string name="error_invalid_credentials">Invalid credentials</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
     <string name="settings_base_api_url_label">Base API URL</string>
@@ -29,6 +31,7 @@
     <string name="debt">Debt</string>
     <string name="last_update">Last Update</string>
     <string name="logout">Logout</string>
+    <string name="drawer_logout_subtitle">See you next time!</string>
     <string name="no_entity">No entity</string>
     <string name="no_category">No category</string>
     <string name="no_description">No description</string>
@@ -64,6 +67,7 @@
     <string name="biometric_error">Biometric authentication failed</string>
     <string name="biometric_key_invalidated">Biometric credentials were invalidated. Please login again to re-enable biometric authentication</string>
     <string name="session_invalid_error">Session is invalid. Please log in again.</string>
+    <string name="edit_transaction">Edit transaction</string>
     <string name="add_transaction">Add transaction</string>
     <string name="discard_transaction_title">Discard transaction?</string>
     <string name="discard_transaction_message">Your changes will be lost.</string>
