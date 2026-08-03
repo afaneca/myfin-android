@@ -31,6 +31,7 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,10 @@ fun MFModalNavigationDrawer(
     gesturesEnabled: Boolean = true,
     balanceDigest: BalanceDigest,
     onSettingsClicked: () -> Unit = {},
+    onNetWorthClicked: () -> Unit,
+    onOpFundsClicked: () -> Unit,
+    onInvestingClicked: () -> Unit,
+    onDebtClicked: () -> Unit,
     itemContent: @Composable (() -> Unit),
     footerContent: @Composable (() -> Unit)? = null,
     content: @Composable (() -> Unit),
@@ -92,6 +97,10 @@ fun MFModalNavigationDrawer(
                             debt = balanceDigest.debt,
                             currency = balanceDigest.currency,
                             onSettingsClicked = onSettingsClicked,
+                            onNetWorthClicked = onNetWorthClicked,
+                            onOpFundsClicked = onOpFundsClicked,
+                            onInvestingClicked = onInvestingClicked,
+                            onDebtClicked = onDebtClicked,
                         )
                         Spacer(modifier = Modifier.height(28.dp))
                         itemContent()
@@ -116,6 +125,10 @@ fun DrawerHeader(
     debt: BigDecimal,
     currency: String?,
     onSettingsClicked: () -> Unit = {},
+    onNetWorthClicked: () -> Unit,
+    onOpFundsClicked: () -> Unit,
+    onInvestingClicked: () -> Unit,
+    onDebtClicked: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -177,6 +190,10 @@ fun DrawerHeader(
             investing = investing,
             debt = debt,
             currency = currency,
+            onNetWorthClicked = onNetWorthClicked,
+            onOpFundsClicked = onOpFundsClicked,
+            onInvestingClicked = onInvestingClicked,
+            onDebtClicked = onDebtClicked,
         )
     }
 }
@@ -188,6 +205,10 @@ private fun DrawerSummaryGrid(
     investing: BigDecimal,
     debt: BigDecimal,
     currency: String?,
+    onNetWorthClicked: () -> Unit,
+    onOpFundsClicked: () -> Unit,
+    onInvestingClicked: () -> Unit,
+    onDebtClicked: () -> Unit,
 ) {
     val shape = RoundedCornerShape(20.dp)
     val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f)
@@ -212,6 +233,7 @@ private fun DrawerSummaryGrid(
                     icon = R.drawable.account_balance_wallet_24,
                     label = stringResource(R.string.net_worth),
                     value = netWorth.formatAsCurrencyParts(currency),
+                    onClick = onNetWorthClicked,
                 )
                 Box(
                     modifier = Modifier
@@ -226,6 +248,7 @@ private fun DrawerSummaryGrid(
                     icon = R.drawable.business_24,
                     label = stringResource(R.string.operating_funds_short),
                     value = opFunds.formatAsCurrencyParts(currency),
+                    onClick = onOpFundsClicked,
                 )
             }
             HorizontalDivider(
@@ -244,6 +267,7 @@ private fun DrawerSummaryGrid(
                     icon = R.drawable.auto_awesome_24,
                     label = stringResource(R.string.investing),
                     value = investing.formatAsCurrencyParts(currency),
+                    onClick = onInvestingClicked,
                 )
                 Box(
                     modifier = Modifier
@@ -258,6 +282,7 @@ private fun DrawerSummaryGrid(
                     icon = R.drawable.sell_24,
                     label = stringResource(R.string.debt),
                     value = debt.formatAsCurrencyParts(currency),
+                    onClick = onDebtClicked,
                 )
             }
         }
@@ -270,9 +295,12 @@ private fun DrawerSummaryCell(
     @DrawableRes icon: Int,
     label: String,
     value: FormattedCurrency,
+    onClick: () -> Unit,
 ) {
     Column(
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = modifier
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .clickable { onClick() },
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Row(
@@ -458,7 +486,7 @@ fun MFNavigationDrawerItem(
 @Preview(showBackground = true)
 @Composable
 private fun MFModalNavigationDrawerPreview() {
-    val drawerState = androidx.compose.material3.rememberDrawerState(initialValue = DrawerValue.Open)
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Open)
     AppTheme(dynamicColor = false) {
         MFModalNavigationDrawer(
             drawerState = drawerState,
@@ -506,6 +534,11 @@ private fun MFModalNavigationDrawerPreview() {
                 debt = 300.toBigDecimal(),
                 currency = "USD",
             ),
+            onSettingsClicked = {},
+            onNetWorthClicked = {},
+            onOpFundsClicked = {},
+            onInvestingClicked = {},
+            onDebtClicked = {},
         )
     }
 }

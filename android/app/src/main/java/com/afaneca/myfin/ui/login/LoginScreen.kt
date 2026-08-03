@@ -20,6 +20,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.afaneca.myfin.R
 import com.afaneca.myfin.ui.common.MFScaffold
 import kotlinx.coroutines.flow.launchIn
@@ -84,6 +85,16 @@ fun LoginScreen(
     LaunchedEffect(Unit) {
         (context as? FragmentActivity)?.let { ctx ->
             viewModel.triggerEvent(LoginContract.Event.Init(ctx))
+        }
+    }
+
+    LaunchedEffect(lifecycleOwner, uiState.isInitialized) {
+        if (uiState.isInitialized) {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                (context as? FragmentActivity)?.let { activity ->
+                    viewModel.triggerEvent(LoginContract.Event.ScreenResumed(activity))
+                }
+            }
         }
     }
 

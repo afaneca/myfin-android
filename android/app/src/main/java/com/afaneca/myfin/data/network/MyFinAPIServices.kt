@@ -5,6 +5,7 @@ import com.afaneca.myfin.data.model.AttemptLoginResponseDto
 import com.afaneca.myfin.data.model.AutoCatResponseDto
 import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.TransactionDto
+import com.afaneca.myfin.data.model.AccountListItemDto
 import retrofit2.http.*
 
 /**
@@ -71,6 +72,41 @@ interface MyFinApiServices {
         @Field("account_from_id") accountFromId: Int,
         @Field("account_to_id") accountToId: Int,
     ): AutoCatResponseDto
+    /*endregion*/
+
+    /*region Accounts*/
+    @GET("accounts/")
+    suspend fun getAccounts(): List<AccountListItemDto>
+
+    @FormUrlEncoded
+    @POST("accounts/")
+    suspend fun createAccount(
+        @Field("name") name: String,
+        @Field("type") type: String,
+        @Field("description") description: String?,
+        @Field("status") status: String,
+        @Field("exclude_from_budgets") excludeFromBudgets: Boolean,
+        @Field("current_balance") currentBalance: String,
+        @Field("color_gradient") colorGradient: String?,
+    ): String
+
+    @FormUrlEncoded
+    @PUT("accounts/")
+    suspend fun updateAccount(
+        @Field("account_id") accountId: Int,
+        @Field("new_name") name: String,
+        @Field("new_type") type: String,
+        @Field("new_description") description: String?,
+        @Field("new_status") status: String,
+        @Field("exclude_from_budgets") excludeFromBudgets: Boolean,
+        @Field("color_gradient") colorGradient: String?,
+    ): String
+
+    @FormUrlEncoded
+    @HTTP(method = "DELETE", path = "accounts/", hasBody = true)
+    suspend fun deleteAccount(
+        @Field("account_id") accountId: Int,
+    ): String
     /*endregion*/
 
     // STATS

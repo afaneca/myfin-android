@@ -25,7 +25,7 @@ class BiometricAuthManager @Inject constructor(
     private val biometricManager = BiometricManager.from(context)
 
     companion object {
-        private const val BIOMETRIC_TIMEOUT_MS = 60_000L // 60 seconds
+        private const val BIOMETRIC_TIMEOUT_MS = 15_000L // Fail fast if the prompt never starts
         const val ERROR_KEY_INVALIDATED = -100 // Custom error code for key invalidation
     }
 
@@ -136,9 +136,8 @@ class BiometricAuthManager @Inject constructor(
             }
         )
 
-        biometricPrompt.authenticate(promptInfo, cryptoObject)
-
         return try {
+            biometricPrompt.authenticate(promptInfo, cryptoObject)
             withTimeout(BIOMETRIC_TIMEOUT_MS) {
                 resultChannel.receive()
             }
@@ -251,9 +250,8 @@ class BiometricAuthManager @Inject constructor(
             }
         )
 
-        biometricPrompt.authenticate(promptInfo, cryptoObject)
-
         return try {
+            biometricPrompt.authenticate(promptInfo, cryptoObject)
             withTimeout(BIOMETRIC_TIMEOUT_MS) {
                 resultChannel.receive()
             }

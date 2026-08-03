@@ -37,6 +37,7 @@ import androidx.navigation3.scene.SinglePaneSceneStrategy
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.Transaction
 import com.afaneca.myfin.domain.model.TransactionType
+import com.afaneca.myfin.domain.model.AccountType
 import com.afaneca.myfin.ui.common.nav.BottomSheetSceneStrategy
 import com.afaneca.myfin.ui.common.GlobalLoadingOverlay
 import com.afaneca.myfin.ui.common.MFNavigationDrawerItem
@@ -46,6 +47,7 @@ import com.afaneca.myfin.ui.common.nav.Navigator
 import com.afaneca.myfin.ui.common.nav.rememberNavigationState
 import com.afaneca.myfin.ui.common.nav.toEntries
 import com.afaneca.myfin.ui.dashboard.DashboardScreen
+import com.afaneca.myfin.ui.accounts.AccountsScreen
 import com.afaneca.myfin.ui.login.LoginScreen
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.login.biometric.BiometricSetupScreen
@@ -58,6 +60,21 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.serialization.Serializable
+
+@Serializable
+enum class AccountsAggregateFilter {
+    CHECKING,
+    DEBT,
+    INVESTING,
+}
+
+private fun AccountsAggregateFilter.toAccountType(): AccountType {
+    return when (this) {
+        AccountsAggregateFilter.CHECKING -> AccountType.CHECKING
+        AccountsAggregateFilter.DEBT -> AccountType.CREDIT
+        AccountsAggregateFilter.INVESTING -> AccountType.INVESTMENT
+    }
+}
 
 sealed interface AppRoute : NavKey {
     @Serializable
@@ -77,6 +94,11 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object Transactions : AppRoute
+
+    @Serializable
+    data object Accounts : AppRoute
+    @Serializable
+    data class AccountsFiltered(val filter: AccountsAggregateFilter) : AppRoute
 
     @Serializable
     data object AddTransaction : AppRoute
@@ -147,6 +169,7 @@ class MainActivity : FragmentActivity() {
                     AppRoute.Login,
                     AppRoute.Home,
                     AppRoute.Transactions,
+                    AppRoute.Accounts,
                 ),
             )
             val transactionAddedEvents = remember {
@@ -201,6 +224,15 @@ class MainActivity : FragmentActivity() {
                 viewModel.triggerEvent(MainContract.Event.NavDrawerIconClicked)
             }
 
+            fun navigateToAccounts(filter: AccountsAggregateFilter? = null) {
+                navigator.navigate(AppRoute.Accounts)
+                while (navigationState.currentRoute != AppRoute.Accounts) {
+                    navigator.goBack()
+                }
+                filter?.let { navigator.navigate(AppRoute.AccountsFiltered(it)) }
+                scope.launch { drawerState.close() }
+            }
+
             AppTheme(
                 dynamicColor = uiState.useDynamicTheme,
             ) {
@@ -242,6 +274,15 @@ class MainActivity : FragmentActivity() {
                                         scope.launch { drawerState.close() }
                                     },
                                 )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                MFNavigationDrawerItem(
+                                    label = stringResource(R.string.accounts),
+                                    icon = R.drawable.account_balance_wallet_24,
+                                    selected = navigationState.currentRoute == AppRoute.Accounts || navigationState.currentRoute is AppRoute.AccountsFiltered,
+                                    onClick = {
+                                        navigateToAccounts()
+                                    },
+                                )
                             },
                             footerContent = {
                                 MFNavigationDrawerItem(
@@ -257,6 +298,16 @@ class MainActivity : FragmentActivity() {
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                                     borderColor = MaterialTheme.colorScheme.outlineVariant,
                                 )
+                            },
+                            onNetWorthClicked = { navigateToAccounts() },
+                            onOpFundsClicked = {
+                                navigateToAccounts(AccountsAggregateFilter.CHECKING)
+                            },
+                            onInvestingClicked = {
+                                navigateToAccounts(AccountsAggregateFilter.INVESTING)
+                            },
+                            onDebtClicked = {
+                                navigateToAccounts(AccountsAggregateFilter.DEBT)
                             },
                         ) {
                             val entryProvider = entryProvider {
@@ -282,9 +333,9 @@ class MainActivity : FragmentActivity() {
                                      onTransactionAdded = { isEditing -> transactionAddedEvents.tryEmit(isEditing) },
                                     goToSettings = { navigator.navigate(AppRoute.Settings) },
                                     goToTransactions = { navigator.navigate(AppRoute.Transactions) },
-                                    goToAccounts = { /* TODO */ },
-                                    goToBudgets = { /* TODO */ },
+                                    goToAccounts = { navigateToAccounts() },
                                     goToAddTransaction = { navigator.navigate(AppRoute.AddTransaction) },
+                                    currency = uiState.balanceDigest.currency,
                                     goToEditTransaction = { transaction ->
                                         navigator.navigate(
                                             route = transaction.toEditTransactionRoute(),
@@ -356,7 +407,7 @@ class MainActivity : FragmentActivity() {
         goToSettings: () -> Unit,
         goToTransactions: () -> Unit,
         goToAccounts: () -> Unit,
-        goToBudgets: () -> Unit,
+        currency: String,
         goToAddTransaction: () -> Unit,
         transactionAddedEvents: Flow<Boolean>,
         onTransactionAdded: (Boolean) -> Unit,
@@ -369,7 +420,22 @@ class MainActivity : FragmentActivity() {
                 goToSettings = goToSettings,
                 goToTransactions = goToTransactions,
                 goToAccounts = goToAccounts,
-                goToBudgets = goToBudgets,
+                goToAddTransaction = goToAddTransaction,
+            )
+        }
+        entry<AppRoute.Accounts> { key ->
+            AccountsScreen(
+                currency = currency,
+                openNavigationDrawer = openNavigationDrawer,
+                goToSettings = goToSettings,
+            )
+        }
+        entry<AppRoute.AccountsFiltered> { key ->
+            AccountsScreen(
+                currency = currency,
+                openNavigationDrawer = openNavigationDrawer,
+                goToSettings = goToSettings,
+                initialTypeFilter = key.filter.toAccountType(),
             )
         }
         entry<AppRoute.Transactions> { key ->

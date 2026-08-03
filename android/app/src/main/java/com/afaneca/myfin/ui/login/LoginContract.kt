@@ -33,6 +33,7 @@ object LoginContract {
      */
     sealed interface Event {
         data class Init(val activity: FragmentActivity) : Event
+        data class ScreenResumed(val activity: FragmentActivity) : Event
         data object LoginClicked : Event
         data class BiometricLoginClicked(val activity: FragmentActivity) : Event
         data class UsernameUpdated(val input: String) : Event

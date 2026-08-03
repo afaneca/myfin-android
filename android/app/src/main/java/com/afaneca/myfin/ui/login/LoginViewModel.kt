@@ -1,7 +1,5 @@
 package com.afaneca.myfin.ui.login
 
-import android.os.Handler
-import android.os.Looper
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -19,6 +17,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 private const val KEY_MAIN_STATE = "mainState"
@@ -54,9 +53,12 @@ class LoginViewModel @Inject constructor(
             savedStateHandle[KEY_CAN_USE_BIOMETRIC] = value
         }
 
+    private var automaticBiometricAttempted = false
+
     override fun triggerEvent(event: LoginContract.Event) {
         when (event) {
             is LoginContract.Event.Init -> init(event.activity)
+            is LoginContract.Event.ScreenResumed -> startAutomaticBiometricLoginIfReady(event.activity)
 
             LoginContract.Event.LoginClicked -> attemptLogin()
 
@@ -88,8 +90,14 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    private fun init(context: FragmentActivity) = viewModelScope.launch {
-        val statusResult = checkLoginStatusUseCase(Unit)
+    private fun init(activity: FragmentActivity) = viewModelScope.launch {
+        val statusResult = try {
+            checkLoginStatusUseCase(Unit)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (_: Exception) {
+            Result.Error(CheckLoginStatusUseCase.FeatureError.GenericError)
+        }
         val (savedUsername, canUseBiometric, isBiometricEnabled) = when (statusResult) {
             is Result.Success -> {
                 Triple(
@@ -113,11 +121,16 @@ class LoginViewModel @Inject constructor(
             )
         }
 
-        if (isBiometricEnabled) {
-            Handler(Looper.getMainLooper()).post {
-                performBiometricLogin(context)
-            }
+    }
+
+    private fun startAutomaticBiometricLoginIfReady(activity: FragmentActivity) {
+        val state = mainState.value
+        if (automaticBiometricAttempted || state.isBiometricEnabled.not() || state.isLoading) {
+            return
         }
+
+        automaticBiometricAttempted = true
+        performBiometricLogin(activity)
     }
 
     private fun isInputValid(
@@ -156,9 +169,15 @@ class LoginViewModel @Inject constructor(
     private fun performBiometricLogin(activity: FragmentActivity) = viewModelScope.launch {
         _mainState.update { it.copy(isLoading = true) }
 
-        val result = biometricLoginUseCase(BiometricLoginUseCase.Params(activity))
-
-        _mainState.update { it.copy(isLoading = false) }
+        val result = try {
+            biometricLoginUseCase(BiometricLoginUseCase.Params(activity))
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (_: Exception) {
+            Result.Error(BiometricLoginUseCase.FeatureError.UnexpectedError)
+        } finally {
+            _mainState.update { it.copy(isLoading = false) }
+        }
 
         when (result) {
             is Result.Success -> {
@@ -204,5 +223,3 @@ class LoginViewModel @Inject constructor(
         )
     }
 }
-
-

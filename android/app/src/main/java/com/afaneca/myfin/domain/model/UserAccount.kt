@@ -18,6 +18,7 @@ enum class AccountType(val value: String) {
     SAVINGS("SAVAC"),
     CREDIT("CREAC"),
     INVESTMENT("INVAC"),
+    OTHER("OTHAC"),
     MEAL("MEALAC"),
     WALLET("WALLET"),
     UNKNOWN("");

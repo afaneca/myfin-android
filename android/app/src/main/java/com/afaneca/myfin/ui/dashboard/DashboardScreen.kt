@@ -1,6 +1,5 @@
 package com.afaneca.myfin.ui.dashboard
 
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -22,21 +21,18 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
 import com.afaneca.myfin.R
-import com.afaneca.myfin.ui.common.MFScaffold
 import com.afaneca.myfin.ui.common.MFScaffoldWithNavDrawer
-import com.afaneca.myfin.ui.transactions.list.TransactionListContract
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 
 @Composable
+@androidx.compose.material3.ExperimentalMaterial3Api
 fun DashboardScreen(
     viewModel: DashboardViewModel = hiltViewModel(),
     openNavigationDrawer: () -> Unit,
     goToSettings: () -> Unit,
+    goToAddTransaction: () -> Unit,
     goToTransactions: () -> Unit,
-    goToAccounts : () -> Unit,
-    goToBudgets: () -> Unit,
+    goToAccounts: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -51,16 +47,16 @@ fun DashboardScreen(
         viewModel.triggerEvent(DashboardContract.Event.ToolbarSettingsClicked)
     }
 
-    fun onAddTransactionShortcutClicked(){
-        viewModel.triggerEvent(DashboardContract.Event.TransactionsShortcutClicked)
+    fun onAddTransactionShortcutClicked() {
+        viewModel.triggerEvent(DashboardContract.Event.AddTransactionShortcutClicked)
     }
 
-    fun onAccountsShortcutClicked(){
+    fun onAccountsShortcutClicked() {
         viewModel.triggerEvent(DashboardContract.Event.AccountsShortcutClicked)
     }
 
-    fun onBudgetsShortcutClicked(){
-        viewModel.triggerEvent(DashboardContract.Event.BudgetsShortcutClicked)
+    fun onTransactionsShortcutClicked() {
+        viewModel.triggerEvent(DashboardContract.Event.TransactionsShortcutClicked)
     }
 
     suspend fun showGenericError(@StringRes errorMessage: Int? = null) {
@@ -82,14 +78,15 @@ fun DashboardScreen(
                     is DashboardContract.Effect.ShowGenericError -> showGenericError(effect.errorMessage)
                     DashboardContract.Effect.OpenNavigationDrawer -> openNavigationDrawer()
                     DashboardContract.Effect.GoToSettings -> goToSettings()
+                    DashboardContract.Effect.GoToAddTransaction -> goToAddTransaction()
                     DashboardContract.Effect.GoToAccounts -> goToAccounts()
-                    DashboardContract.Effect.GoToBudgets -> goToBudgets()
                     DashboardContract.Effect.GoToTransactions -> goToTransactions()
                 }
             }
     }
 
-    MFScaffoldWithNavDrawer(title = stringResource(R.string.app_name),
+    MFScaffoldWithNavDrawer(
+        title = stringResource(R.string.app_name),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         onNavigationIconClicked = { onNavigationIconClicked() },
         actions = {
@@ -108,7 +105,9 @@ fun DashboardScreen(
                 .consumeWindowInsets(padding),
             onAddTransactionShortcutClicked = ::onAddTransactionShortcutClicked,
             onAccountsShortcutClicked = ::onAccountsShortcutClicked,
-            onBudgetsShortcutClicked = ::onBudgetsShortcutClicked,
+            onTransactionsShortcutClicked = ::onTransactionsShortcutClicked,
+            onRefresh = { viewModel.triggerEvent(DashboardContract.Event.Refresh) },
+            onTransactionsClicked = ::onTransactionsShortcutClicked,
         )
     }
 }

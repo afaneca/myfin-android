@@ -5,6 +5,7 @@ import com.afaneca.myfin.data.model.AttemptLoginResponseDto
 import com.afaneca.myfin.data.model.AutoCatResponseDto
 import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.TransactionDto
+import com.afaneca.myfin.data.model.AccountListItemDto
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.common.Result
 
@@ -54,4 +55,28 @@ interface NetworkDataSource {
         accountFromId: Int,
         accountToId: Int,
     ): Result<AutoCatResponseDto, DomainError>
+
+    suspend fun getAccounts(): Result<List<AccountListItemDto>, DomainError>
+
+    suspend fun createAccount(
+        name: String,
+        type: String,
+        description: String?,
+        status: String,
+        excludeFromBudgets: Boolean,
+        currentBalance: String,
+        colorGradient: String?,
+    ): Result<Unit, DomainError>
+
+    suspend fun updateAccount(
+        accountId: Int,
+        name: String,
+        type: String,
+        description: String?,
+        status: String,
+        excludeFromBudgets: Boolean,
+        colorGradient: String?,
+    ): Result<Unit, DomainError>
+
+    suspend fun deleteAccount(accountId: Int): Result<Unit, DomainError>
 }

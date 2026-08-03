@@ -9,6 +9,7 @@ import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.TransactionDto
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.common.map
 import javax.inject.Inject
 
 /**
@@ -112,5 +113,60 @@ class RetrofitNetworkDataSource @Inject constructor(
                 accountToId = accountToId,
             )
         }
+    }
+
+    override suspend fun getAccounts() =
+        safeApiCall(transientDataSource) {
+            apiServices.getAccounts()
+        }
+
+    override suspend fun createAccount(
+        name: String,
+        type: String,
+        description: String?,
+        status: String,
+        excludeFromBudgets: Boolean,
+        currentBalance: String,
+        colorGradient: String?,
+    ): Result<Unit, DomainError> {
+        return safeApiCall(transientDataSource) {
+            apiServices.createAccount(
+                name = name,
+                type = type,
+                description = description,
+                status = status,
+                excludeFromBudgets = excludeFromBudgets,
+                currentBalance = currentBalance,
+                colorGradient = colorGradient,
+            )
+        }.map { Unit }
+    }
+
+    override suspend fun updateAccount(
+        accountId: Int,
+        name: String,
+        type: String,
+        description: String?,
+        status: String,
+        excludeFromBudgets: Boolean,
+        colorGradient: String?,
+    ): Result<Unit, DomainError> {
+        return safeApiCall(transientDataSource) {
+            apiServices.updateAccount(
+                accountId = accountId,
+                name = name,
+                type = type,
+                description = description,
+                status = status,
+                excludeFromBudgets = excludeFromBudgets,
+                colorGradient = colorGradient,
+            )
+        }.map { Unit }
+    }
+
+    override suspend fun deleteAccount(accountId: Int): Result<Unit, DomainError> {
+        return safeApiCall(transientDataSource) {
+            apiServices.deleteAccount(accountId)
+        }.map { Unit }
     }
 }

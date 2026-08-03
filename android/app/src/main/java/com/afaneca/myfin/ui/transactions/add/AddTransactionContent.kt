@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.DatePicker
@@ -33,10 +32,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -58,7 +55,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +66,7 @@ import com.afaneca.myfin.domain.model.Category
 import com.afaneca.myfin.domain.model.Entity
 import com.afaneca.myfin.domain.model.TransactionType
 import com.afaneca.myfin.domain.model.UserAccount
+import com.afaneca.myfin.ui.common.MFAmountInput
 import com.afaneca.myfin.ui.common.MFBottomSheet
 import com.afaneca.myfin.ui.common.MFPrimaryButton
 import com.afaneca.myfin.ui.common.MFSelectionField
@@ -178,7 +175,7 @@ fun AddTransactionContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 4.dp),
                     )
-                    OutlinedTextField(
+                    MFAmountInput(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(64.dp)
@@ -189,11 +186,12 @@ fun AddTransactionContent(
                                 }
                             },
                         value = amountInput,
+                        currency = uiState.currency,
                         onValueChange = { input ->
                             amountInput = input
                             onAmountUpdated(parseAmount(input))
                         },
-                        placeholder = { Text("0.00") },
+                        allowNegative = false,
                         leadingIcon = {
                             Surface(
                                 modifier = Modifier.size(36.dp),
@@ -208,22 +206,7 @@ fun AddTransactionContent(
                                 )
                             }
                         },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        suffix = {
-                            Text(
-                                text = uiState.currency,
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        },
                         isError = isAmountInvalid,
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.large,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                        ),
                     )
                 }
                 Column(
@@ -811,7 +794,7 @@ private fun TransactionType?.iconRes(): Int {
 
 private fun parseAmount(input: String): BigDecimal? {
     if (input.isBlank()) return null
-    val normalized = input.replace(',', '.').trim()
+    val normalized = input.replace(" ", "").replace(',', '.').trim()
     return normalized.toBigDecimalOrNull()
 }
 
