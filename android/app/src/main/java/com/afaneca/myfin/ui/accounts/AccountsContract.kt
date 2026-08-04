@@ -37,7 +37,6 @@ object AccountsContract {
         val description: String = "",
         val status: String = ACTIVE_STATUS,
         val excludeFromBudgets: Boolean = false,
-        val balance: String = "0.00",
     ) {
         val isEditing: Boolean
             get() = account != null
@@ -58,7 +57,6 @@ object AccountsContract {
         data class EditorTypeUpdated(val type: AccountType) : Event
         data class EditorDescriptionUpdated(val description: String) : Event
         data class EditorStatusUpdated(val status: String) : Event
-        data class EditorBalanceUpdated(val balance: String) : Event
         data class EditorExcludeFromBudgetsUpdated(val exclude: Boolean) : Event
         data object SaveClicked : Event
         data class RemoveAccountClicked(val account: UserAccount) : Event

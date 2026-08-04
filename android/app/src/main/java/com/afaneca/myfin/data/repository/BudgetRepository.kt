@@ -1,0 +1,31 @@
+package com.afaneca.myfin.data.repository
+
+import com.afaneca.myfin.data.model.toDomain
+import com.afaneca.myfin.data.source.NetworkDataSource
+import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.common.map
+import com.afaneca.myfin.domain.error.DomainError
+import com.afaneca.myfin.domain.model.Budget
+import com.afaneca.myfin.domain.model.FilteredResultsByPage
+import com.afaneca.myfin.domain.repository.BudgetGateway
+import javax.inject.Inject
+
+class BudgetRepository @Inject constructor(
+    private val networkDataSource: NetworkDataSource,
+) : BudgetGateway {
+    override suspend fun getBudgetsListByPage(
+        page: Int,
+        pageSize: Int,
+        query: String?,
+        status: String?,
+    ): Result<FilteredResultsByPage<Budget>, DomainError> {
+        return networkDataSource.getBudgetsListByPage(
+            page = page,
+            pageSize = pageSize,
+            query = query,
+            status = status,
+        ).map { response ->
+            response.toDomain { it.toDomain() }
+        }
+    }
+}

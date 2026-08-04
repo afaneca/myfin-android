@@ -7,6 +7,7 @@ import com.afaneca.myfin.data.network.MyFinApiServices
 import com.afaneca.myfin.data.common.safeApiCall
 import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.TransactionDto
+import com.afaneca.myfin.data.model.BudgetListItemDto
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.common.map
@@ -168,5 +169,20 @@ class RetrofitNetworkDataSource @Inject constructor(
         return safeApiCall(transientDataSource) {
             apiServices.deleteAccount(accountId)
         }.map { Unit }
+    }
+    override suspend fun getBudgetsListByPage(
+        page: Int,
+        pageSize: Int,
+        query: String?,
+        status: String?,
+    ): Result<FilteredResultsByPageDto<BudgetListItemDto>, DomainError> {
+        return safeApiCall(transientDataSource) {
+            apiServices.getBudgetsListByPage(
+                page = page,
+                pageSize = pageSize,
+                query = query,
+                status = status,
+            )
+        }
     }
 }

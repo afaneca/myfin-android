@@ -31,6 +31,7 @@ object DashboardContract {
         data object AddTransactionShortcutClicked : Event
         data object TransactionsShortcutClicked : Event
         data object AccountsShortcutClicked : Event
+        data object BudgetsShortcutClicked : Event
     }
 
     sealed interface Effect {
@@ -39,6 +40,7 @@ object DashboardContract {
         data object GoToAddTransaction : Effect
         data object GoToTransactions : Effect
         data object GoToAccounts : Effect
+        data object GoToBudgets : Effect
         data class ShowGenericError(@StringRes val errorMessage: Int? = null) : Effect
     }
 }

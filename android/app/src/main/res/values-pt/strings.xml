@@ -90,8 +90,6 @@
     <string name="edit_account">Editar conta</string>
     <string name="account_name">Nome da conta</string>
     <string name="account_type">Tipo de conta</string>
-    <string name="account_balance">Saldo inicial</string>
-    <string name="account_current_balance">Saldo atual</string>
     <string name="account_status">Estado</string>
     <string name="account_status_active">Ativa</string>
     <string name="account_status_inactive">Inativa</string>
@@ -105,10 +103,8 @@
     <string name="account_type_meal">Refei&#231;&#245;es</string>
     <string name="account_exclude_from_budgets">Excluir dos or&#231;amentos</string>
     <string name="account_exclude_from_budgets_description">N&#227;o incluir esta conta nos totais dos or&#231;amentos</string>
-    <string name="account_balance_not_editable">Os saldos alteram-se atrav&#233;s de transa&#231;&#245;es</string>
     <string name="account_no_results">Nenhuma conta corresponde aos filtros</string>
     <string name="account_name_required">Introduza o nome da conta</string>
-    <string name="account_balance_required">Introduza um saldo inicial v&#225;lido</string>
     <string name="account_added">Conta adicionada</string>
     <string name="account_updated">Conta atualizada</string>
     <string name="account_deleted">Conta removida</string>
@@ -122,4 +118,15 @@
     <string name="dashboard_across_accounts">Todas as contas</string>
     <string name="dashboard_accounts_count">%1$d contas</string>
     <string name="dashboard_no_activity">A sua atividade recente aparecerá aqui.</string>
+    <string name="budgets">Or&#231;amentos</string>
+    <string name="clear">Limpar</string>
+    <string name="budgets_toolbar_title">Or&#231;amentos</string>
+    <string name="budgets_search_placeholder">Pesquisar or&#231;amentos</string>
+    <string name="budget_open">Aberto</string>
+    <string name="budget_closed">Fechado</string>
+    <string name="budget_expenses">Despesas</string>
+    <string name="budget_income">Receitas</string>
+    <string name="budgets_empty">Ainda n&#227;o existem or&#231;amentos</string>
+    <string name="budgets_no_search_results">Nenhum or&#231;amento corresponde &#224; pesquisa</string>
+    <string name="budget_progress">%1$d%% de %2$s</string>
 </resources>

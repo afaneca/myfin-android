@@ -4,6 +4,7 @@ import com.afaneca.myfin.data.model.AddTransactionStep0ResponseDto
 import com.afaneca.myfin.data.model.AttemptLoginResponseDto
 import com.afaneca.myfin.data.model.AutoCatResponseDto
 import com.afaneca.myfin.data.model.FilteredResultsByPageDto
+import com.afaneca.myfin.data.model.BudgetListItemDto
 import com.afaneca.myfin.data.model.TransactionDto
 import com.afaneca.myfin.data.model.AccountListItemDto
 import com.afaneca.myfin.domain.error.DomainError
@@ -79,4 +80,11 @@ interface NetworkDataSource {
     ): Result<Unit, DomainError>
 
     suspend fun deleteAccount(accountId: Int): Result<Unit, DomainError>
+
+    suspend fun getBudgetsListByPage(
+        page: Int,
+        pageSize: Int,
+        query: String? = null,
+        status: String? = null,
+    ): Result<FilteredResultsByPageDto<BudgetListItemDto>, DomainError>
 }

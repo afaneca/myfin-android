@@ -59,6 +59,9 @@ class DashboardViewModel @Inject constructor(
             DashboardContract.Event.AccountsShortcutClicked -> {
                 _effect.tryEmit(DashboardContract.Effect.GoToAccounts)
             }
+            DashboardContract.Event.BudgetsShortcutClicked -> {
+                _effect.tryEmit(DashboardContract.Effect.GoToBudgets)
+            }
         }
     }
 

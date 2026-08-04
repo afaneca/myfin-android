@@ -68,9 +68,6 @@ class AccountsViewModel @Inject constructor(
             is AccountsContract.Event.EditorStatusUpdated -> {
                 updateEditor { it.copy(status = event.status) }
             }
-            is AccountsContract.Event.EditorBalanceUpdated -> {
-                updateEditor { it.copy(balance = event.balance) }
-            }
             is AccountsContract.Event.EditorExcludeFromBudgetsUpdated -> {
                 updateEditor { it.copy(excludeFromBudgets = event.exclude) }
             }
@@ -147,11 +144,6 @@ class AccountsViewModel @Inject constructor(
             return
         }
 
-        val balance = editor.balance.replace(" ", "").replace(',', '.').toBigDecimalOrNull()
-        if (!editor.isEditing && balance == null) {
-            _effect.tryEmit(AccountsContract.Effect.ShowValidationError(R.string.account_balance_required))
-            return
-        }
 
         viewModelScope.launch {
             _mainState.update { it.copy(isSaving = true) }
@@ -175,7 +167,7 @@ class AccountsViewModel @Inject constructor(
                         description = editor.description.trim().ifBlank { null },
                         status = editor.status,
                         excludeFromBudgets = editor.excludeFromBudgets,
-                        currentBalance = balance ?: BigDecimal.ZERO,
+                        currentBalance = BigDecimal.ZERO,
                         colorGradient = null,
                     ),
                 )
@@ -232,7 +224,6 @@ private fun com.afaneca.myfin.domain.model.UserAccount.toEditorState(): Accounts
             it == AccountsContract.ACTIVE_STATUS || it == AccountsContract.INACTIVE_STATUS
         } ?: AccountsContract.ACTIVE_STATUS,
         excludeFromBudgets = isToExcludeFromBudgets == true,
-        balance = balance.toPlainString(),
     )
 }
 

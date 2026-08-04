@@ -47,6 +47,7 @@ import com.afaneca.myfin.ui.common.nav.Navigator
 import com.afaneca.myfin.ui.common.nav.rememberNavigationState
 import com.afaneca.myfin.ui.common.nav.toEntries
 import com.afaneca.myfin.ui.dashboard.DashboardScreen
+import com.afaneca.myfin.ui.budgets.BudgetsScreen
 import com.afaneca.myfin.ui.accounts.AccountsScreen
 import com.afaneca.myfin.ui.login.LoginScreen
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
@@ -97,6 +98,8 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object Accounts : AppRoute
+    @Serializable
+    data object Budgets : AppRoute
     @Serializable
     data class AccountsFiltered(val filter: AccountsAggregateFilter) : AppRoute
 
@@ -170,6 +173,7 @@ class MainActivity : FragmentActivity() {
                     AppRoute.Home,
                     AppRoute.Transactions,
                     AppRoute.Accounts,
+                    AppRoute.Budgets,
                 ),
             )
             val transactionAddedEvents = remember {
@@ -276,6 +280,16 @@ class MainActivity : FragmentActivity() {
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 MFNavigationDrawerItem(
+                                    label = stringResource(R.string.budgets),
+                                    icon = R.drawable.dashboard_24,
+                                    selected = navigationState.currentRoute == AppRoute.Budgets,
+                                    onClick = {
+                                        navigator.navigate(AppRoute.Budgets)
+                                        scope.launch { drawerState.close() }
+                                    },
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                MFNavigationDrawerItem(
                                     label = stringResource(R.string.accounts),
                                     icon = R.drawable.account_balance_wallet_24,
                                     selected = navigationState.currentRoute == AppRoute.Accounts || navigationState.currentRoute is AppRoute.AccountsFiltered,
@@ -334,6 +348,7 @@ class MainActivity : FragmentActivity() {
                                     goToSettings = { navigator.navigate(AppRoute.Settings) },
                                     goToTransactions = { navigator.navigate(AppRoute.Transactions) },
                                     goToAccounts = { navigateToAccounts() },
+                                    goToBudgets = { navigator.navigate(AppRoute.Budgets) },
                                     goToAddTransaction = { navigator.navigate(AppRoute.AddTransaction) },
                                     currency = uiState.balanceDigest.currency,
                                     goToEditTransaction = { transaction ->
@@ -407,6 +422,7 @@ class MainActivity : FragmentActivity() {
         goToSettings: () -> Unit,
         goToTransactions: () -> Unit,
         goToAccounts: () -> Unit,
+        goToBudgets: () -> Unit,
         currency: String,
         goToAddTransaction: () -> Unit,
         transactionAddedEvents: Flow<Boolean>,
@@ -420,7 +436,15 @@ class MainActivity : FragmentActivity() {
                 goToSettings = goToSettings,
                 goToTransactions = goToTransactions,
                 goToAccounts = goToAccounts,
+                goToBudgets = goToBudgets,
                 goToAddTransaction = goToAddTransaction,
+            )
+        }
+        entry<AppRoute.Budgets> { key ->
+            BudgetsScreen(
+                currency = currency,
+                openNavigationDrawer = openNavigationDrawer,
+                goToSettings = goToSettings,
             )
         }
         entry<AppRoute.Accounts> { key ->

@@ -4,7 +4,8 @@ import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -49,6 +50,7 @@ import com.afaneca.myfin.domain.model.BalanceDigest
 import com.afaneca.myfin.domain.model.Transaction
 import com.afaneca.myfin.domain.model.TransactionType
 import com.afaneca.myfin.ui.common.MFChip
+import com.afaneca.myfin.ui.common.MFHorizontalScrollRow
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.theme.LocalSpacing
@@ -64,13 +66,17 @@ import java.math.BigDecimal
 fun DashboardContent(
     uiState: DashboardContract.MainState,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
     onAddTransactionShortcutClicked: () -> Unit = {},
     onTransactionsShortcutClicked: () -> Unit = {},
     onAccountsShortcutClicked: () -> Unit = {},
+    onBudgetsShortcutClicked: () -> Unit = {},
     onTransactionsClicked: () -> Unit = {},
     onRefresh: () -> Unit = {},
 ) {
     val loadingState = LocalLoadingState.current
+    val spacing = LocalSpacing.current
+    val layoutDirection = LocalLayoutDirection.current
 
     LaunchedEffect(uiState.isLoading) {
         loadingState.setLoading(uiState.isLoading)
@@ -83,23 +89,34 @@ fun DashboardContent(
     ) {
         LazyColumn(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = LocalSpacing.current.large),
+                .fillMaxSize(),
             contentPadding = PaddingValues(
-                top = LocalSpacing.current.medium,
-                bottom = LocalSpacing.current.larger3,
+                start = contentPadding.calculateStartPadding(layoutDirection),
+                top = contentPadding.calculateTopPadding() + spacing.default,
+                end = contentPadding.calculateEndPadding(layoutDirection),
+                bottom = contentPadding.calculateBottomPadding() + spacing.larger3,
             ),
             verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.large),
         ) {
-            item {
-                QuickActions(
+            stickyHeader(key = "dashboard-quick-actions") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.background),
+                ) {
+                    QuickActions(
                     onAddTransactionClicked = onAddTransactionShortcutClicked,
                     onTransactionsClicked = onTransactionsShortcutClicked,
                     onAccountsClicked = onAccountsShortcutClicked,
-                )
+                    onBudgetsClicked = onBudgetsShortcutClicked,
+                    )
+                }
             }
             item {
                 BalanceHeroCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.large),
                     digest = uiState.balanceDigest,
                     accountCount = uiState.accountCount,
                     onClick = onAccountsShortcutClicked,
@@ -110,6 +127,9 @@ fun DashboardContent(
             }
             item {
                 SectionHeader(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.large),
                     title = stringResource(R.string.dashboard_recent_activity),
                     actionLabel = stringResource(R.string.dashboard_view_all),
                     onActionClick = onTransactionsClicked,
@@ -117,6 +137,9 @@ fun DashboardContent(
             }
             item {
                 RecentTransactionsCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.large),
                     transactions = uiState.recentTransactions,
                     currency = uiState.balanceDigest.currency,
                     onClick = onTransactionsClicked,
@@ -132,34 +155,39 @@ private fun QuickActions(
     onAddTransactionClicked: () -> Unit,
     onTransactionsClicked: () -> Unit,
     onAccountsClicked: () -> Unit,
+    onBudgetsClicked: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+    MFHorizontalScrollRow(
+        contentPadding = PaddingValues(horizontal = LocalSpacing.current.large),
         horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.small),
-    ) {
-        MFChip(
-            onClick = onAddTransactionClicked,
-            label = stringResource(R.string.add_transaction),
-            leadingIcon = { ShortcutIcon(R.drawable.add_24) },
-            colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                leadingIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ),
-        )
-        MFChip(
-            onClick = onTransactionsClicked,
-            label = stringResource(R.string.transactions),
-            leadingIcon = { ShortcutIcon(R.drawable.list_alt_24) },
-        )
-        MFChip(
-            onClick = onAccountsClicked,
-            label = stringResource(R.string.accounts),
-            leadingIcon = { ShortcutIcon(R.drawable.account_balance_wallet_24) },
-        )
-    }
+        content = {
+            MFChip(
+                onClick = onBudgetsClicked,
+                label = stringResource(R.string.shortcut_budgets),
+                leadingIcon = { ShortcutIcon(R.drawable.dashboard_24) },
+            )
+            MFChip(
+                onClick = onAddTransactionClicked,
+                label = stringResource(R.string.add_transaction),
+                leadingIcon = { ShortcutIcon(R.drawable.add_24) },
+                colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    leadingIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
+            )
+            MFChip(
+                onClick = onTransactionsClicked,
+                label = stringResource(R.string.transactions),
+                leadingIcon = { ShortcutIcon(R.drawable.list_alt_24) },
+            )
+            MFChip(
+                onClick = onAccountsClicked,
+                label = stringResource(R.string.accounts),
+                leadingIcon = { ShortcutIcon(R.drawable.account_balance_wallet_24) },
+            )
+        },
+    )
 }
 
 @Composable
@@ -173,13 +201,13 @@ private fun ShortcutIcon(icon: Int) {
 
 @Composable
 private fun BalanceHeroCard(
+    modifier: Modifier = Modifier,
     digest: BalanceDigest,
     accountCount: Int,
     onClick: () -> Unit,
 ) {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .clickable(onClick = onClick),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.primaryContainer,
@@ -244,14 +272,19 @@ private fun BalanceHeroCard(
 
 @Composable
 private fun BalanceBreakdown(digest: BalanceDigest) {
-    Column(verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.small)) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.small),
+    ) {
         Text(
             text = stringResource(R.string.dashboard_balance_overview),
             style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = LocalSpacing.current.large),
         )
         LazyRow(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.small),
-            contentPadding = PaddingValues(horizontal = LocalSpacing.current.extraSmall),
+            contentPadding = PaddingValues(horizontal = LocalSpacing.current.large),
         ) {
             item {
                 BalanceMetricCard(
@@ -337,12 +370,13 @@ private fun BalanceMetricCard(
 
 @Composable
 private fun SectionHeader(
+    modifier: Modifier = Modifier,
     title: String,
     actionLabel: String,
     onActionClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -361,13 +395,14 @@ private fun SectionHeader(
 
 @Composable
 private fun RecentTransactionsCard(
+    modifier: Modifier = Modifier,
     transactions: List<Transaction>,
     currency: String,
     onClick: () -> Unit,
     onAddTransactionClick: () -> Unit,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -449,7 +484,7 @@ private fun RecentTransactionRow(
         transaction.categoryName?.takeIf { it.isNotBlank() },
         transaction.entityName?.takeIf { it.isNotBlank() },
         transaction.dateTimestamp.toDisplayDate("dd MMM"),
-    ).joinToString(" · ")
+    ).joinToString(" Â· ")
 
     Row(
         modifier = Modifier

@@ -2,7 +2,6 @@ package com.afaneca.myfin.ui.accounts
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,9 +15,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 
 import androidx.compose.foundation.verticalScroll
@@ -31,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.FloatingActionButton
@@ -49,10 +47,11 @@ import androidx.compose.ui.unit.dp
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.AccountType
 import com.afaneca.myfin.domain.model.UserAccount
-import com.afaneca.myfin.ui.common.MFAmountInput
 import com.afaneca.myfin.ui.common.MFBottomSheet
 import com.afaneca.myfin.ui.common.MFPrimaryButton
 import com.afaneca.myfin.ui.common.MFSelectionField
+import com.afaneca.myfin.ui.common.MFSwitchCard
+import com.afaneca.myfin.ui.common.MFHorizontalScrollRow
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
@@ -135,12 +134,12 @@ fun AccountsContent(
             .background(MaterialTheme.colorScheme.background),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = spacing.medium),
+            modifier = Modifier.fillMaxSize(),
         ) {
             OutlinedTextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.medium),
                 value = uiState.query,
                 onValueChange = onQueryUpdated,
                 placeholder = { Text(stringResource(R.string.search)) },
@@ -173,33 +172,32 @@ fun AccountsContent(
 
             Spacer(modifier = Modifier.height(spacing.small))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+            MFHorizontalScrollRow(
+                contentPadding = PaddingValues(horizontal = spacing.medium),
                 horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall),
-            ) {
-                FilterChip(
-                    selected = uiState.selectedType == null,
-                    onClick = { onTypeFilterUpdated(null) },
-                    label = { Text(stringResource(R.string.account_type_all)) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
-                )
-                accountTypeOptions().forEach { option ->
+                content = {
                     FilterChip(
-                        selected = uiState.selectedType == option.type,
-                        onClick = { onTypeFilterUpdated(option.type) },
-                        label = { Text(option.label) },
+                        selected = uiState.selectedType == null,
+                        onClick = { onTypeFilterUpdated(null) },
+                        label = { Text(stringResource(R.string.account_type_all)) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         ),
                     )
-                }
-            }
+                    accountTypeOptions().forEach { option ->
+                        FilterChip(
+                            selected = uiState.selectedType == option.type,
+                            onClick = { onTypeFilterUpdated(option.type) },
+                            label = { Text(option.label) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
+                        )
+                    }
+                },
+            )
 
             Spacer(modifier = Modifier.height(spacing.small))
 
@@ -207,7 +205,8 @@ fun AccountsContent(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
+                        .weight(1f)
+                        .padding(horizontal = spacing.medium),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -219,7 +218,8 @@ fun AccountsContent(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
+                        .weight(1f)
+                        .padding(horizontal = spacing.medium),
                     contentPadding = PaddingValues(bottom = spacing.larger3),
                     verticalArrangement = Arrangement.spacedBy(spacing.small),
                 ) {
@@ -350,14 +350,12 @@ fun AccountEditorContent(
     editor: AccountsContract.EditorState,
     isSaving: Boolean,
     isDeleting: Boolean,
-    currency: String,
     modifier: Modifier = Modifier,
     onDismissClicked: () -> Unit,
     onNameUpdated: (String) -> Unit,
     onTypeUpdated: (AccountType) -> Unit,
     onDescriptionUpdated: (String) -> Unit,
     onStatusUpdated: (String) -> Unit,
-    onBalanceUpdated: (String) -> Unit,
     onExcludeFromBudgetsUpdated: (Boolean) -> Unit,
     onSaveClicked: () -> Unit,
     onRemoveClicked: () -> Unit,
@@ -446,21 +444,6 @@ fun AccountEditorContent(
                 leadingIconRes = R.drawable.account_balance_wallet_24,
             )
 
-            MFAmountInput(
-                modifier = Modifier.fillMaxWidth(),
-                value = editor.balance,
-                currency = currency,
-                onValueChange = onBalanceUpdated,
-                label = stringResource(
-                    if (editor.isEditing) R.string.account_current_balance else R.string.account_balance,
-                ),
-                supportingText = if (editor.isEditing) {
-                    { Text(stringResource(R.string.account_balance_not_editable)) }
-                } else {
-                    null
-                },
-                enabled = !editor.isEditing,
-            )
 
             OutlinedTextField(
                 modifier = Modifier.fillMaxWidth(),
@@ -472,35 +455,14 @@ fun AccountEditorContent(
                 shape = MaterialTheme.shapes.large,
             )
 
-            Surface(
+            MFSwitchCard(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = MaterialTheme.shapes.large,
-            ) {
-                Row(
-                    modifier = Modifier.padding(
-                        horizontal = spacing.medium,
-                        vertical = spacing.small,
-                    ),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.account_exclude_from_budgets),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            text = stringResource(R.string.account_exclude_from_budgets_description),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(
-                        checked = editor.excludeFromBudgets,
-                        onCheckedChange = onExcludeFromBudgetsUpdated,
-                    )
-                }
-            }
+                iconRes = R.drawable.account_balance_wallet_24,
+                title = stringResource(R.string.account_exclude_from_budgets),
+                description = stringResource(R.string.account_exclude_from_budgets_description),
+                checked = editor.excludeFromBudgets,
+                onCheckedChange = onExcludeFromBudgetsUpdated,
+            )
         }
 
         Column(

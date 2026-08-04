@@ -2,7 +2,6 @@ package com.afaneca.myfin.ui.dashboard
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHost
@@ -33,6 +32,7 @@ fun DashboardScreen(
     goToAddTransaction: () -> Unit,
     goToTransactions: () -> Unit,
     goToAccounts: () -> Unit,
+    goToBudgets: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -53,6 +53,10 @@ fun DashboardScreen(
 
     fun onAccountsShortcutClicked() {
         viewModel.triggerEvent(DashboardContract.Event.AccountsShortcutClicked)
+    }
+
+    fun onBudgetsShortcutClicked() {
+        viewModel.triggerEvent(DashboardContract.Event.BudgetsShortcutClicked)
     }
 
     fun onTransactionsShortcutClicked() {
@@ -81,6 +85,7 @@ fun DashboardScreen(
                     DashboardContract.Effect.GoToAddTransaction -> goToAddTransaction()
                     DashboardContract.Effect.GoToAccounts -> goToAccounts()
                     DashboardContract.Effect.GoToTransactions -> goToTransactions()
+                    DashboardContract.Effect.GoToBudgets -> goToBudgets()
                 }
             }
     }
@@ -100,11 +105,12 @@ fun DashboardScreen(
     ) { padding ->
         DashboardContent(
             uiState = uiState,
+            contentPadding = padding,
             modifier = Modifier
-                .padding(padding)
                 .consumeWindowInsets(padding),
             onAddTransactionShortcutClicked = ::onAddTransactionShortcutClicked,
             onAccountsShortcutClicked = ::onAccountsShortcutClicked,
+            onBudgetsShortcutClicked = ::onBudgetsShortcutClicked,
             onTransactionsShortcutClicked = ::onTransactionsShortcutClicked,
             onRefresh = { viewModel.triggerEvent(DashboardContract.Event.Refresh) },
             onTransactionsClicked = ::onTransactionsShortcutClicked,

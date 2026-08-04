@@ -144,7 +144,6 @@ fun AccountsScreen(
                     editor = editor,
                     isSaving = uiState.isSaving,
                     isDeleting = uiState.isDeleting,
-                    currency = currency,
                     onDismissClicked = {
                         viewModel.triggerEvent(AccountsContract.Event.DismissEditor)
                     },
@@ -159,9 +158,6 @@ fun AccountsScreen(
                     },
                     onStatusUpdated = {
                         viewModel.triggerEvent(AccountsContract.Event.EditorStatusUpdated(it))
-                    },
-                    onBalanceUpdated = {
-                        viewModel.triggerEvent(AccountsContract.Event.EditorBalanceUpdated(it))
                     },
                     onExcludeFromBudgetsUpdated = {
                         viewModel.triggerEvent(

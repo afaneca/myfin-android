@@ -3,6 +3,7 @@ package com.afaneca.myfin.data.network
 import com.afaneca.myfin.data.model.AddTransactionStep0ResponseDto
 import com.afaneca.myfin.data.model.AttemptLoginResponseDto
 import com.afaneca.myfin.data.model.AutoCatResponseDto
+import com.afaneca.myfin.data.model.BudgetListItemDto
 import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.TransactionDto
 import com.afaneca.myfin.data.model.AccountListItemDto
@@ -107,6 +108,16 @@ interface MyFinApiServices {
     suspend fun deleteAccount(
         @Field("account_id") accountId: Int,
     ): String
+    /*endregion*/
+
+    /*region Budgets*/
+    @GET("budgets/filteredByPage/{page}")
+    suspend fun getBudgetsListByPage(
+        @Path(value = "page", encoded = true) page: Int,
+        @Query("page_size") pageSize: Int,
+        @Query("query") query: String?,
+        @Query("status") status: String? = null,
+    ): FilteredResultsByPageDto<BudgetListItemDto>
     /*endregion*/
 
     // STATS

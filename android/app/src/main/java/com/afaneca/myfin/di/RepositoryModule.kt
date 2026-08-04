@@ -4,12 +4,14 @@ import com.afaneca.myfin.data.repository.AccountRepository
 import com.afaneca.myfin.data.repository.AuthRepository
 import com.afaneca.myfin.data.repository.AuthenticationRepository
 import com.afaneca.myfin.data.repository.BiometricRepository
+import com.afaneca.myfin.data.repository.BudgetRepository
 import com.afaneca.myfin.data.repository.SettingsRepository
 import com.afaneca.myfin.data.repository.TransactionRepository
 import com.afaneca.myfin.domain.repository.AccountGateway
 import com.afaneca.myfin.domain.repository.AuthGateway
 import com.afaneca.myfin.domain.repository.AuthenticationGateway
 import com.afaneca.myfin.domain.repository.BiometricGateway
+import com.afaneca.myfin.domain.repository.BudgetGateway
 import com.afaneca.myfin.domain.repository.SettingsGateway
 import com.afaneca.myfin.domain.repository.TransactionGateway
 import dagger.Binds
@@ -44,4 +46,7 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindBiometricRepository(biometricRepositoryImpl: BiometricRepository): BiometricGateway
+    @Binds
+    @Singleton
+    abstract fun bindBudgetRepository(budgetRepositoryImpl: BudgetRepository): BudgetGateway
 }

@@ -3,9 +3,6 @@ package com.afaneca.myfin.ui.transactions.add
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,11 +33,11 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +68,7 @@ import com.afaneca.myfin.ui.common.MFBottomSheet
 import com.afaneca.myfin.ui.common.MFPrimaryButton
 import com.afaneca.myfin.ui.common.MFSelectionField
 import com.afaneca.myfin.ui.common.MFSecondaryButton
+import com.afaneca.myfin.ui.common.MFSwitchCard
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.toDisplayDate
@@ -109,6 +107,12 @@ fun AddTransactionContent(
         mutableStateOf(uiState.description.orEmpty())
     }
 
+    LaunchedEffect(uiState.isInitialized) {
+        if (uiState.isInitialized && !uiState.hasChanges) {
+            amountInput = uiState.amount?.toPlainString().orEmpty()
+            descriptionInput = uiState.description.orEmpty()
+        }
+    }
     val parsedAmount = parseAmount(amountInput)
     val isAmountInvalid = amountInput.isNotBlank() &&
         (parsedAmount == null || parsedAmount <= BigDecimal.ZERO)
@@ -362,7 +366,10 @@ fun AddTransactionContent(
             }
 
             AnimatedVisibility(visible = uiState.type == TransactionType.EXPENSE) {
-                EssentialToggle(
+                MFSwitchCard(
+                    iconRes = R.drawable.bookmark_star_24,
+                    title = stringResource(R.string.essential),
+                    description = stringResource(R.string.essential_description),
                     modifier = Modifier.padding(horizontal = 12.dp),
                     checked = uiState.isEssential,
                     onCheckedChange = onIsEssentialUpdated,
@@ -554,123 +561,6 @@ private fun TransactionDescriptionInput(
 }
 
 
-@Composable
-private fun EssentialToggle(
-    modifier: Modifier = Modifier,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val colorAnimationSpec = tween<androidx.compose.ui.graphics.Color>(durationMillis = 300)
-    val containerColor by animateColorAsState(
-        targetValue = if (checked) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        animationSpec = colorAnimationSpec,
-        label = "essentialContainerColor",
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (checked) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-        animationSpec = colorAnimationSpec,
-        label = "essentialContentColor",
-    )
-    val supportingColor by animateColorAsState(
-        targetValue = if (checked) {
-            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = colorAnimationSpec,
-        label = "essentialSupportingColor",
-    )
-    val iconColor by animateColorAsState(
-        targetValue = if (checked) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSecondaryContainer
-        },
-        animationSpec = colorAnimationSpec,
-        label = "essentialIconColor",
-    )
-    val iconContainerColor by animateColorAsState(
-        targetValue = if (checked) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.secondaryContainer
-        },
-        animationSpec = colorAnimationSpec,
-        label = "essentialIconContainerColor",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (checked) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.outlineVariant
-        },
-        animationSpec = colorAnimationSpec,
-        label = "essentialBorderColor",
-    )
-    val tonalElevation by animateDpAsState(
-        targetValue = if (checked) 2.dp else 0.dp,
-        animationSpec = tween(durationMillis = 300),
-        label = "essentialElevation",
-    )
-
-    Surface(
-        onClick = { onCheckedChange(!checked) },
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = borderColor,
-        ),
-        color = containerColor,
-        contentColor = contentColor,
-        tonalElevation = tonalElevation,
-    ) {
-        Row(
-            modifier = Modifier.padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = androidx.compose.foundation.shape.CircleShape,
-                color = iconContainerColor,
-                contentColor = iconColor,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.bookmark_star_24),
-                    contentDescription = null,
-                    modifier = Modifier.padding(10.dp),
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp, end = 8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.essential),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text = stringResource(R.string.essential_description),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = supportingColor,
-                )
-            }
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-            )
-        }
-    }
-}
 
 @Composable
 private fun GroupedFields(
