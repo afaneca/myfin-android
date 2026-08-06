@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.AccountType
 import com.afaneca.myfin.domain.model.UserAccount
+import com.afaneca.myfin.ui.common.ColorGradientIcon
+import com.afaneca.myfin.ui.common.ColorGradientSwatch
 import com.afaneca.myfin.ui.common.MFBottomSheet
 import com.afaneca.myfin.ui.common.MFPrimaryButton
 import com.afaneca.myfin.ui.common.MFSelectionField
@@ -55,6 +57,7 @@ import com.afaneca.myfin.ui.common.MFHorizontalScrollRow
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
+import com.afaneca.myfin.ui.utils.colorGradientOptions
 import com.afaneca.myfin.ui.utils.formatAsCurrency
 
 private data class AccountTypeOption(
@@ -279,18 +282,12 @@ private fun AccountListItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.small),
             ) {
-                Surface(
+                ColorGradientIcon(
+                    colorGradient = account.colorGradient,
+                    iconRes = R.drawable.account_balance_wallet_24,
+                    contentDescription = null,
                     modifier = Modifier.size(44.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.account_balance_wallet_24),
-                        contentDescription = null,
-                        modifier = Modifier.padding(10.dp),
-                    )
-                }
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = account.name,
@@ -354,6 +351,7 @@ fun AccountEditorContent(
     onDismissClicked: () -> Unit,
     onNameUpdated: (String) -> Unit,
     onTypeUpdated: (AccountType) -> Unit,
+    onColorGradientUpdated: (String?) -> Unit,
     onDescriptionUpdated: (String) -> Unit,
     onStatusUpdated: (String) -> Unit,
     onExcludeFromBudgetsUpdated: (Boolean) -> Unit,
@@ -444,6 +442,24 @@ fun AccountEditorContent(
                 leadingIconRes = R.drawable.account_balance_wallet_24,
             )
 
+
+            Text(
+                text = stringResource(R.string.account_color),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            MFHorizontalScrollRow(
+                contentPadding = PaddingValues(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+            ) {
+                colorGradientOptions.forEach { option ->
+                    ColorGradientSwatch(
+                        colorGradient = option.ifBlank { null },
+                        selected = editor.colorGradient.orEmpty() == option,
+                        onClick = { onColorGradientUpdated(option.ifBlank { null }) },
+                    )
+                }
+            }
 
             OutlinedTextField(
                 modifier = Modifier.fillMaxWidth(),

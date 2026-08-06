@@ -62,6 +62,9 @@ class AccountsViewModel @Inject constructor(
             }
             is AccountsContract.Event.EditorNameUpdated -> updateEditor { it.copy(name = event.name) }
             is AccountsContract.Event.EditorTypeUpdated -> updateEditor { it.copy(type = event.type) }
+            is AccountsContract.Event.EditorColorGradientUpdated -> {
+                updateEditor { it.copy(colorGradient = event.colorGradient) }
+            }
             is AccountsContract.Event.EditorDescriptionUpdated -> {
                 updateEditor { it.copy(description = event.description) }
             }
@@ -156,7 +159,7 @@ class AccountsViewModel @Inject constructor(
                         description = editor.description.trim().ifBlank { null },
                         status = editor.status,
                         excludeFromBudgets = editor.excludeFromBudgets,
-                        colorGradient = editor.account?.colorGradient,
+                        colorGradient = editor.colorGradient,
                     ),
                 )
             } else {
@@ -168,7 +171,7 @@ class AccountsViewModel @Inject constructor(
                         status = editor.status,
                         excludeFromBudgets = editor.excludeFromBudgets,
                         currentBalance = BigDecimal.ZERO,
-                        colorGradient = null,
+                        colorGradient = editor.colorGradient,
                     ),
                 )
             }
@@ -219,6 +222,7 @@ private fun com.afaneca.myfin.domain.model.UserAccount.toEditorState(): Accounts
         account = this,
         name = name,
         type = type.takeUnless { it == AccountType.UNKNOWN } ?: AccountType.CHECKING,
+        colorGradient = colorGradient,
         description = description.orEmpty(),
         status = status.takeIf {
             it == AccountsContract.ACTIVE_STATUS || it == AccountsContract.INACTIVE_STATUS

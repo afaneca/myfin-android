@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -65,6 +66,7 @@ class BudgetsViewModel @Inject constructor(
     @OptIn(FlowPreview::class)
     private fun setupQueryDebouncing() {
         _queryDebouncedFlow
+            .drop(1)
             .debounce(350)
             .distinctUntilChanged()
             .onEach { query ->

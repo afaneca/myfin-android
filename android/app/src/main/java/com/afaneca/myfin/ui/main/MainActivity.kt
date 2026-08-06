@@ -48,6 +48,7 @@ import com.afaneca.myfin.ui.common.nav.rememberNavigationState
 import com.afaneca.myfin.ui.common.nav.toEntries
 import com.afaneca.myfin.ui.dashboard.DashboardScreen
 import com.afaneca.myfin.ui.budgets.BudgetsScreen
+import com.afaneca.myfin.ui.budgets.details.BudgetDetailsScreen
 import com.afaneca.myfin.ui.accounts.AccountsScreen
 import com.afaneca.myfin.ui.login.LoginScreen
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
@@ -100,6 +101,8 @@ sealed interface AppRoute : NavKey {
     data object Accounts : AppRoute
     @Serializable
     data object Budgets : AppRoute
+    @Serializable
+    data class BudgetDetails(val budgetId: Int) : AppRoute
     @Serializable
     data class AccountsFiltered(val filter: AccountsAggregateFilter) : AppRoute
 
@@ -349,6 +352,7 @@ class MainActivity : FragmentActivity() {
                                     goToTransactions = { navigator.navigate(AppRoute.Transactions) },
                                     goToAccounts = { navigateToAccounts() },
                                     goToBudgets = { navigator.navigate(AppRoute.Budgets) },
+                                    goToBudgetDetails = { budgetId -> navigator.navigate(AppRoute.BudgetDetails(budgetId)) },
                                     goToAddTransaction = { navigator.navigate(AppRoute.AddTransaction) },
                                     currency = uiState.balanceDigest.currency,
                                     goToEditTransaction = { transaction ->
@@ -423,6 +427,7 @@ class MainActivity : FragmentActivity() {
         goToTransactions: () -> Unit,
         goToAccounts: () -> Unit,
         goToBudgets: () -> Unit,
+        goToBudgetDetails: (Int) -> Unit,
         currency: String,
         goToAddTransaction: () -> Unit,
         transactionAddedEvents: Flow<Boolean>,
@@ -445,6 +450,14 @@ class MainActivity : FragmentActivity() {
                 currency = currency,
                 openNavigationDrawer = openNavigationDrawer,
                 goToSettings = goToSettings,
+                goToBudgetDetails = goToBudgetDetails,
+            )
+        }
+        entry<AppRoute.BudgetDetails> { key ->
+            BudgetDetailsScreen(
+                budgetId = key.budgetId,
+                currency = currency,
+                goBack = goBack,
             )
         }
         entry<AppRoute.Accounts> { key ->

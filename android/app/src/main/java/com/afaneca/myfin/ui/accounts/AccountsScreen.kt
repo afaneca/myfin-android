@@ -153,6 +153,9 @@ fun AccountsScreen(
                     onTypeUpdated = {
                         viewModel.triggerEvent(AccountsContract.Event.EditorTypeUpdated(it))
                     },
+                    onColorGradientUpdated = {
+                        viewModel.triggerEvent(AccountsContract.Event.EditorColorGradientUpdated(it))
+                    },
                     onDescriptionUpdated = {
                         viewModel.triggerEvent(AccountsContract.Event.EditorDescriptionUpdated(it))
                     },

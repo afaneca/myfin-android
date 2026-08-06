@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
 object BudgetsContract {
-    const val DEFAULT_PAGE_SIZE = 10
+    const val DEFAULT_PAGE_SIZE = 5
 
     interface ViewModel {
         val mainState: StateFlow<MainState>
@@ -24,7 +24,10 @@ object BudgetsContract {
         val query: String = "",
         val canRequestMoreItems: Boolean = false,
         val items: List<Budget>? = null,
-    )
+    ) {
+        val shouldShowEmptyState: Boolean
+            get() = items?.isEmpty() == true && !isLoading && !isRefreshing
+    }
 
     sealed interface Event {
         data object Init : Event

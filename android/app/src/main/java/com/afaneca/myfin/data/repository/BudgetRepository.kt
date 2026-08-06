@@ -6,6 +6,7 @@ import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.common.map
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.model.Budget
+import com.afaneca.myfin.domain.model.BudgetDetails
 import com.afaneca.myfin.domain.model.FilteredResultsByPage
 import com.afaneca.myfin.domain.repository.BudgetGateway
 import javax.inject.Inject
@@ -27,5 +28,10 @@ class BudgetRepository @Inject constructor(
         ).map { response ->
             response.toDomain { it.toDomain() }
         }
+    }
+    override suspend fun getBudgetDetails(
+        budgetId: Int,
+    ): Result<BudgetDetails, DomainError> {
+        return networkDataSource.getBudgetDetails(budgetId).map { it.toDomain() }
     }
 }

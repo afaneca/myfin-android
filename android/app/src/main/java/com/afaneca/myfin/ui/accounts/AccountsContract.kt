@@ -3,6 +3,7 @@ package com.afaneca.myfin.ui.accounts
 import androidx.annotation.StringRes
 import com.afaneca.myfin.domain.model.AccountType
 import com.afaneca.myfin.domain.model.UserAccount
+import com.afaneca.myfin.ui.utils.DEFAULT_COLOR_GRADIENT
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -34,6 +35,7 @@ object AccountsContract {
         val account: UserAccount? = null,
         val name: String = "",
         val type: AccountType = AccountType.CHECKING,
+        val colorGradient: String? = DEFAULT_COLOR_GRADIENT,
         val description: String = "",
         val status: String = ACTIVE_STATUS,
         val excludeFromBudgets: Boolean = false,
@@ -55,6 +57,7 @@ object AccountsContract {
         data object DismissEditor : Event
         data class EditorNameUpdated(val name: String) : Event
         data class EditorTypeUpdated(val type: AccountType) : Event
+        data class EditorColorGradientUpdated(val colorGradient: String?) : Event
         data class EditorDescriptionUpdated(val description: String) : Event
         data class EditorStatusUpdated(val status: String) : Event
         data class EditorExcludeFromBudgetsUpdated(val exclude: Boolean) : Event

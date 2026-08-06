@@ -68,6 +68,7 @@ fun BudgetsContent(
     onEndOfListReached: () -> Unit,
     onClearQueryClicked: () -> Unit,
     onRefresh: () -> Unit,
+    onBudgetClicked: (Budget) -> Unit,
 ) {
     val loadAheadItemCount = 3
     val loadingState = LocalLoadingState.current
@@ -158,7 +159,7 @@ fun BudgetsContent(
 
             Spacer(modifier = Modifier.height(spacing.medium))
 
-            if (budgets.isEmpty() && !uiState.isLoading) {
+            if (uiState.shouldShowEmptyState) {
                 EmptyBudgetsView(
                     query = uiState.query,
                     modifier = Modifier
@@ -180,6 +181,7 @@ fun BudgetsContent(
                             budget = budget,
                             currency = currency,
                             isCurrentMonth = budget.isCurrent(currentMonth),
+                            onClick = { onBudgetClicked(budget) },
                         )
                     }
                     if (uiState.isLoadingAdditionalPage) {
@@ -198,6 +200,7 @@ private fun BudgetCard(
     budget: Budget,
     currency: String,
     isCurrentMonth: Boolean,
+    onClick: () -> Unit,
 ) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
@@ -206,7 +209,9 @@ private fun BudgetCard(
     val accent = if (budget.balance < BigDecimal.ZERO) colors.error else colors.tertiary
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
         color = if (isCurrentMonth) colors.surfaceContainerHigh else colors.surfaceContainerLow,
         border = androidx.compose.foundation.BorderStroke(

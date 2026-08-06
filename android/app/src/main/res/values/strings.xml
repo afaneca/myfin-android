@@ -90,6 +90,7 @@
     <string name="edit_account">Edit account</string>
     <string name="account_name">Account name</string>
     <string name="account_type">Account type</string>
+    <string name="account_color">Color</string>
     <string name="account_status">Status</string>
     <string name="account_status_active">Active</string>
     <string name="account_status_inactive">Inactive</string>
@@ -129,4 +130,25 @@
     <string name="budgets_empty">No budgets yet</string>
     <string name="budgets_no_search_results">No budgets match your search</string>
     <string name="budget_progress">%1$d%% of %2$s</string>
+    <string name="budget_details_toolbar_title">Budget details</string>
+    <string name="budget_details_more_options">More options</string>
+    <string name="budget_details_final_balance">Final balance</string>
+    <string name="budget_details_actual_balance">Actual balance</string>
+    <string name="budget_details_estimated_balance">Estimated balance</string>
+    <string name="budget_details_no_description">No description</string>
+    <string name="budget_details_top_categories">Top categories</string>
+    <string name="budget_details_view_all_categories">View all categories</string>
+    <string name="budget_details_categories">Categories</string>
+    <string name="budget_details_transactions">Transactions</string>
+    <string name="budget_details_over_budget">Over budget</string>
+    <string name="budget_details_unused_budget">Unused budget</string>
+    <string name="budget_details_view_all">View all</string>
+    <string name="budget_details_view_details">View details</string>
+    <string name="budget_details_no_categories">No categories in this budget</string>
+    <string name="budget_details_category_limit">of %1$s</string>
+    <string name="budget_details_category_percentage">%1$d%%</string>
+    <string name="budget_details_status">Budget status</string>
+    <string name="budget_details_open_message">This budget is open.</string>
+    <string name="budget_details_closed_message">This budget is closed.</string>
+    <string name="budget_details_reopen_budget">Reopen budget</string>
 </resources>

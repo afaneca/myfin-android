@@ -4,6 +4,7 @@ import com.afaneca.myfin.data.model.AddTransactionStep0ResponseDto
 import com.afaneca.myfin.data.model.AttemptLoginResponseDto
 import com.afaneca.myfin.data.model.AutoCatResponseDto
 import com.afaneca.myfin.data.model.BudgetListItemDto
+import com.afaneca.myfin.data.model.BudgetDetailsDto
 import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.TransactionDto
 import com.afaneca.myfin.data.model.AccountListItemDto
@@ -118,6 +119,11 @@ interface MyFinApiServices {
         @Query("query") query: String?,
         @Query("status") status: String? = null,
     ): FilteredResultsByPageDto<BudgetListItemDto>
+
+    @GET("budgets/{id}")
+    suspend fun getBudgetDetails(
+        @Path(value = "id", encoded = true) budgetId: Int,
+    ): BudgetDetailsDto
     /*endregion*/
 
     // STATS

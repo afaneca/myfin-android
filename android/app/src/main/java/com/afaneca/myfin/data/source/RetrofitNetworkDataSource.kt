@@ -8,6 +8,7 @@ import com.afaneca.myfin.data.common.safeApiCall
 import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.TransactionDto
 import com.afaneca.myfin.data.model.BudgetListItemDto
+import com.afaneca.myfin.data.model.BudgetDetailsDto
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.common.map
@@ -183,6 +184,13 @@ class RetrofitNetworkDataSource @Inject constructor(
                 query = query,
                 status = status,
             )
+        }
+    }
+    override suspend fun getBudgetDetails(
+        budgetId: Int,
+    ): Result<BudgetDetailsDto, DomainError> {
+        return safeApiCall(transientDataSource) {
+            apiServices.getBudgetDetails(budgetId)
         }
     }
 }

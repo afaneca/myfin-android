@@ -5,6 +5,7 @@ import com.afaneca.myfin.data.model.AttemptLoginResponseDto
 import com.afaneca.myfin.data.model.AutoCatResponseDto
 import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.BudgetListItemDto
+import com.afaneca.myfin.data.model.BudgetDetailsDto
 import com.afaneca.myfin.data.model.TransactionDto
 import com.afaneca.myfin.data.model.AccountListItemDto
 import com.afaneca.myfin.domain.error.DomainError
@@ -87,4 +88,8 @@ interface NetworkDataSource {
         query: String? = null,
         status: String? = null,
     ): Result<FilteredResultsByPageDto<BudgetListItemDto>, DomainError>
+
+    suspend fun getBudgetDetails(
+        budgetId: Int,
+    ): Result<BudgetDetailsDto, DomainError>
 }

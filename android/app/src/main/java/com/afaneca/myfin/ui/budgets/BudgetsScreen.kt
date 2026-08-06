@@ -32,6 +32,7 @@ fun BudgetsScreen(
     currency: String,
     openNavigationDrawer: () -> Unit,
     goToSettings: () -> Unit,
+    goToBudgetDetails: (Int) -> Unit,
     viewModel: BudgetsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -100,6 +101,9 @@ fun BudgetsScreen(
             },
             onRefresh = {
                 viewModel.triggerEvent(BudgetsContract.Event.Refresh)
+            },
+            onBudgetClicked = {
+                goToBudgetDetails(it.id)
             },
         )
     }

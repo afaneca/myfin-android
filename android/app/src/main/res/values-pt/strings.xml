@@ -90,6 +90,7 @@
     <string name="edit_account">Editar conta</string>
     <string name="account_name">Nome da conta</string>
     <string name="account_type">Tipo de conta</string>
+    <string name="account_color">Cor</string>
     <string name="account_status">Estado</string>
     <string name="account_status_active">Ativa</string>
     <string name="account_status_inactive">Inativa</string>
@@ -117,7 +118,7 @@
     <string name="dashboard_view_all">Ver tudo</string>
     <string name="dashboard_across_accounts">Todas as contas</string>
     <string name="dashboard_accounts_count">%1$d contas</string>
-    <string name="dashboard_no_activity">A sua atividade recente aparecerá aqui.</string>
+    <string name="dashboard_no_activity">A sua atividade recente aparecer&#225; aqui.</string>
     <string name="budgets">Or&#231;amentos</string>
     <string name="clear">Limpar</string>
     <string name="budgets_toolbar_title">Or&#231;amentos</string>
@@ -129,4 +130,25 @@
     <string name="budgets_empty">Ainda n&#227;o existem or&#231;amentos</string>
     <string name="budgets_no_search_results">Nenhum or&#231;amento corresponde &#224; pesquisa</string>
     <string name="budget_progress">%1$d%% de %2$s</string>
+    <string name="budget_details_toolbar_title">Detalhes do or&#231;amento</string>
+    <string name="budget_details_more_options">Mais op&#231;&#245;es</string>
+    <string name="budget_details_final_balance">Saldo final</string>
+    <string name="budget_details_actual_balance">Saldo atual</string>
+    <string name="budget_details_estimated_balance">Saldo previsto</string>
+    <string name="budget_details_no_description">Sem descri&#231;&#227;o</string>
+    <string name="budget_details_top_categories">Principais categorias</string>
+    <string name="budget_details_view_all_categories">Ver todas as categorias</string>
+    <string name="budget_details_categories">Categorias</string>
+    <string name="budget_details_transactions">Transa&#231;&#245;es</string>
+    <string name="budget_details_over_budget">Acima do or&#231;amento</string>
+    <string name="budget_details_unused_budget">Or&#231;amento n&#227;o utilizado</string>
+    <string name="budget_details_view_all">Ver tudo</string>
+    <string name="budget_details_view_details">Ver detalhes</string>
+    <string name="budget_details_no_categories">N&#227;o existem categorias neste or&#231;amento</string>
+    <string name="budget_details_category_limit">de %1$s</string>
+    <string name="budget_details_category_percentage">%1$d%%</string>
+    <string name="budget_details_status">Estado do or&#231;amento</string>
+    <string name="budget_details_open_message">Este or&#231;amento est&#225; aberto.</string>
+    <string name="budget_details_closed_message">Este or&#231;amento est&#225; fechado.</string>
+    <string name="budget_details_reopen_budget">Reabrir or&#231;amento</string>
 </resources>
