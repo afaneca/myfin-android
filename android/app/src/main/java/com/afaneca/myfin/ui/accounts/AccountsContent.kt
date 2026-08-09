@@ -77,9 +77,9 @@ private fun accountTypeOptions(): List<AccountTypeOption> {
         AccountType.SAVINGS to stringResource(R.string.account_type_savings),
         AccountType.CREDIT to stringResource(R.string.account_type_credit),
         AccountType.INVESTMENT to stringResource(R.string.account_type_investment),
-        AccountType.OTHER to stringResource(R.string.account_type_other),
         AccountType.WALLET to stringResource(R.string.account_type_wallet),
         AccountType.MEAL to stringResource(R.string.account_type_meal),
+        AccountType.OTHER to stringResource(R.string.account_type_other),
     ).map { (type, label) -> AccountTypeOption(type, label) }
 }
 
@@ -102,6 +102,20 @@ private fun accountStatusLabel(status: String): String {
     return when (status) {
         AccountsContract.INACTIVE_STATUS -> stringResource(R.string.account_status_inactive)
         else -> stringResource(R.string.account_status_active)
+    }
+}
+
+internal fun accountIconResource(type: AccountType): Int {
+    return when (type) {
+        AccountType.CHECKING -> R.drawable.account_balance_24
+        AccountType.SAVINGS -> R.drawable.savings_24
+        AccountType.INVESTMENT -> R.drawable.trending_up_24
+        AccountType.CREDIT -> R.drawable.credit_card_24
+        AccountType.MEAL -> R.drawable.restaurant_24
+        AccountType.WALLET -> R.drawable.wallet_24
+        AccountType.OTHER,
+        AccountType.UNKNOWN,
+        -> R.drawable.account_balance_wallet_24
     }
 }
 
@@ -284,7 +298,7 @@ private fun AccountListItem(
             ) {
                 ColorGradientIcon(
                     colorGradient = account.colorGradient,
-                    iconRes = R.drawable.account_balance_wallet_24,
+                    iconRes = accountIconResource(account.type),
                     contentDescription = null,
                     modifier = Modifier.size(44.dp),
                 )

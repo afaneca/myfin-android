@@ -10,6 +10,7 @@ data class Transaction(
     val amount: BigDecimal,
     val categoriesCategoryId: String?,
     val categoryName: String?,
+    val categoryIconKey: String? = null,
     val dateTimestamp: Long,
     val description: String,
     val entityId: String?,

@@ -21,6 +21,8 @@ data class TransactionDto(
     val categoriesCategoryId: String?,
     @Json(name = "category_name")
     val categoryName: String?,
+    @Json(name = "category_icon_key")
+    val categoryIconKey: String?,
     @Json(name = "date_timestamp")
     val dateTimestamp: Long,
     @Json(name = "description")
@@ -46,6 +48,7 @@ fun TransactionDto.toDomain(currency: String? = null): Transaction {
         amount = amount.toBigDecimal(),
         categoriesCategoryId = categoriesCategoryId,
         categoryName = categoryName,
+        categoryIconKey = categoryIconKey,
         dateTimestamp = dateTimestamp,
         description = description,
         entityId = entityId,

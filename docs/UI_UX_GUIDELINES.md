@@ -1,0 +1,63 @@
+# MyFin Android UI/UX guidelines
+
+This is a living product and engineering reference for UI/UX decisions, reusable components, and implementation patterns. Update it when a decision is made that should remain consistent across screens.
+
+## UI/UX principles
+
+### Loading and refresh
+
+- Use `MFLoadingOverlay` for blocking operations that should prevent interaction while preserving the current screen underneath.
+- Keep already-loaded content in state during refreshes. Set the loading flag without replacing existing data with `null`.
+- For an initial load with no content yet, use a screen shell or skeleton where practical; avoid an unexplained blank screen.
+- Keep one loading indicator for a single operation. Do not add a second screen-level spinner when the global loading overlay is active.
+- The loading overlay should cover the interactive content and consume touches. It should not be used to hide a successful result while a background refresh is happening.
+- Use the compatibility name `GlobalLoadingOverlay` only for existing callers. New code should use `MFLoadingOverlay`.
+
+### Interaction and feedback
+
+- Prefer full-card hit targets when the card represents one edit action. Smaller icons can remain visual affordances.
+- Use rounded clipping on clickable tab surfaces so ripples follow the tab shape.
+- Keep contextual actions visible only when they are valid for the current state. For example, an open budget shows Close budget and a closed budget shows Reopen budget.
+- Disable the initiating action while its request is in progress. Keep the current content visible and show the existing generic error snackbar if the request fails.
+- After a successful mutation, stay on the current screen and refetch the affected details when derived values may have changed.
+
+### Categories and color
+
+- Category icons use the category's persisted frontend color selection. Do not derive a new color from the category name, position, or transaction data.
+- Reuse the shared color-gradient mapping and `ColorGradientIcon` when displaying category colors.
+- When adding category-color editing, present the existing color list rather than introducing a second color picker or color vocabulary.
+- Transaction rows use a neutral `CategoryIconBadge` with a primary-tinted icon because transaction-list responses provide the category icon key but not category color data. Missing or unknown keys use the generic category icon.
+
+## Reusable Compose components
+
+| Component | Location | Use for |
+| --- | --- | --- |
+| `MFLoadingOverlay` | `ui/common/GlobalLoadingOverlay.kt` | Blocking, non-destructive loading over an existing layout |
+| `MFScaffoldWithBackNav` | `ui/common/MFScaffold.kt` | Screens with a consistent toolbar and back navigation |
+| `MFBottomSheet` | `ui/common/MFBottomSheet.kt` | Bottom-sheet title, dismissal, and standard spacing structure |
+| `MFPrimaryButton` | `ui/common/MFButton.kt` | Primary submit/save actions |
+| `ColorGradientIcon` | `ui/common/ColorGradientComponents.kt` | Category/account color-gradient icon treatment |
+| `CategoryIconBadge` | `ui/common/CategoryIconComponents.kt` | Category icon treatment for transaction and category rows |
+| `LocalSpacing` | `ui/theme` | Consistent spacing values instead of new hard-coded spacing scales |
+| `LocalLoadingState` | `ui/main/MainContract.kt` | Reporting screen loading state to the app-level blocking overlay |
+
+Before creating a new component, check this list and the `ui/common` package for an existing pattern. Extend a shared component when the behavior is genuinely common; keep feature-specific layout in the feature's Content composable.
+
+## Screen architecture
+
+Use the existing feature structure:
+
+1. Contract defines immutable state, events, and one-off effects.
+2. ViewModel handles events, invokes use cases, and exposes state/effects.
+3. Screen connects lifecycle, navigation, snackbar handling, and reusable sheets.
+4. Content renders state and receives explicit callbacks for user actions.
+5. Use cases call domain gateways; repositories and network data sources own API details.
+
+For mutations, model saving state explicitly, preserve the editor on failure, and refresh the current entity after success when the screen displays computed values.
+
+## Maintenance
+
+- Add new reusable components to the table with their location and intended use.
+- Record durable UI/UX decisions here instead of relying on a single implementation or conversation.
+- Remove or revise notes when the product decision changes.
+- Keep this document focused on behavior and patterns that future screens should follow.

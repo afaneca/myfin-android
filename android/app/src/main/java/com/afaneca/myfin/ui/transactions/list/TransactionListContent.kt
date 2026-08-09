@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -47,6 +48,7 @@ import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.Transaction
 import com.afaneca.myfin.domain.model.TransactionType
 import com.afaneca.myfin.domain.model.isExpense
+import com.afaneca.myfin.ui.common.CategoryIconBadge
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.theme.LocalSpacing
@@ -248,6 +250,15 @@ fun TransactionListItem(
         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     }
 
+    val categoryName = transaction.categoryName
+        .takeUnless { it.isNullOrBlank() }
+        ?: stringResource(R.string.no_category)
+    val transactionTypeLabel = when (transaction.type) {
+        TransactionType.INCOME -> R.string.transaction_type_income
+        TransactionType.EXPENSE -> R.string.transaction_type_expense
+        TransactionType.TRANSFER -> R.string.transaction_type_transfer
+    }
+
     ListItem(
         modifier = Modifier
             .fillMaxWidth()
@@ -256,18 +267,26 @@ fun TransactionListItem(
             },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         overlineContent = {
-            Text(if (transaction.entityName.isNullOrBlank()) stringResource(R.string.no_entity) else transaction.entityName)
+            Text(
+                text = transaction.entityName
+                    .takeUnless { it.isNullOrBlank() }
+                    ?: stringResource(R.string.no_entity),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         },
         headlineContent = {
             Text(
-                transaction.description.ifBlank { "(${stringResource(R.string.no_description)})" },
+                text = transaction.description.ifBlank {
+                    "(${stringResource(R.string.no_description)})"
+                },
+                color = MaterialTheme.colorScheme.onSurface,
             )
         },
         supportingContent = {
-            Text(if (transaction.categoryName.isNullOrBlank()) stringResource(R.string.no_entity) else transaction.categoryName)
-        },
-        leadingContent = {
-            Column {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.extraSmall),
+            ) {
                 Icon(
                     painter = painterResource(
                         id = when (transaction.type) {
@@ -276,18 +295,33 @@ fun TransactionListItem(
                             TransactionType.TRANSFER -> R.drawable.ic_swap_horiz
                         },
                     ),
-                    contentDescription = stringResource(R.string.settings),
+                    contentDescription = stringResource(transactionTypeLabel),
                     tint = iconColor,
+                    modifier = Modifier.size(16.dp),
                 )
-
+                Text(
+                    text = categoryName,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (transaction.isEssential) {
-                    Icon(
-                        painter = painterResource(R.drawable.bookmark_star_24),
-                        contentDescription = stringResource(R.string.settings),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+                        Icon(
+                            painter = painterResource(R.drawable.bookmark_star_24),
+                            contentDescription = stringResource(R.string.essential),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
                 }
             }
+        },
+        leadingContent = {
+            CategoryIconBadge(
+                iconKey = transaction.categoryIconKey,
+                contentDescription = if (transaction.categoryName.isNullOrBlank()) {
+                    categoryName
+                } else {
+                    null
+                },
+            )
         },
         trailingContent = {
             AmountValue(
@@ -370,6 +404,7 @@ fun TransactionListPreview() {
                         amount = 100.toBigDecimal(),
                         categoriesCategoryId = "1",
                         categoryName = "Category 1",
+                        categoryIconKey = "groceries",
                         dateTimestamp = 1,
                         description = "Description 1",
                         entityId = "1",
@@ -387,6 +422,7 @@ fun TransactionListPreview() {
                         amount = 100.toBigDecimal(),
                         categoriesCategoryId = "1",
                         categoryName = "",
+                        categoryIconKey = null,
                         dateTimestamp = 1,
                         description = "",
                         entityId = "1",
@@ -404,6 +440,7 @@ fun TransactionListPreview() {
                         amount = 100.toBigDecimal(),
                         categoriesCategoryId = "1",
                         categoryName = "Category 1",
+                        categoryIconKey = "entertainment",
                         dateTimestamp = 1,
                         description = "Description 3",
                         entityId = "1",
