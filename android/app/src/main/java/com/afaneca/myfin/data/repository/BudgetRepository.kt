@@ -34,4 +34,26 @@ class BudgetRepository @Inject constructor(
     ): Result<BudgetDetails, DomainError> {
         return networkDataSource.getBudgetDetails(budgetId).map { it.toDomain() }
     }
+
+    override suspend fun updateBudget(
+        budgetId: Int,
+        budget: BudgetDetails,
+        observations: String,
+    ): Result<Unit, DomainError> {
+        return networkDataSource.updateBudget(
+            budgetId = budgetId,
+            budget = budget,
+            observations = observations,
+        )
+    }
+
+    override suspend fun updateBudgetStatus(
+        budgetId: Int,
+        isOpen: Boolean,
+    ): Result<Unit, DomainError> {
+        return networkDataSource.updateBudgetStatus(
+            budgetId = budgetId,
+            isOpen = isOpen,
+        )
+    }
 }

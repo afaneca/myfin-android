@@ -1,0 +1,72 @@
+package com.afaneca.myfin.ui.budgets.categories
+
+import androidx.annotation.StringRes
+import com.afaneca.myfin.domain.model.BudgetCategory
+import com.afaneca.myfin.domain.model.BudgetDetails
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+
+object BudgetCategoriesContract {
+    interface ViewModel {
+        val mainState: StateFlow<MainState>
+        val effect: SharedFlow<Effect>
+
+        fun triggerEvent(event: Event)
+    }
+
+    data class MainState(
+        val isLoading: Boolean = false,
+        val requestedBudgetId: Int? = null,
+        val budget: BudgetDetails? = null,
+        val query: String = "",
+        val showExpenses: Boolean = true,
+    ) {
+        val visibleCategories: List<BudgetCategory>
+            get() {
+                val currentBudget = budget ?: return emptyList()
+                val normalizedQuery = query.trim()
+                val amountSelector: (BudgetCategory) -> java.math.BigDecimal = if (showExpenses) {
+                    if (currentBudget.isOpen) {
+                        { category -> category.plannedExpenses }
+                    } else {
+                        { category -> category.currentExpenses }
+                    }
+                } else {
+                    if (currentBudget.isOpen) {
+                        { category -> category.plannedIncome }
+                    } else {
+                        { category -> category.currentIncome }
+                    }
+                }
+
+                return currentBudget.categories
+                    .asSequence()
+                    .filterNot { it.isExcludedFromBudgets }
+                    .filter { category ->
+                        normalizedQuery.isBlank() ||
+                            category.name.contains(normalizedQuery, ignoreCase = true) ||
+                            category.description.orEmpty().contains(normalizedQuery, ignoreCase = true)
+                    }
+                    .sortedWith(
+                        compareByDescending(amountSelector)
+                            .thenBy { it.name.lowercase() },
+                    )
+                    .toList()
+            }
+    }
+
+    sealed interface Event {
+        data class Init(
+            val budgetId: Int,
+            val showExpenses: Boolean,
+        ) : Event
+
+        data class QueryInputUpdated(val query: String) : Event
+        data object ClearQueryClicked : Event
+        data class CategoryTypeSelected(val showExpenses: Boolean) : Event
+    }
+
+    sealed interface Effect {
+        data class ShowGenericError(@StringRes val errorMessage: Int? = null) : Effect
+    }
+}

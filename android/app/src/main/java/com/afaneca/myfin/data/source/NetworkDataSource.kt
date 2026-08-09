@@ -9,6 +9,7 @@ import com.afaneca.myfin.data.model.BudgetDetailsDto
 import com.afaneca.myfin.data.model.TransactionDto
 import com.afaneca.myfin.data.model.AccountListItemDto
 import com.afaneca.myfin.domain.error.DomainError
+import com.afaneca.myfin.domain.model.BudgetDetails
 import com.afaneca.myfin.domain.common.Result
 
 interface NetworkDataSource {
@@ -92,4 +93,15 @@ interface NetworkDataSource {
     suspend fun getBudgetDetails(
         budgetId: Int,
     ): Result<BudgetDetailsDto, DomainError>
+
+    suspend fun updateBudget(
+        budgetId: Int,
+        budget: BudgetDetails,
+        observations: String,
+    ): Result<Unit, DomainError>
+
+    suspend fun updateBudgetStatus(
+        budgetId: Int,
+        isOpen: Boolean,
+    ): Result<Unit, DomainError>
 }

@@ -9,10 +9,14 @@ import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.TransactionDto
 import com.afaneca.myfin.data.model.BudgetListItemDto
 import com.afaneca.myfin.data.model.BudgetDetailsDto
+import com.afaneca.myfin.data.model.BudgetUpdateRequestDto
+import com.afaneca.myfin.data.model.BudgetStatusUpdateRequestDto
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.common.map
 import javax.inject.Inject
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * The concrete implementation of the [NetworkDataSource] that uses Retrofit to make network calls.
@@ -192,5 +196,48 @@ class RetrofitNetworkDataSource @Inject constructor(
         return safeApiCall(transientDataSource) {
             apiServices.getBudgetDetails(budgetId)
         }
+    }
+
+    override suspend fun updateBudget(
+        budgetId: Int,
+        budget: com.afaneca.myfin.domain.model.BudgetDetails,
+        observations: String,
+    ): Result<Unit, DomainError> {
+        val categoryValues = JSONArray().apply {
+            budget.categories.forEach { category ->
+                put(
+                    JSONObject()
+                        .put("category_id", category.id)
+                        .put("planned_value_debit", category.plannedExpenses.toPlainString())
+                        .put("planned_value_credit", category.plannedIncome.toPlainString()),
+                )
+            }
+        }.toString()
+
+        return safeApiCall(transientDataSource) {
+            apiServices.updateBudget(
+                BudgetUpdateRequestDto(
+                    budgetId = budgetId,
+                    month = budget.month,
+                    year = budget.year,
+                    observations = observations,
+                    categoryValues = categoryValues,
+                ),
+            )
+        }.map { Unit }
+    }
+
+    override suspend fun updateBudgetStatus(
+        budgetId: Int,
+        isOpen: Boolean,
+    ): Result<Unit, DomainError> {
+        return safeApiCall(transientDataSource) {
+            apiServices.updateBudgetStatus(
+                BudgetStatusUpdateRequestDto(
+                    budgetId = budgetId,
+                    isOpen = isOpen,
+                ),
+            )
+        }.map { Unit }
     }
 }

@@ -17,4 +17,15 @@ interface BudgetGateway {
     suspend fun getBudgetDetails(
         budgetId: Int,
     ): Result<BudgetDetails, DomainError>
+
+    suspend fun updateBudget(
+        budgetId: Int,
+        budget: BudgetDetails,
+        observations: String,
+    ): Result<Unit, DomainError>
+
+    suspend fun updateBudgetStatus(
+        budgetId: Int,
+        isOpen: Boolean,
+    ): Result<Unit, DomainError>
 }

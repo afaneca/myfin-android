@@ -60,6 +60,9 @@ fun BudgetDetailsContent(
     uiState: BudgetDetailsContract.MainState,
     currency: String,
     modifier: Modifier = Modifier,
+    onDescriptionEditClicked: () -> Unit,
+    onBudgetStatusClicked: () -> Unit,
+    onViewAllCategoriesClicked: (Boolean) -> Unit,
 ) {
     val loadingState = LocalLoadingState.current
     val spacing = LocalSpacing.current
@@ -85,10 +88,21 @@ fun BudgetDetailsContent(
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
         BudgetSummaryCard(budget = budget, currency = currency)
-        BudgetDescriptionCard(budget = budget)
+        BudgetDescriptionCard(
+            budget = budget,
+            onDescriptionEditClicked = onDescriptionEditClicked,
+        )
         BudgetStatsGrid(budget = budget, currency = currency)
-        BudgetCategoriesCard(budget = budget, currency = currency)
-        BudgetStatusCard(budget = budget)
+        BudgetCategoriesCard(
+            budget = budget,
+            currency = currency,
+            onViewAllCategoriesClicked = onViewAllCategoriesClicked,
+        )
+        BudgetStatusCard(
+            budget = budget,
+            isSavingStatus = uiState.isSavingStatus,
+            onStatusClicked = onBudgetStatusClicked,
+        )
         Spacer(modifier = Modifier.height(spacing.small))
     }
 }
@@ -226,7 +240,11 @@ private fun BudgetSummaryCard(
                     )
                 }
             }
-            Row(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = spacing.medium),
+            ) {
                 Text(
                     text = "${(expensesShare * 100).roundToInt()}%",
                     modifier = Modifier.weight(1f),
@@ -272,12 +290,18 @@ private fun SummaryAmount(
 }
 
 @Composable
-private fun BudgetDescriptionCard(budget: BudgetDetails) {
+private fun BudgetDescriptionCard(
+    budget: BudgetDetails,
+    onDescriptionEditClicked: () -> Unit,
+) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .clickable(onClick = onDescriptionEditClicked),
         shape = MaterialTheme.shapes.large,
         color = colors.surfaceContainerLow,
         border = BorderStroke(1.dp, colors.outlineVariant),
@@ -290,16 +314,20 @@ private fun BudgetDescriptionCard(budget: BudgetDetails) {
                     color = colors.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                Icon(
-                    painter = painterResource(R.drawable.edit_24),
-                    contentDescription = stringResource(R.string.edit),
-                    tint = colors.onSurfaceVariant,
+                Box(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(colors.surfaceContainerHighest)
-                        .padding(10.dp),
-                )
+                        .background(colors.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.edit_24),
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(10.dp),
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(spacing.small))
             Text(
@@ -447,6 +475,7 @@ private fun BudgetStatCard(
 private fun BudgetCategoriesCard(
     budget: BudgetDetails,
     currency: String,
+    onViewAllCategoriesClicked: (Boolean) -> Unit,
 ) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
@@ -482,7 +511,9 @@ private fun BudgetCategoriesCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.budget_details_view_all_categories),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onViewAllCategoriesClicked(showExpenses) },
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.primary,
                 )
@@ -492,6 +523,7 @@ private fun BudgetCategoriesCard(
                     tint = colors.onSurfaceVariant,
                     modifier = Modifier
                         .size(24.dp)
+                        .clickable { onViewAllCategoriesClicked(showExpenses) }
                         .rotate(180f),
                 )
             }
@@ -528,17 +560,19 @@ private fun CategoryToggle(
     onIncomeSelected: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val tabShape = RoundedCornerShape(50)
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(colors.surfaceContainerHighest),
+            .clip(tabShape)
+            .background(colors.surfaceContainerHighest)
+            .padding(2.dp),
     ) {
         Text(
             text = stringResource(R.string.budget_expenses),
             modifier = Modifier
-                .clickable(onClick = onExpensesSelected)
-                .clip(RoundedCornerShape(50))
+                .clip(tabShape)
                 .background(if (showExpenses) colors.primaryContainer else Color.Transparent)
+                .clickable(onClick = onExpensesSelected)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             style = MaterialTheme.typography.labelLarge,
             color = if (showExpenses) colors.onPrimaryContainer else colors.onSurfaceVariant,
@@ -546,9 +580,9 @@ private fun CategoryToggle(
         Text(
             text = stringResource(R.string.budget_income),
             modifier = Modifier
-                .clickable(onClick = onIncomeSelected)
-                .clip(RoundedCornerShape(50))
+                .clip(tabShape)
                 .background(if (!showExpenses) colors.tertiaryContainer else Color.Transparent)
+                .clickable(onClick = onIncomeSelected)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             style = MaterialTheme.typography.labelLarge,
             color = if (!showExpenses) colors.onTertiaryContainer else colors.onSurfaceVariant,
@@ -630,12 +664,6 @@ private fun BudgetCategoryRow(
             }
         }
         Spacer(modifier = Modifier.width(spacing.small))
-        Text(
-            text = stringResource(R.string.budget_details_category_percentage, percentage),
-            style = MaterialTheme.typography.labelLarge,
-            color = if (percentage > 100) colors.error else accent,
-        )
-        Spacer(modifier = Modifier.width(spacing.extraSmall))
         Icon(
             painter = painterResource(R.drawable.arrow_back_24),
             contentDescription = null,
@@ -648,7 +676,11 @@ private fun BudgetCategoryRow(
 }
 
 @Composable
-private fun BudgetStatusCard(budget: BudgetDetails) {
+private fun BudgetStatusCard(
+    budget: BudgetDetails,
+    isSavingStatus: Boolean,
+    onStatusClicked: () -> Unit,
+) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
     val statusColor = if (budget.isOpen) colors.tertiary else colors.error
@@ -690,10 +722,16 @@ private fun BudgetStatusCard(budget: BudgetDetails) {
                     color = colors.onSurfaceVariant,
                 )
             }
-            if (!budget.isOpen) {
-                OutlinedButton(onClick = {}) {
-                    Text(text = stringResource(R.string.budget_details_reopen_budget))
-                }
+            OutlinedButton(
+                enabled = !isSavingStatus,
+                onClick = onStatusClicked,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (budget.isOpen) R.string.budget_details_close_budget
+                        else R.string.budget_details_reopen_budget,
+                    ),
+                )
             }
         }
     }

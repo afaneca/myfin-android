@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 @Composable
-fun GlobalLoadingOverlay(
+fun MFLoadingOverlay(
     isLoading: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -42,4 +42,15 @@ fun GlobalLoadingOverlay(
             CircularProgressIndicator()
         }
     }
+}
+
+@Composable
+fun GlobalLoadingOverlay(
+    isLoading: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    MFLoadingOverlay(
+        isLoading = isLoading,
+        modifier = modifier,
+    )
 }

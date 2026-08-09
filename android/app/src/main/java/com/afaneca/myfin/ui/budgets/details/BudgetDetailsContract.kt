@@ -15,12 +15,20 @@ object BudgetDetailsContract {
 
     data class MainState(
         val isLoading: Boolean = false,
+        val isSavingDescription: Boolean = false,
+        val isSavingStatus: Boolean = false,
         val requestedBudgetId: Int? = null,
         val budget: BudgetDetails? = null,
+        val descriptionEditor: String? = null,
     )
 
     sealed interface Event {
         data class Init(val budgetId: Int) : Event
+        data object BudgetStatusClicked : Event
+        data object DescriptionEditClicked : Event
+        data class DescriptionUpdated(val description: String) : Event
+        data object DescriptionDismissed : Event
+        data object DescriptionSaveClicked : Event
     }
 
     sealed interface Effect {

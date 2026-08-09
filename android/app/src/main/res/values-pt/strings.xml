@@ -138,6 +138,12 @@
     <string name="budget_details_no_description">Sem descri&#231;&#227;o</string>
     <string name="budget_details_top_categories">Principais categorias</string>
     <string name="budget_details_view_all_categories">Ver todas as categorias</string>
+    <string name="budget_categories_expenses_title">Categorias de despesas</string>
+    <string name="budget_categories_income_title">Categorias de receitas</string>
+    <string name="budget_categories_search_placeholder">Pesquisar categorias</string>
+    <string name="budget_categories_open_sorting">Or&#231;amento aberto &#183; ordenado pelo valor planeado</string>
+    <string name="budget_categories_closed_sorting">Or&#231;amento fechado &#183; ordenado pelo valor atual</string>
+    <string name="budget_categories_no_search_results">Nenhuma categoria corresponde &#224; pesquisa</string>
     <string name="budget_details_categories">Categorias</string>
     <string name="budget_details_transactions">Transa&#231;&#245;es</string>
     <string name="budget_details_over_budget">Acima do or&#231;amento</string>
@@ -151,4 +157,5 @@
     <string name="budget_details_open_message">Este or&#231;amento est&#225; aberto.</string>
     <string name="budget_details_closed_message">Este or&#231;amento est&#225; fechado.</string>
     <string name="budget_details_reopen_budget">Reabrir or&#231;amento</string>
+    <string name="budget_details_close_budget">Fechar or&#231;amento</string>
 </resources>

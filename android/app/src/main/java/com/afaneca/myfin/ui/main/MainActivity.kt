@@ -39,7 +39,7 @@ import com.afaneca.myfin.domain.model.Transaction
 import com.afaneca.myfin.domain.model.TransactionType
 import com.afaneca.myfin.domain.model.AccountType
 import com.afaneca.myfin.ui.common.nav.BottomSheetSceneStrategy
-import com.afaneca.myfin.ui.common.GlobalLoadingOverlay
+import com.afaneca.myfin.ui.common.MFLoadingOverlay
 import com.afaneca.myfin.ui.common.MFNavigationDrawerItem
 import com.afaneca.myfin.ui.common.MFModalNavigationDrawer
 import com.afaneca.myfin.ui.common.nav.MFNavDisplay
@@ -49,6 +49,7 @@ import com.afaneca.myfin.ui.common.nav.toEntries
 import com.afaneca.myfin.ui.dashboard.DashboardScreen
 import com.afaneca.myfin.ui.budgets.BudgetsScreen
 import com.afaneca.myfin.ui.budgets.details.BudgetDetailsScreen
+import com.afaneca.myfin.ui.budgets.categories.BudgetCategoriesScreen
 import com.afaneca.myfin.ui.accounts.AccountsScreen
 import com.afaneca.myfin.ui.login.LoginScreen
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
@@ -103,6 +104,9 @@ sealed interface AppRoute : NavKey {
     data object Budgets : AppRoute
     @Serializable
     data class BudgetDetails(val budgetId: Int) : AppRoute
+
+    @Serializable
+    data class BudgetCategories(val budgetId: Int, val showExpenses: Boolean) : AppRoute
     @Serializable
     data class AccountsFiltered(val filter: AccountsAggregateFilter) : AppRoute
 
@@ -354,6 +358,7 @@ class MainActivity : FragmentActivity() {
                                     goToBudgets = { navigator.navigate(AppRoute.Budgets) },
                                     goToBudgetDetails = { budgetId -> navigator.navigate(AppRoute.BudgetDetails(budgetId)) },
                                     goToAddTransaction = { navigator.navigate(AppRoute.AddTransaction) },
+                                    goToBudgetCategories = { budgetId, showExpenses -> navigator.navigate(AppRoute.BudgetCategories(budgetId, showExpenses)) },
                                     currency = uiState.balanceDigest.currency,
                                     goToEditTransaction = { transaction ->
                                         navigator.navigate(
@@ -379,7 +384,7 @@ class MainActivity : FragmentActivity() {
                             )
                         }
 
-                        GlobalLoadingOverlay(isLoading = uiState.isLoading)
+                        MFLoadingOverlay(isLoading = uiState.isLoading)
 
                         SnackbarHost(
                             hostState = snackbarHostState,
@@ -428,6 +433,7 @@ class MainActivity : FragmentActivity() {
         goToAccounts: () -> Unit,
         goToBudgets: () -> Unit,
         goToBudgetDetails: (Int) -> Unit,
+        goToBudgetCategories: (Int, Boolean) -> Unit,
         currency: String,
         goToAddTransaction: () -> Unit,
         transactionAddedEvents: Flow<Boolean>,
@@ -457,6 +463,15 @@ class MainActivity : FragmentActivity() {
             BudgetDetailsScreen(
                 budgetId = key.budgetId,
                 currency = currency,
+                goBack = goBack,
+                goToBudgetCategories = { showExpenses -> goToBudgetCategories(key.budgetId, showExpenses) },
+            )
+        }
+        entry<AppRoute.BudgetCategories> { key ->
+            BudgetCategoriesScreen(
+                budgetId = key.budgetId,
+                currency = currency,
+                initialShowExpenses = key.showExpenses,
                 goBack = goBack,
             )
         }
