@@ -15,6 +15,7 @@ This repository is public. Treat every tracked file, generated artifact, command
 - The Android project is under `android/`.
 - The app is a single `:app` module using Kotlin, Jetpack Compose, Hilt, Retrofit/Moshi, DataStore, and Jetpack Navigation 3.
 - `ui/` contains feature presentation code; `domain/` contains use cases, gateways, domain models, and `Result`; `data/` contains DTOs, mappers, data sources, and repository implementations; `di/` contains Hilt wiring.
+- docs/UI_UX_GUIDELINES.md is the living reference for durable UI/UX decisions and reusable Compose components.
 
 ## Architecture contract
 
@@ -48,10 +49,17 @@ Before changing code for a feature:
 
 When the user asks for investigation or a plan, do not implement feature code. When the user asks for implementation, the reconnaissance and plan above are still required.
 
+## Living UI/UX documentation
+
+- Before changing UI, UX, or reusable Compose components, read docs/UI_UX_GUIDELINES.md.
+- Update that document in the same change whenever you introduce a reusable component, make a durable UI/UX decision, or change behavior already documented there.
+- When adding a reusable component, add its name, location, and intended use to the component table.
+- If the implementation intentionally does not change the guidelines, still check the document for applicable patterns and keep the code consistent with it.
+
 ## API contract workflow
 
 - Use `http://localhost:3001/docs.json` as the live contract when the local API is running.
-- Use `android/app/src/main/java/com/afaneca/myfin/docs/openapi-spec.json` as the offline fallback.
+- Use `docs/openapi-spec.json` as the offline fallback.
 - Run `python3 scripts/openapi_contract.py check` before API integration work. Use `python3 scripts/openapi_contract.py sync` only when intentionally refreshing the committed snapshot.
 - The workflow must use no credentials or authenticated headers and must print only safe metadata such as version, path count, and operation count.
 - Keep API integration manual and layered: Retrofit/data source → repository → gateway → use case → ViewModel contract. Do not generate Kotlin models automatically.

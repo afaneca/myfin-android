@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 
 
 DEFAULT_URL = "http://localhost:3001/docs.json"
-DEFAULT_SNAPSHOT = Path("android/app/src/main/java/com/afaneca/myfin/docs/openapi-spec.json")
+DEFAULT_SNAPSHOT = Path("docs/openapi-spec.json")
 HTTP_METHODS = {"get", "post", "put", "patch", "delete", "options", "head", "trace"}
 
 
