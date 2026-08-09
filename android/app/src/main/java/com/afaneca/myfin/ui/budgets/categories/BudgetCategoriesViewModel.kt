@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.usecase.GetBudgetDetailsUseCase
+import com.afaneca.myfin.domain.usecase.UpdateBudgetCategoryAmountUseCase
 import com.afaneca.myfin.ui.common.EffectMutableSharedFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -16,6 +17,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class BudgetCategoriesViewModel @Inject constructor(
     private val getBudgetDetailsUseCase: GetBudgetDetailsUseCase,
+    private val updateBudgetCategoryAmountUseCase: UpdateBudgetCategoryAmountUseCase,
 ) : ViewModel(), BudgetCategoriesContract.ViewModel {
     private val _mainState = MutableStateFlow(BudgetCategoriesContract.MainState())
     override val mainState = _mainState.asStateFlow()
@@ -34,6 +36,89 @@ class BudgetCategoriesViewModel @Inject constructor(
             }
             is BudgetCategoriesContract.Event.CategoryTypeSelected -> {
                 _mainState.update { it.copy(showExpenses = event.showExpenses) }
+            }
+            is BudgetCategoriesContract.Event.CategoryClicked -> {
+                val state = mainState.value
+                val plannedAmount = if (state.showExpenses) {
+                    event.category.plannedExpenses
+                } else {
+                    event.category.plannedIncome
+                }
+                _mainState.update {
+                    it.copy(
+                        categoryDetails = BudgetCategoriesContract.CategoryDetailsState(
+                            category = event.category,
+                            showExpenses = state.showExpenses,
+                            plannedAmountInput = plannedAmount.toPlainString(),
+                        ),
+                    )
+                }
+            }
+            BudgetCategoriesContract.Event.CategoryDetailsDismissed -> {
+                _mainState.update { it.copy(categoryDetails = null) }
+            }
+            is BudgetCategoriesContract.Event.PlannedAmountUpdated -> {
+                _mainState.update { state ->
+                    state.copy(
+                        categoryDetails = state.categoryDetails?.copy(
+                            plannedAmountInput = event.amount,
+                        ),
+                    )
+                }
+            }
+            BudgetCategoriesContract.Event.PlannedAmountSaveClicked -> {
+                savePlannedAmount()
+            }
+        }
+    }
+
+    private fun savePlannedAmount() {
+        val state = mainState.value
+        val budgetId = state.requestedBudgetId ?: return
+        val budget = state.budget ?: return
+        val categoryDetails = state.categoryDetails ?: return
+        val plannedAmount = categoryDetails.parsedPlannedAmount ?: return
+        if (!categoryDetails.isPlannedAmountValid || categoryDetails.isSaving) return
+
+        viewModelScope.launch {
+            _mainState.update { currentState ->
+                    currentState.copy(
+                        categoryDetails = currentState.categoryDetails?.copy(
+                            isSaving = true,
+                        ),
+                )
+            }
+
+            when (
+                updateBudgetCategoryAmountUseCase(
+                    UpdateBudgetCategoryAmountUseCase.Params(
+                        budgetId = budgetId,
+                        budget = budget,
+                        categoryId = categoryDetails.category.id,
+                        showExpenses = categoryDetails.showExpenses,
+                        plannedAmount = plannedAmount,
+                    ),
+                )
+            ) {
+                is Result.Success -> {
+                    _mainState.update {
+                        it.copy(
+                            categoryDetails = null,
+                        )
+                    }
+                    loadBudget(budgetId, state.showExpenses, force = true)
+                    _effect.tryEmit(BudgetCategoriesContract.Effect.ShowCategoryUpdated)
+                }
+                is Result.Error -> {
+                    _mainState.update { currentState ->
+                        currentState.copy(
+                            categoryDetails = currentState.categoryDetails?.copy(
+                                isSaving = false,
+                            ),
+                        )
+                    }
+                    _effect.tryEmit(BudgetCategoriesContract.Effect.ShowGenericError())
+                }
             }
         }
     }

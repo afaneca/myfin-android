@@ -22,6 +22,7 @@ class BudgetDetailsDtoTest {
                   "name": "Groceries",
                   "description": "Weekly shopping",
                   "color_gradient": "green-gradient",
+                  "icon_key": "groceries",
                   "exclude_from_budgets": 0,
                   "planned_amount_credit": 0,
                   "planned_amount_debit": 600,
@@ -43,5 +44,6 @@ class BudgetDetailsDtoTest {
         assertEquals("1200.5", details?.initialBalance?.toPlainString())
         assertEquals("532.16", details?.categories?.single()?.currentExpenses?.toPlainString())
         assertEquals(false, details?.categories?.single()?.isExcludedFromBudgets)
+        assertEquals("groceries", details?.categories?.single()?.iconKey)
     }
 }

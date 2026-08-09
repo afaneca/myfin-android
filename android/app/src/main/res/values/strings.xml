@@ -18,6 +18,9 @@
     <string name="transactions">Transactions</string>
     <string name="transaction_added">Transaction added</string>
     <string name="transaction_updated">Transaction updated</string>
+    <string name="transaction_deleted">Transaction deleted</string>
+    <string name="transaction_delete_title">Delete transaction?</string>
+    <string name="transaction_delete_message">Delete “%1$s”? This cannot be undone.</string>
     <string name="error_invalid_credentials">Invalid credentials</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
     <string name="settings_base_api_url_label">Base API URL</string>
@@ -141,6 +144,14 @@
     <string name="budget_categories_expenses_title">Expense categories</string>
     <string name="budget_categories_income_title">Income categories</string>
     <string name="budget_categories_search_placeholder">Search categories</string>
+    <string name="budget_category_transactions_search_placeholder">Search transactions</string>
+    <string name="budget_category_transactions_no_search_results">No transactions match your search</string>
+    <string name="budget_category_current_amount">Current amount</string>
+    <string name="budget_category_planned_amount">Planned amount</string>
+    <string name="budget_category_usage">Usage</string>
+    <string name="budget_category_view_transactions">View transactions</string>
+    <string name="budget_category_planned_amount_invalid">Enter a valid non-negative amount</string>
+    <string name="budget_category_updated">Planned amount updated</string>
     <string name="budget_categories_open_sorting">Budget open &#183; sorted by planned amount</string>
     <string name="budget_categories_closed_sorting">Budget closed &#183; sorted by current amount</string>
     <string name="budget_categories_no_search_results">No categories match your search</string>

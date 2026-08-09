@@ -10,13 +10,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -29,6 +33,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.BudgetCategory
 import com.afaneca.myfin.ui.common.ColorGradientIcon
+import com.afaneca.myfin.ui.common.categoryIconForKey
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
@@ -54,16 +63,38 @@ import java.math.RoundingMode
 fun BudgetCategoriesContent(
     uiState: BudgetCategoriesContract.MainState,
     currency: String,
+    initialCategoryId: Int? = null,
     modifier: Modifier = Modifier,
     onQueryUpdated: (String) -> Unit,
     onClearQueryClicked: () -> Unit,
     onCategoryTypeSelected: (Boolean) -> Unit,
+    onCategoryClicked: (BudgetCategory) -> Unit,
 ) {
     val loadingState = LocalLoadingState.current
     val spacing = LocalSpacing.current
+    val listState = rememberLazyListState()
+    var initialCategoryScrolled by rememberSaveable(initialCategoryId) {
+        mutableStateOf(initialCategoryId == null)
+    }
 
     LaunchedEffect(uiState.isLoading) {
         loadingState.setLoading(uiState.isLoading)
+    }
+
+    LaunchedEffect(uiState.showExpenses) {
+        if (uiState.visibleCategories.isNotEmpty()) {
+            listState.animateScrollToItem(0)
+        }
+    }
+
+    LaunchedEffect(initialCategoryId, uiState.visibleCategories) {
+        if (!initialCategoryScrolled && initialCategoryId != null) {
+            val categoryIndex = uiState.visibleCategories.indexOfFirst { it.id == initialCategoryId }
+            if (categoryIndex >= 0) {
+                listState.animateScrollToItem(categoryIndex)
+                initialCategoryScrolled = true
+            }
+        }
     }
 
     val budget = uiState.budget
@@ -78,8 +109,7 @@ fun BudgetCategoriesContent(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = spacing.medium)
-            .padding(bottom = spacing.medium),
+            .padding(horizontal = spacing.medium),
     ) {
         CategorySearchBar(
             query = uiState.query,
@@ -128,7 +158,12 @@ fun BudgetCategoriesContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentPadding = PaddingValues(bottom = spacing.medium),
+                state = listState,
+                contentPadding = PaddingValues(
+                    bottom = spacing.small + WindowInsets.navigationBars
+                        .asPaddingValues()
+                        .calculateBottomPadding(),
+                ),
                 verticalArrangement = Arrangement.spacedBy(spacing.small),
             ) {
                 items(
@@ -139,6 +174,7 @@ fun BudgetCategoriesContent(
                         category = category,
                         showExpenses = uiState.showExpenses,
                         currency = currency,
+                        onClick = { onCategoryClicked(category) },
                     )
                 }
             }
@@ -271,6 +307,7 @@ private fun BudgetCategoryCard(
     category: BudgetCategory,
     showExpenses: Boolean,
     currency: String,
+    onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val spacing = LocalSpacing.current
@@ -284,20 +321,26 @@ private fun BudgetCategoryCard(
         shape = MaterialTheme.shapes.large,
         color = colors.surfaceContainerLow,
         border = BorderStroke(1.dp, colors.outlineVariant),
+        onClick = onClick,
     ) {
-        Column(modifier = Modifier.padding(spacing.medium)) {
+        Column(
+            modifier = Modifier.padding(
+                horizontal = spacing.medium,
+                vertical = spacing.small + spacing.extraSmall,
+            ),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ColorGradientIcon(
                     colorGradient = category.colorGradient,
-                    iconRes = R.drawable.dashboard_24,
+                    icon = categoryIconForKey(category.iconKey),
                     contentDescription = null,
-                    modifier = Modifier.size(52.dp),
+                    modifier = Modifier.size(44.dp),
                 )
-                Spacer(modifier = Modifier.width(spacing.medium))
+                Spacer(modifier = Modifier.width(spacing.small))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = category.name,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -305,7 +348,7 @@ private fun BudgetCategoryCard(
                         Spacer(modifier = Modifier.height(spacing.extraSmall))
                         Text(
                             text = description,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -316,7 +359,7 @@ private fun BudgetCategoryCard(
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = current.formatAsCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
@@ -324,17 +367,17 @@ private fun BudgetCategoryCard(
                             R.string.budget_details_category_limit,
                             planned.formatAsCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(spacing.medium))
+            Spacer(modifier = Modifier.height(spacing.small))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(8.dp)
+                        .height(6.dp)
                         .clip(RoundedCornerShape(50))
                         .background(colors.outlineVariant),
                 ) {
@@ -346,10 +389,10 @@ private fun BudgetCategoryCard(
                             .background(accent),
                     )
                 }
-                Spacer(modifier = Modifier.width(spacing.medium))
+                Spacer(modifier = Modifier.width(spacing.small))
                 Text(
                     text = stringResource(R.string.budget_details_category_percentage, percentage),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = if (percentage > 100) colors.error else accent,
                 )

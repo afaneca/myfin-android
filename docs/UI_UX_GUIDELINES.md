@@ -17,6 +17,12 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 
 - Prefer full-card hit targets when the card represents one edit action. Smaller icons can remain visual affordances.
 - Use rounded clipping on clickable tab surfaces so ripples follow the tab shape.
+- Budget category tabs reset the category list to its first item; navigation from a budget category card preserves the selected tab and may target a specific category.
+- Budget category lists keep navigation-bar spacing in `LazyColumn` content padding so the last card remains scrollable above the system bar.
+- Budget category card taps open a detail sheet; planned-amount changes use the compact edit dialog and save immediately, and transaction navigation is an explicit action inside that sheet.
+- Budget category transaction screens load the selected month/category/type once and filter those returned transactions locally from the top search field.
+- Transaction rows in both the main and budget-category lists open the shared transaction detail bottom sheet; edit and delete actions keep the same confirmation and feedback behavior.
+- Budget category transaction lists keep navigation-bar spacing in the scrollable content padding and use the selected category icon when the transaction payload does not include one.
 - Keep contextual actions visible only when they are valid for the current state. For example, an open budget shows Close budget and a closed budget shows Reopen budget.
 - Disable the initiating action while its request is in progress. Keep the current content visible and show the existing generic error snackbar if the request fails.
 - After a successful mutation, stay on the current screen and refetch the affected details when derived values may have changed.
@@ -27,6 +33,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Reuse the shared color-gradient mapping and `ColorGradientIcon` when displaying category colors.
 - When adding category-color editing, present the existing color list rather than introducing a second color picker or color vocabulary.
 - Transaction rows use a neutral `CategoryIconBadge` with a primary-tinted icon because transaction-list responses provide the category icon key but not category color data. Missing or unknown keys use the generic category icon.
+- Budget-details category rows use the server-provided icon key with the existing persisted color gradient; missing or unknown keys use the generic category icon.
 
 ## Reusable Compose components
 
@@ -35,6 +42,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 | `MFLoadingOverlay` | `ui/common/GlobalLoadingOverlay.kt` | Blocking, non-destructive loading over an existing layout |
 | `MFScaffoldWithBackNav` | `ui/common/MFScaffold.kt` | Screens with a consistent toolbar and back navigation |
 | `MFBottomSheet` | `ui/common/MFBottomSheet.kt` | Bottom-sheet title, dismissal, and standard spacing structure |
+| `TransactionDetailsBottomSheet` | `ui/transactions/details/TransactionDetailsBottomSheet.kt` | Transaction details with shared edit and delete actions |
 | `MFPrimaryButton` | `ui/common/MFButton.kt` | Primary submit/save actions |
 | `ColorGradientIcon` | `ui/common/ColorGradientComponents.kt` | Category/account color-gradient icon treatment |
 | `CategoryIconBadge` | `ui/common/CategoryIconComponents.kt` | Category icon treatment for transaction and category rows |

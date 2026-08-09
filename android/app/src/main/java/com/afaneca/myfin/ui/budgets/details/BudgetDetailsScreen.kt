@@ -2,8 +2,6 @@ package com.afaneca.myfin.ui.budgets.details
 
 import androidx.annotation.StringRes
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -21,7 +19,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.WindowInsets
@@ -49,7 +46,7 @@ fun BudgetDetailsScreen(
     budgetId: Int,
     currency: String,
     goBack: () -> Unit,
-    goToBudgetCategories: (Boolean) -> Unit,
+    goToBudgetCategories: (Boolean, Int?) -> Unit,
     viewModel: BudgetDetailsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -85,14 +82,6 @@ fun BudgetDetailsScreen(
         title = stringResource(R.string.budget_details_toolbar_title),
         onNavigationIconClicked = goBack,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        actions = {
-            IconButton(onClick = {}) {
-                Icon(
-                    painter = painterResource(R.drawable.more_vert_24),
-                    contentDescription = stringResource(R.string.budget_details_more_options),
-                )
-            }
-        },
     ) { padding ->
         BudgetDetailsContent(
             uiState = uiState,

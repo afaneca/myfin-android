@@ -228,6 +228,7 @@ fun TransactionListContent(
 fun TransactionListItem(
     transaction: Transaction,
     onTransactionClicked: (Transaction) -> Unit = {},
+    iconKeyOverride: String? = null,
 ) {
     // Define content and icon colors based on transaction type
     val amountContentColor = when (transaction.type) {
@@ -315,7 +316,7 @@ fun TransactionListItem(
         },
         leadingContent = {
             CategoryIconBadge(
-                iconKey = transaction.categoryIconKey,
+                iconKey = iconKeyOverride ?: transaction.categoryIconKey,
                 contentDescription = if (transaction.categoryName.isNullOrBlank()) {
                     categoryName
                 } else {

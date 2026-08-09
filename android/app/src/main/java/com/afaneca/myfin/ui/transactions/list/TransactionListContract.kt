@@ -29,6 +29,8 @@ object TransactionListContract {
         val items: List<Transaction>? = null,
         val groupedItems: Map<String, List<Transaction>>? = null,
         val selectedTransaction: Transaction? = null,
+        val isDeleting: Boolean = false,
+        val transactionPendingDeletion: Transaction? = null,
     )
 
     /**
@@ -47,6 +49,9 @@ object TransactionListContract {
         data object DismissTransactionDetails : Event
         data object AddTransactionClicked : Event
         data class EditTransactionClicked(val transaction: Transaction) : Event
+        data class RemoveTransactionClicked(val transaction: Transaction) : Event
+        data object DismissRemoveConfirmation : Event
+        data object ConfirmRemoveClicked : Event
     }
 
     /**
@@ -57,6 +62,7 @@ object TransactionListContract {
         data object GoToSettings : Effect
         data object GoToAddTransaction : Effect
         data class GoToEditTransaction(val transaction: Transaction) : Effect
+        data object ShowTransactionDeleted : Effect
         data class ShowGenericError(@StringRes val errorMessage: Int? = null) : Effect
     }
 }

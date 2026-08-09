@@ -11,6 +11,12 @@ import java.math.BigDecimal
 
 interface TransactionGateway {
     suspend fun getTransactionsListByPage(page: Int, pageSize: Int, query: String? = null): Result<FilteredResultsByPage<Transaction>, DomainError>
+    suspend fun getTransactionsForCategoryInMonth(
+        month: Int,
+        year: Int,
+        categoryId: Int,
+        type: TransactionType,
+    ): Result<List<Transaction>, DomainError>
     suspend fun getAddTransactionFormData(): Result<AddTransactionFormData, DomainError>
     suspend fun addTransaction(
         type: TransactionType,
@@ -36,6 +42,9 @@ interface TransactionGateway {
         dateTimestamp: Long,
         isEssential: Boolean,
     ): Result<Unit, DomainError>
+
+    suspend fun deleteTransaction(transactionId: Int): Result<Unit, DomainError>
+
     suspend fun autoCategorizeTransaction(
         description: String,
         amount: BigDecimal,

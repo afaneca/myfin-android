@@ -45,6 +45,22 @@ class RetrofitNetworkDataSource @Inject constructor(
         }
     }
 
+    override suspend fun getTransactionsForCategoryInMonth(
+        month: Int,
+        year: Int,
+        categoryId: Int,
+        type: String,
+    ): Result<List<TransactionDto>, DomainError> {
+        return safeApiCall(transientDataSource) {
+            apiServices.getTransactionsForCategoryInMonth(
+                month = month,
+                year = year,
+                categoryId = categoryId,
+                type = type,
+            )
+        }
+    }
+
     override suspend fun addTransactionStep0(): Result<AddTransactionStep0ResponseDto, DomainError> {
         return safeApiCall(transientDataSource) {
             apiServices.addTransactionStep0()
@@ -103,6 +119,12 @@ class RetrofitNetworkDataSource @Inject constructor(
                 isEssential = isEssential,
             )
         }
+    }
+
+    override suspend fun deleteTransaction(transactionId: Int): Result<Unit, DomainError> {
+        return safeApiCall(transientDataSource) {
+            apiServices.deleteTransaction(transactionId)
+        }.map { Unit }
     }
 
     override suspend fun autoCategorizeTransaction(

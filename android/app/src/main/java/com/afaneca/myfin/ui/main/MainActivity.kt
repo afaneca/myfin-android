@@ -50,6 +50,7 @@ import com.afaneca.myfin.ui.dashboard.DashboardScreen
 import com.afaneca.myfin.ui.budgets.BudgetsScreen
 import com.afaneca.myfin.ui.budgets.details.BudgetDetailsScreen
 import com.afaneca.myfin.ui.budgets.categories.BudgetCategoriesScreen
+import com.afaneca.myfin.ui.budgets.categorytransactions.BudgetCategoryTransactionsScreen
 import com.afaneca.myfin.ui.accounts.AccountsScreen
 import com.afaneca.myfin.ui.login.LoginScreen
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
@@ -106,7 +107,20 @@ sealed interface AppRoute : NavKey {
     data class BudgetDetails(val budgetId: Int) : AppRoute
 
     @Serializable
-    data class BudgetCategories(val budgetId: Int, val showExpenses: Boolean) : AppRoute
+    data class BudgetCategories(
+        val budgetId: Int,
+        val showExpenses: Boolean,
+        val categoryId: Int? = null,
+    ) : AppRoute
+    @Serializable
+    data class BudgetCategoryTransactions(
+        val month: Int,
+        val year: Int,
+        val categoryId: Int,
+        val categoryName: String,
+        val categoryIconKey: String? = null,
+        val showExpenses: Boolean,
+    ) : AppRoute
     @Serializable
     data class AccountsFiltered(val filter: AccountsAggregateFilter) : AppRoute
 
@@ -358,7 +372,27 @@ class MainActivity : FragmentActivity() {
                                     goToBudgets = { navigator.navigate(AppRoute.Budgets) },
                                     goToBudgetDetails = { budgetId -> navigator.navigate(AppRoute.BudgetDetails(budgetId)) },
                                     goToAddTransaction = { navigator.navigate(AppRoute.AddTransaction) },
-                                    goToBudgetCategories = { budgetId, showExpenses -> navigator.navigate(AppRoute.BudgetCategories(budgetId, showExpenses)) },
+                                    goToBudgetCategories = { budgetId, showExpenses, categoryId ->
+                                        navigator.navigate(
+                                            AppRoute.BudgetCategories(
+                                                budgetId = budgetId,
+                                                showExpenses = showExpenses,
+                                                categoryId = categoryId,
+                                            ),
+                                        )
+                                    },
+                                    goToCategoryTransactions = { month, year, categoryId, categoryName, categoryIconKey, showExpenses ->
+                                        navigator.navigate(
+                                            AppRoute.BudgetCategoryTransactions(
+                                                month = month,
+                                                year = year,
+                                                categoryId = categoryId,
+                                                categoryName = categoryName,
+                                                categoryIconKey = categoryIconKey,
+                                                showExpenses = showExpenses,
+                                            ),
+                                        )
+                                    },
                                     currency = uiState.balanceDigest.currency,
                                     goToEditTransaction = { transaction ->
                                         navigator.navigate(
@@ -433,7 +467,8 @@ class MainActivity : FragmentActivity() {
         goToAccounts: () -> Unit,
         goToBudgets: () -> Unit,
         goToBudgetDetails: (Int) -> Unit,
-        goToBudgetCategories: (Int, Boolean) -> Unit,
+        goToBudgetCategories: (Int, Boolean, Int?) -> Unit,
+        goToCategoryTransactions: (Int, Int, Int, String, String?, Boolean) -> Unit,
         currency: String,
         goToAddTransaction: () -> Unit,
         transactionAddedEvents: Flow<Boolean>,
@@ -464,7 +499,9 @@ class MainActivity : FragmentActivity() {
                 budgetId = key.budgetId,
                 currency = currency,
                 goBack = goBack,
-                goToBudgetCategories = { showExpenses -> goToBudgetCategories(key.budgetId, showExpenses) },
+                goToBudgetCategories = { showExpenses, categoryId ->
+                    goToBudgetCategories(key.budgetId, showExpenses, categoryId)
+                },
             )
         }
         entry<AppRoute.BudgetCategories> { key ->
@@ -472,7 +509,31 @@ class MainActivity : FragmentActivity() {
                 budgetId = key.budgetId,
                 currency = currency,
                 initialShowExpenses = key.showExpenses,
+                initialCategoryId = key.categoryId,
                 goBack = goBack,
+                goToCategoryTransactions = { month, year, categoryId, categoryName, categoryIconKey, showExpenses ->
+                    goToCategoryTransactions(
+                        month,
+                        year,
+                        categoryId,
+                        categoryName,
+                        categoryIconKey,
+                        showExpenses,
+                    )
+                },
+            )
+        }
+        entry<AppRoute.BudgetCategoryTransactions> { key ->
+            BudgetCategoryTransactionsScreen(
+                month = key.month,
+                year = key.year,
+                categoryId = key.categoryId,
+                categoryName = key.categoryName,
+                categoryIconKey = key.categoryIconKey,
+                showExpenses = key.showExpenses,
+                goBack = goBack,
+                transactionAddedEvents = transactionAddedEvents,
+                goToEditTransaction = goToEditTransaction,
             )
         }
         entry<AppRoute.Accounts> { key ->

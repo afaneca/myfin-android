@@ -18,6 +18,7 @@ data class BudgetCategory(
     val name: String,
     val description: String?,
     val colorGradient: String?,
+    val iconKey: String? = null,
     val isExcludedFromBudgets: Boolean,
     val plannedIncome: BigDecimal,
     val plannedExpenses: BigDecimal,

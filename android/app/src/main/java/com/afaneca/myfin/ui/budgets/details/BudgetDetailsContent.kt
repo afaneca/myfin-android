@@ -44,6 +44,7 @@ import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.BudgetCategory
 import com.afaneca.myfin.domain.model.BudgetDetails
 import com.afaneca.myfin.ui.common.ColorGradientIcon
+import com.afaneca.myfin.ui.common.categoryIconForKey
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.colorGradientColors
@@ -62,7 +63,7 @@ fun BudgetDetailsContent(
     modifier: Modifier = Modifier,
     onDescriptionEditClicked: () -> Unit,
     onBudgetStatusClicked: () -> Unit,
-    onViewAllCategoriesClicked: (Boolean) -> Unit,
+    onViewAllCategoriesClicked: (Boolean, Int?) -> Unit,
 ) {
     val loadingState = LocalLoadingState.current
     val spacing = LocalSpacing.current
@@ -80,6 +81,8 @@ fun BudgetDetailsContent(
         return
     }
 
+    var showExpenses by rememberSaveable(budget.month, budget.year) { mutableStateOf(true) }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -92,11 +95,24 @@ fun BudgetDetailsContent(
             budget = budget,
             onDescriptionEditClicked = onDescriptionEditClicked,
         )
-        BudgetStatsGrid(budget = budget, currency = currency)
+        BudgetStatsGrid(
+            budget = budget,
+            currency = currency,
+            onCategoriesClicked = {
+                onViewAllCategoriesClicked(showExpenses, null)
+            },
+        )
         BudgetCategoriesCard(
             budget = budget,
             currency = currency,
-            onViewAllCategoriesClicked = onViewAllCategoriesClicked,
+            showExpenses = showExpenses,
+            onShowExpensesChanged = { showExpenses = it },
+            onViewAllCategoriesClicked = {
+                onViewAllCategoriesClicked(showExpenses, null)
+            },
+            onCategoryClicked = { categoryId ->
+                onViewAllCategoriesClicked(showExpenses, categoryId)
+            },
         )
         BudgetStatusCard(
             budget = budget,
@@ -346,6 +362,7 @@ private fun BudgetDescriptionCard(
 private fun BudgetStatsGrid(
     budget: BudgetDetails,
     currency: String,
+    onCategoriesClicked: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val categories = budget.categories.filterNot { it.isExcludedFromBudgets }
@@ -366,6 +383,7 @@ private fun BudgetStatsGrid(
                 label = stringResource(R.string.budget_details_categories),
                 value = categories.size.toString(),
                 action = stringResource(R.string.budget_details_view_all),
+                onClick = onCategoriesClicked,
                 modifier = Modifier.weight(1f),
             )
             BudgetStatCard(
@@ -408,12 +426,16 @@ private fun BudgetStatCard(
     label: String,
     value: String,
     action: String,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
 
     Surface(
-        modifier = modifier,
+        modifier = modifier.clickable(
+            enabled = onClick != null,
+            onClick = { onClick?.invoke() },
+        ),
         shape = MaterialTheme.shapes.medium,
         color = colors.surfaceContainerLow,
         border = BorderStroke(1.dp, colors.outlineVariant),
@@ -475,11 +497,13 @@ private fun BudgetStatCard(
 private fun BudgetCategoriesCard(
     budget: BudgetDetails,
     currency: String,
-    onViewAllCategoriesClicked: (Boolean) -> Unit,
+    showExpenses: Boolean,
+    onShowExpensesChanged: (Boolean) -> Unit,
+    onViewAllCategoriesClicked: () -> Unit,
+    onCategoryClicked: (Int) -> Unit,
 ) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
-    var showExpenses by rememberSaveable(budget.month, budget.year) { mutableStateOf(true) }
     val categories = budget.categories
         .filterNot { it.isExcludedFromBudgets }
         .sortedByDescending {
@@ -503,8 +527,8 @@ private fun BudgetCategoriesCard(
                 Spacer(modifier = Modifier.weight(1f))
                 CategoryToggle(
                     showExpenses = showExpenses,
-                    onExpensesSelected = { showExpenses = true },
-                    onIncomeSelected = { showExpenses = false },
+                    onExpensesSelected = { onShowExpensesChanged(true) },
+                    onIncomeSelected = { onShowExpensesChanged(false) },
                 )
             }
             Spacer(modifier = Modifier.height(spacing.medium))
@@ -513,7 +537,7 @@ private fun BudgetCategoriesCard(
                     text = stringResource(R.string.budget_details_view_all_categories),
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { onViewAllCategoriesClicked(showExpenses) },
+                        .clickable(onClick = onViewAllCategoriesClicked),
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.primary,
                 )
@@ -523,7 +547,7 @@ private fun BudgetCategoriesCard(
                     tint = colors.onSurfaceVariant,
                     modifier = Modifier
                         .size(24.dp)
-                        .clickable { onViewAllCategoriesClicked(showExpenses) }
+                        .clickable(onClick = onViewAllCategoriesClicked)
                         .rotate(180f),
                 )
             }
@@ -537,11 +561,12 @@ private fun BudgetCategoriesCard(
                 )
             } else {
                 categories.forEachIndexed { index, category ->
-                    BudgetCategoryRow(
-                        category = category,
-                        showExpenses = showExpenses,
-                        currency = currency,
-                    )
+                BudgetCategoryRow(
+                    category = category,
+                    showExpenses = showExpenses,
+                    currency = currency,
+                    onClick = { onCategoryClicked(category.id) },
+                )
                     if (index < categories.lastIndex) {
                         HorizontalDivider(
                             modifier = Modifier.padding(start = 52.dp),
@@ -595,6 +620,7 @@ private fun BudgetCategoryRow(
     category: BudgetCategory,
     showExpenses: Boolean,
     currency: String,
+    onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val spacing = LocalSpacing.current
@@ -610,15 +636,16 @@ private fun BudgetCategoryRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClick = onClick)
             .padding(vertical = spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ColorGradientIcon(
-            colorGradient = category.colorGradient,
-            iconRes = R.drawable.dashboard_24,
-            contentDescription = null,
-            modifier = Modifier.size(42.dp),
-        )
+                ColorGradientIcon(
+                    colorGradient = category.colorGradient,
+                    icon = categoryIconForKey(category.iconKey),
+                    contentDescription = null,
+                    modifier = Modifier.size(42.dp),
+                )
         Spacer(modifier = Modifier.width(spacing.medium))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

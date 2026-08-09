@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +42,38 @@ fun ColorGradientIcon(
     ) {
         Icon(
             painter = painterResource(iconRes),
+            contentDescription = contentDescription,
+            tint = if (gradient.isTransparent) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                if (gradient.start.luminance() < 0.62f) Color.White else Color.Black
+            },
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+@Composable
+fun ColorGradientIcon(
+    colorGradient: String?,
+    icon: ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) {
+    val gradient = colorGradientColors(colorGradient)
+    val background = if (gradient.isTransparent) {
+        Modifier.background(MaterialTheme.colorScheme.primaryContainer)
+    } else {
+        Modifier.background(Brush.linearGradient(listOf(gradient.start, gradient.end)))
+    }
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .then(background),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
             contentDescription = contentDescription,
             tint = if (gradient.isTransparent) {
                 MaterialTheme.colorScheme.onPrimaryContainer

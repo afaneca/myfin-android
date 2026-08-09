@@ -38,6 +38,23 @@ class TransactionRepository @Inject constructor(
         }
     }
 
+    override suspend fun getTransactionsForCategoryInMonth(
+        month: Int,
+        year: Int,
+        categoryId: Int,
+        type: TransactionType,
+    ): Result<List<Transaction>, DomainError> {
+        val currency = transientDataSource.getSessionData()?.currency
+        return networkDataSource.getTransactionsForCategoryInMonth(
+            month = month,
+            year = year,
+            categoryId = categoryId,
+            type = type.value,
+        ).map { transactions ->
+            transactions.map { transaction -> transaction.toDomain(currency = currency) }
+        }
+    }
+
     override suspend fun getAddTransactionFormData(): Result<AddTransactionFormData, DomainError> {
         val step0Result: Result<AddTransactionStep0ResponseDto, DomainError> =
             networkDataSource.addTransactionStep0()
@@ -99,6 +116,10 @@ class TransactionRepository @Inject constructor(
             dateTimestamp = dateTimestamp,
             isEssential = isEssential,
         )
+    }
+
+    override suspend fun deleteTransaction(transactionId: Int): Result<Unit, DomainError> {
+        return networkDataSource.deleteTransaction(transactionId)
     }
 
     override suspend fun autoCategorizeTransaction(

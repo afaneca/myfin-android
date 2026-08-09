@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.usecase.GetTransactionListByPageUseCase
+import com.afaneca.myfin.domain.usecase.DeleteTransactionUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.afaneca.myfin.ui.common.EffectMutableSharedFlow
 import com.afaneca.myfin.ui.transactions.list.TransactionListContract.Effect.*
@@ -25,6 +26,7 @@ import javax.inject.Inject
 @HiltViewModel
 class TransactionListViewModel @Inject constructor(
     private val getTransactionListByPageUseCase: GetTransactionListByPageUseCase,
+    private val deleteTransactionUseCase: DeleteTransactionUseCase,
 ) : ViewModel(), TransactionListContract.ViewModel {
     private val _mainState = MutableStateFlow(TransactionListContract.MainState())
 
@@ -96,6 +98,43 @@ class TransactionListViewModel @Inject constructor(
             is TransactionListContract.Event.EditTransactionClicked -> {
                 _mainState.update { it.copy(selectedTransaction = null) }
                 _effect.tryEmit(GoToEditTransaction(event.transaction))
+            }
+
+            is TransactionListContract.Event.RemoveTransactionClicked -> {
+                _mainState.update { it.copy(transactionPendingDeletion = event.transaction) }
+            }
+
+            TransactionListContract.Event.DismissRemoveConfirmation -> {
+                _mainState.update { it.copy(transactionPendingDeletion = null) }
+            }
+
+            TransactionListContract.Event.ConfirmRemoveClicked -> deleteTransaction()
+        }
+    }
+
+    private fun deleteTransaction() {
+        val transaction = mainState.value.transactionPendingDeletion ?: return
+        viewModelScope.launch {
+            _mainState.update { it.copy(isDeleting = true) }
+            when (deleteTransactionUseCase(DeleteTransactionUseCase.Params(transaction.transactionId))) {
+                is Result.Error -> {
+                    _mainState.update { it.copy(isDeleting = false) }
+                    _effect.tryEmit(ShowGenericError())
+                }
+
+                is Result.Success -> {
+                    _mainState.update { state ->
+                        state.copy(
+                            isDeleting = false,
+                            selectedTransaction = null,
+                            transactionPendingDeletion = null,
+                            items = state.items?.filterNot {
+                                it.transactionId == transaction.transactionId
+                            },
+                        )
+                    }
+                    _effect.tryEmit(ShowTransactionDeleted)
+                }
             }
         }
     }

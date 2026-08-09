@@ -36,6 +36,14 @@ interface MyFinApiServices {
         @Query("query") query: String?,
     ): FilteredResultsByPageDto<TransactionDto>
 
+    @GET("trxs/inMonthAndCategory")
+    suspend fun getTransactionsForCategoryInMonth(
+        @Query("month") month: Int,
+        @Query("year") year: Int,
+        @Query("cat_id") categoryId: Int,
+        @Query("type") type: String,
+    ): List<TransactionDto>
+
     @POST("trxs/step0")
     suspend fun addTransactionStep0(): AddTransactionStep0ResponseDto
 
@@ -67,6 +75,12 @@ interface MyFinApiServices {
         @Field("new_date_timestamp") dateTimestamp: Long,
         @Field("new_is_essential") isEssential: Boolean,
     )
+
+    @FormUrlEncoded
+    @HTTP(method = "DELETE", path = "trxs/", hasBody = true)
+    suspend fun deleteTransaction(
+        @Field("transaction_id") transactionId: Int,
+    ): String
 
     @FormUrlEncoded
     @POST("trxs/auto-cat-trx")

@@ -1,14 +1,25 @@
 package com.afaneca.myfin.ui.budgets.categories
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.platform.LocalContext
@@ -19,8 +30,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
 import com.afaneca.myfin.R
+import com.afaneca.myfin.ui.common.MFBottomSheet
 import com.afaneca.myfin.ui.common.MFScaffoldWithBackNav
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,13 +41,27 @@ fun BudgetCategoriesScreen(
     budgetId: Int,
     currency: String,
     initialShowExpenses: Boolean,
+    initialCategoryId: Int? = null,
     goBack: () -> Unit,
+    goToCategoryTransactions: (
+        month: Int,
+        year: Int,
+        categoryId: Int,
+        categoryName: String,
+        categoryIconKey: String?,
+        showExpenses: Boolean,
+    ) -> Unit,
     viewModel: BudgetCategoriesViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.mainState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val categoryDetailsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    var isPlannedAmountDialogVisible by remember(uiState.categoryDetails?.category?.id) {
+        mutableStateOf(false)
+    }
 
     suspend fun showSnackbar(@StringRes message: Int) {
         snackbarHostState.showSnackbar(
@@ -57,6 +84,9 @@ fun BudgetCategoriesScreen(
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
             .collect { effect ->
                 when (effect) {
+                    BudgetCategoriesContract.Effect.ShowCategoryUpdated -> {
+                        showSnackbar(R.string.budget_category_updated)
+                    }
                     is BudgetCategoriesContract.Effect.ShowGenericError -> {
                         showSnackbar(effect.errorMessage ?: R.string.error_generic)
                     }
@@ -78,6 +108,7 @@ fun BudgetCategoriesScreen(
         BudgetCategoriesContent(
             uiState = uiState,
             currency = currency,
+            initialCategoryId = initialCategoryId,
             onQueryUpdated = {
                 viewModel.triggerEvent(BudgetCategoriesContract.Event.QueryInputUpdated(it))
             },
@@ -87,8 +118,86 @@ fun BudgetCategoriesScreen(
             onCategoryTypeSelected = {
                 viewModel.triggerEvent(BudgetCategoriesContract.Event.CategoryTypeSelected(it))
             },
+            onCategoryClicked = { category ->
+                viewModel.triggerEvent(BudgetCategoriesContract.Event.CategoryClicked(category))
+            },
             modifier = Modifier
-                .padding(padding),
+                .padding(padding)
+                .consumeWindowInsets(padding),
         )
+
+        LaunchedEffect(uiState.categoryDetails != null) {
+            if (uiState.categoryDetails != null) {
+                categoryDetailsSheetState.show()
+            } else {
+                categoryDetailsSheetState.hide()
+            }
+        }
+
+        uiState.categoryDetails?.let { categoryDetails ->
+            ModalBottomSheet(
+                onDismissRequest = {
+                    viewModel.triggerEvent(BudgetCategoriesContract.Event.CategoryDetailsDismissed)
+                },
+                sheetState = categoryDetailsSheetState,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentWindowInsets = {
+                    WindowInsets.safeDrawing.union(WindowInsets.ime)
+                },
+            ) {
+                MFBottomSheet(
+                    title = categoryDetails.category.name,
+                    onDismissClicked = {
+                        viewModel.triggerEvent(BudgetCategoriesContract.Event.CategoryDetailsDismissed)
+                    },
+                ) {
+                    BudgetCategoryDetailsContent(
+                        state = categoryDetails,
+                        currency = currency,
+                        onEditPlannedAmountClicked = {
+                            isPlannedAmountDialogVisible = true
+                        },
+                        onViewTransactionsClicked = {
+                            uiState.budget?.let { budget ->
+                                viewModel.triggerEvent(
+                                    BudgetCategoriesContract.Event.CategoryDetailsDismissed,
+                                )
+                                scope.launch { categoryDetailsSheetState.hide() }
+                                goToCategoryTransactions(
+                                    budget.month,
+                                    budget.year,
+                                    categoryDetails.category.id,
+                                    categoryDetails.category.name,
+                                    categoryDetails.category.iconKey,
+                                    categoryDetails.showExpenses,
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+        }
+
+        if (isPlannedAmountDialogVisible) {
+            uiState.categoryDetails?.let { categoryDetails ->
+                BudgetCategoryPlannedAmountDialog(
+                    state = categoryDetails,
+                    currency = currency,
+                    onDismiss = {
+                        isPlannedAmountDialogVisible = false
+                    },
+                    onSave = { amount ->
+                        viewModel.triggerEvent(
+                            BudgetCategoriesContract.Event.PlannedAmountUpdated(amount),
+                        )
+                        viewModel.triggerEvent(
+                            BudgetCategoriesContract.Event.PlannedAmountSaveClicked,
+                        )
+                        isPlannedAmountDialogVisible = false
+                    },
+                )
+            }
+        }
+
     }
 }

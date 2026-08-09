@@ -56,6 +56,13 @@ class AddTransactionViewModelTest {
             query: String?,
         ): Result<FilteredResultsByPage<Transaction>, DomainError> = error("Not used")
 
+        override suspend fun getTransactionsForCategoryInMonth(
+            month: Int,
+            year: Int,
+            categoryId: Int,
+            type: TransactionType,
+        ): Result<List<Transaction>, DomainError> = error("Not used")
+
         override suspend fun getAddTransactionFormData(): Result<AddTransactionFormData, DomainError> =
             error("Not used")
 
@@ -83,6 +90,9 @@ class AddTransactionViewModelTest {
             dateTimestamp: Long,
             isEssential: Boolean,
         ): Result<Unit, DomainError> = throw NotImplementedError()
+
+        override suspend fun deleteTransaction(transactionId: Int): Result<Unit, DomainError> =
+            error("Not used")
 
         override suspend fun autoCategorizeTransaction(
             description: String,

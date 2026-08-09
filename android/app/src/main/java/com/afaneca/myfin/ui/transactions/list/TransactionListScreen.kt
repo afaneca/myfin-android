@@ -29,6 +29,7 @@ import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.Transaction
 import com.afaneca.myfin.ui.common.MFScaffoldWithNavDrawer
 import com.afaneca.myfin.ui.transactions.details.TransactionDetailsBottomSheet
+import com.afaneca.myfin.ui.transactions.details.TransactionDeleteDialog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.launchIn
@@ -121,6 +122,12 @@ fun TransactionListScreen(
                     is TransactionListContract.Effect.GoToEditTransaction -> goToEditTransaction(
                         effect.transaction,
                     )
+                    TransactionListContract.Effect.ShowTransactionDeleted -> {
+                        snackbarHostState.showSnackbar(
+                            message = context.getString(R.string.transaction_deleted),
+                            duration = SnackbarDuration.Short,
+                        )
+                    }
                 }
             }
     }
@@ -169,7 +176,24 @@ fun TransactionListScreen(
                 onEditClicked = { transaction ->
                     viewModel.triggerEvent(TransactionListContract.Event.EditTransactionClicked(transaction))
                 },
-                onRemoveClicked = { /* TODO */ },
+                onRemoveClicked = { transaction ->
+                    viewModel.triggerEvent(
+                        TransactionListContract.Event.RemoveTransactionClicked(transaction),
+                    )
+                },
+            )
+        }
+
+        uiState.transactionPendingDeletion?.let { transaction ->
+            TransactionDeleteDialog(
+                transaction = transaction,
+                isDeleting = uiState.isDeleting,
+                onDismiss = {
+                    viewModel.triggerEvent(TransactionListContract.Event.DismissRemoveConfirmation)
+                },
+                onConfirm = {
+                    viewModel.triggerEvent(TransactionListContract.Event.ConfirmRemoveClicked)
+                },
             )
         }
     }

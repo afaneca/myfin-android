@@ -25,6 +25,13 @@ interface NetworkDataSource {
         query: String? = null,
     ): Result<FilteredResultsByPageDto<TransactionDto>, DomainError>
 
+    suspend fun getTransactionsForCategoryInMonth(
+        month: Int,
+        year: Int,
+        categoryId: Int,
+        type: String,
+    ): Result<List<TransactionDto>, DomainError>
+
     suspend fun addTransactionStep0(): Result<AddTransactionStep0ResponseDto, DomainError>
 
     suspend fun createTransaction(
@@ -51,6 +58,8 @@ interface NetworkDataSource {
         dateTimestamp: Long,
         isEssential: Boolean,
     ): Result<Unit, DomainError>
+
+    suspend fun deleteTransaction(transactionId: Int): Result<Unit, DomainError>
 
     suspend fun autoCategorizeTransaction(
         description: String,
