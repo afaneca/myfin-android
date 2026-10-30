@@ -132,7 +132,7 @@ fun LoginContent(
             MFPrimaryButton(
                 modifier = Modifier.padding(vertical = LocalSpacing.current.default),
                 text = stringResource(R.string.action_sign_in),
-                isEnabled = uiState.isLoginButtonEnabled,
+                isEnabled = uiState.isLoginButtonEnabled && !uiState.isLoading,
             ) { onLoginButtonClicked() }
             Spacer(modifier = Modifier.weight(1f))
         }

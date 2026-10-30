@@ -3,6 +3,7 @@ import java.io.FileInputStream
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
+    id("jacoco")
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
@@ -64,6 +65,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     buildFeatures {
         buildConfig = true
         compose = true
@@ -128,10 +133,70 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+
+jacoco {
+    toolVersion = "0.8.13"
+}
+
+tasks.register<JacocoReport>("budgetCoverageReport") {
+    dependsOn("testDevDebugUnitTest")
+    executionData(layout.buildDirectory.file("outputs/unit_test_code_coverage/devDebugUnitTest/testDevDebugUnitTest.exec"))
+    classDirectories.setFrom(fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/devDebug")) {
+        include("com/afaneca/myfin/ui/budgets/**/*ViewModel*.class")
+        include("com/afaneca/myfin/domain/usecase/*Budget*UseCase*.class")
+        include("com/afaneca/myfin/data/repository/BudgetRepository*.class")
+        exclude("**/*_Factory*.class")
+    })
+    sourceDirectories.setFrom(files("src/main/java"))
+    reports {
+        html.required.set(true)
+        xml.required.set(true)
+    }
+}
+
+// Robolectric's modern Android SDKs require Java 17+; app bytecode remains Java 11.
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "2g"
+    extensions.configure<JacocoTaskExtension> {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
+    }
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(21))
+    })
+}
+
+tasks.register<JacocoReport>("flowCoverageReport") {
+    dependsOn("testDevDebugUnitTest")
+    executionData(layout.buildDirectory.file("outputs/unit_test_code_coverage/devDebugUnitTest/testDevDebugUnitTest.exec"))
+    classDirectories.setFrom(fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/devDebug")) {
+        listOf("accounts", "categories", "entities", "main", "transactions").forEach { feature ->
+            include("com/afaneca/myfin/ui/$feature/**/*ViewModel*.class")
+        }
+        include("com/afaneca/myfin/ui/login/LoginViewModel*.class")
+        listOf("Account", "Categor", "Entit", "Transaction", "Login", "Logout").forEach { name ->
+            include("com/afaneca/myfin/domain/usecase/*${name}*UseCase*.class")
+        }
+        include("com/afaneca/myfin/data/repository/AuthRepository*.class")
+        include("com/afaneca/myfin/data/source/InMemoryDataSource*.class")
+        include("com/afaneca/myfin/data/source/DataStorePersistentDataSource*.class")
+        exclude("**/*_Factory*.class")
+        exclude("**/*Budget*.class")
+    })
+    sourceDirectories.setFrom(files("src/main/java"))
+    reports {
+        html.required.set(true)
+        xml.required.set(true)
+    }
 }

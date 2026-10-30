@@ -52,13 +52,13 @@ class BudgetDetailsViewModel @Inject constructor(
 
     private fun saveDescription() {
         val state = mainState.value
+        if (state.isSavingDescription) return
         val description = state.descriptionEditor ?: return
         val budgetId = state.requestedBudgetId ?: return
         val budget = state.budget ?: return
 
+        _mainState.update { it.copy(isSavingDescription = true) }
         viewModelScope.launch {
-            _mainState.update { it.copy(isSavingDescription = true) }
-
             when (
                 val result = updateBudgetDescriptionUseCase(
                     UpdateBudgetDescriptionUseCase.Params(

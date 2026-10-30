@@ -118,6 +118,7 @@ class CategoriesViewModel @Inject constructor(
     }
 
     private fun saveEditor() {
+        if (mainState.value.isSaving) return
         val editor = mainState.value.editor ?: return
         val name = editor.name.trim()
         if (!editor.isValid) {
@@ -125,8 +126,8 @@ class CategoriesViewModel @Inject constructor(
             return
         }
 
+        _mainState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            _mainState.update { it.copy(isSaving = true) }
             val colorGradient = editor.colorGradient?.takeIf { it.isNotBlank() }
                 ?: com.afaneca.myfin.ui.utils.DEFAULT_COLOR_GRADIENT
             val result = if (editor.isEditing) {
@@ -169,9 +170,10 @@ class CategoriesViewModel @Inject constructor(
     }
 
     private fun removeCategory() {
+        if (mainState.value.isDeleting) return
         val category = mainState.value.categoryPendingDeletion ?: return
+        _mainState.update { it.copy(isDeleting = true) }
         viewModelScope.launch {
-            _mainState.update { it.copy(isDeleting = true) }
             when (deleteCategoryUseCase(DeleteCategoryUseCase.Params(category.categoryId))) {
                 is Result.Error -> {
                     _mainState.update { it.copy(isDeleting = false) }

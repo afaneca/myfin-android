@@ -19,11 +19,15 @@ import javax.inject.Singleton
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 @Singleton
-class DataStorePersistentDataSource @Inject constructor(
-    @ApplicationContext private val context: Context
+class DataStorePersistentDataSource internal constructor(
+    private val dataStore: DataStore<Preferences>,
+    private val defaultBaseApiUrl: String,
 ) : PersistentDataSource {
+    @Inject constructor(@ApplicationContext context: Context) : this(
+        context.settingsDataStore,
+        context.getString(R.string.default_api_base_url),
+    )
 
-    private val defaultBaseApiUrl = context.getString(R.string.default_api_base_url)
     private val defaultUseDynamicTheme = true
 
     private object PreferencesKeys {
@@ -37,35 +41,35 @@ class DataStorePersistentDataSource @Inject constructor(
     }
 
     override suspend fun getBaseApiUrl(): String {
-            val storedValue = context.settingsDataStore.data
+            val storedValue = dataStore.data
                 .firstOrNull()?.get(PreferencesKeys.BASE_API_URL) ?: defaultBaseApiUrl
             return storedValue
     }
 
 
     override suspend fun setBaseApiUrl(url: String) {
-        context.settingsDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[PreferencesKeys.BASE_API_URL] = url
         }
     }
 
     override suspend fun getUseDynamicTheme(): Boolean =
-        context.settingsDataStore.data
+        dataStore.data
             .firstOrNull()?.get(PreferencesKeys.USE_DYNAMIC_THEME) ?: defaultUseDynamicTheme
 
     override suspend fun setUseDynamicTheme(enabled: Boolean) {
-        context.settingsDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[PreferencesKeys.USE_DYNAMIC_THEME] = enabled
         }
     }
 
-    override fun observeUseDynamicTheme(): Flow<Boolean> = context.settingsDataStore.data
+    override fun observeUseDynamicTheme(): Flow<Boolean> = dataStore.data
         .map { preferences ->
             preferences[PreferencesKeys.USE_DYNAMIC_THEME] ?: defaultUseDynamicTheme
         }
 
     override suspend fun getBiometricCredentials(): BiometricCredentials? {
-        val preferences = context.settingsDataStore.data.firstOrNull()
+        val preferences = dataStore.data.firstOrNull()
         val username = preferences?.get(PreferencesKeys.BIOMETRIC_USERNAME)
         val encryptedPassword = preferences?.get(PreferencesKeys.BIOMETRIC_ENCRYPTED_PASSWORD)
         val iv = preferences?.get(PreferencesKeys.BIOMETRIC_IV)
@@ -82,7 +86,7 @@ class DataStorePersistentDataSource @Inject constructor(
     }
 
     override suspend fun setBiometricCredentials(credentials: BiometricCredentials) {
-        context.settingsDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[PreferencesKeys.BIOMETRIC_USERNAME] = credentials.username
             preferences[PreferencesKeys.BIOMETRIC_ENCRYPTED_PASSWORD] = credentials.encryptedPassword
             preferences[PreferencesKeys.BIOMETRIC_IV] = credentials.initializationVector
@@ -91,12 +95,12 @@ class DataStorePersistentDataSource @Inject constructor(
     }
 
     override suspend fun isBiometricEnabled(): Boolean {
-        return context.settingsDataStore.data
+        return dataStore.data
             .firstOrNull()?.get(PreferencesKeys.BIOMETRIC_ENABLED) ?: false
     }
 
     override suspend fun clearBiometricCredentials() {
-        context.settingsDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences.remove(PreferencesKeys.BIOMETRIC_USERNAME)
             preferences.remove(PreferencesKeys.BIOMETRIC_ENCRYPTED_PASSWORD)
             preferences.remove(PreferencesKeys.BIOMETRIC_IV)
@@ -105,18 +109,18 @@ class DataStorePersistentDataSource @Inject constructor(
     }
 
     override suspend fun getSavedUser(): String? {
-        return context.settingsDataStore.data
+        return dataStore.data
             .firstOrNull()?.get(PreferencesKeys.SAVED_USER)
     }
 
     override suspend fun setSavedUser(username: String) {
-        context.settingsDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[PreferencesKeys.SAVED_USER] = username
         }
     }
 
     override suspend fun clearUserData() {
-        context.settingsDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences.remove(PreferencesKeys.SAVED_USER)
             preferences.remove(PreferencesKeys.BIOMETRIC_USERNAME)
             preferences.remove(PreferencesKeys.BIOMETRIC_ENCRYPTED_PASSWORD)

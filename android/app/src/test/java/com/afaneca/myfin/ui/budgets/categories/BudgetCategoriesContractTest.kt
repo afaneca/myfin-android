@@ -162,6 +162,21 @@ class BudgetCategoriesContractTest {
             .visibleCategories.map { it.name })
     }
 
+    @Test
+    fun amountValidationAcceptsZeroAndCommaDecimalsButRejectsInvalidPlans() {
+        val state = BudgetCategoriesContract.CategoryDetailsState(
+            category = category("Test", plannedExpenses = "100"), showExpenses = true,
+            plannedAmountInput = "100",
+        )
+        listOf("0", "150,50", "200.75").forEach { input ->
+            org.junit.Assert.assertTrue(state.copy(plannedAmountInput = input).canSave)
+        }
+        listOf("", "invalid", "-1", "100", "100.00").forEach { input ->
+            org.junit.Assert.assertFalse(state.copy(plannedAmountInput = input).canSave)
+        }
+        org.junit.Assert.assertFalse(state.copy(plannedAmountInput = "150", isSaving = true).canSave)
+    }
+
     private fun budgetDetails(
         isOpen: Boolean,
         categories: List<BudgetCategory>,

@@ -140,27 +140,31 @@ class LoginViewModel @Inject constructor(
         return usernameInput?.isNotBlank() == true && passwordInput?.isNotBlank() == true
     }
 
-    private fun attemptLogin() = viewModelScope.launch {
+    private fun attemptLogin() {
+        val state = mainState.value
+        if (state.isLoading || !isInputValid()) return
+        val username = state.usernameInput.orEmpty()
+        val password = state.passwordInput.orEmpty()
         _mainState.update { it.copy(isLoading = true) }
-        val username = mainState.value.usernameInput ?: ""
-        val password = mainState.value.passwordInput ?: ""
-        val params = LoginUseCase.LoginParams(username, password)
-        val result = loginUseCase(params)
-        _mainState.update { it.copy(isLoading = false) }
-        when (result) {
-            is Result.Error -> handleLoginError(error = result.error)
-            is Result.Success -> {
-                // Check if this is first login (biometric not enabled yet)
-                // Use state value which reflects whether current username has biometric enabled
-                val isBiometricEnabled = mainState.value.isBiometricEnabled
+        viewModelScope.launch {
+            val params = LoginUseCase.LoginParams(username, password)
+            val result = loginUseCase(params)
+            _mainState.update { it.copy(isLoading = false) }
+            when (result) {
+                is Result.Error -> handleLoginError(error = result.error)
+                is Result.Success -> {
+                    // Check if this is first login (biometric not enabled yet)
+                    // Use state value which reflects whether current username has biometric enabled
+                    val isBiometricEnabled = mainState.value.isBiometricEnabled
 
-                if (!isBiometricEnabled && canUseBiometric) {
-                    // First login - redirect to biometric setup
-                    _mainState.update { it.copy(isFirstLogin = true) }
-                    _effect.tryEmit(LoginContract.Effect.GoToBiometricSetup(username, password))
-                } else {
-                    // Not first login or biometric not available - go directly to home
-                    _effect.tryEmit(LoginContract.Effect.GoToHome)
+                    if (!isBiometricEnabled && canUseBiometric) {
+                        // First login - redirect to biometric setup
+                        _mainState.update { it.copy(isFirstLogin = true) }
+                        _effect.tryEmit(LoginContract.Effect.GoToBiometricSetup(username, password))
+                    } else {
+                        // Not first login or biometric not available - go directly to home
+                        _effect.tryEmit(LoginContract.Effect.GoToHome)
+                    }
                 }
             }
         }

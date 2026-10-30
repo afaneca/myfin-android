@@ -61,6 +61,7 @@ class MainViewModel @Inject constructor(
         initialValue = MainContract.MainState(),
     )
 
+    private var isLoggingOut = false
     private val _effect = EffectMutableSharedFlow<MainContract.Effect>()
     override val effect = _effect.asSharedFlow()
 
@@ -68,7 +69,9 @@ class MainViewModel @Inject constructor(
         // Observe authentication state changes (triggered by 401 errors)
         viewModelScope.launch {
             isAuthenticated.collect { authenticated ->
-                if (!authenticated) {
+                if (authenticated) {
+                    isLoggingOut = false
+                } else if (!isLoggingOut) {
                     handleUnauthorized()
                 }
             }
@@ -95,11 +98,15 @@ class MainViewModel @Inject constructor(
         _effect.tryEmit(MainContract.Effect.GoToLogin)
     }
 
-    private fun logout() = viewModelScope.launch {
+    private fun logout() {
+        if (isLoggingOut) return
+        isLoggingOut = true
         _mainState.update { it.copy(isLoading = true) }
-        logoutUseCase(Unit)
-        _mainState.update { it.copy(isLoading = false) }
-        _effect.tryEmit(MainContract.Effect.GoToLogin)
+        viewModelScope.launch {
+            logoutUseCase(Unit)
+            _mainState.update { it.copy(isLoading = false) }
+            _effect.tryEmit(MainContract.Effect.GoToLogin)
+        }
     }
 
     private fun init() {

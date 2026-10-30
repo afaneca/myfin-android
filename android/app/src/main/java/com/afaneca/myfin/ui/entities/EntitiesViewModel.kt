@@ -105,6 +105,7 @@ class EntitiesViewModel @Inject constructor(
     }
 
     private fun saveEditor() {
+        if (mainState.value.isSaving) return
         val editor = mainState.value.editor ?: return
         val name = editor.name.trim()
         if (!editor.isValid) {
@@ -112,8 +113,8 @@ class EntitiesViewModel @Inject constructor(
             return
         }
 
+        _mainState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            _mainState.update { it.copy(isSaving = true) }
             val result = if (editor.isEditing) {
                 updateEntityUseCase(
                     UpdateEntityUseCase.Params(
@@ -140,9 +141,10 @@ class EntitiesViewModel @Inject constructor(
     }
 
     private fun removeEntity() {
+        if (mainState.value.isDeleting) return
         val entity = mainState.value.entityPendingDeletion ?: return
+        _mainState.update { it.copy(isDeleting = true) }
         viewModelScope.launch {
-            _mainState.update { it.copy(isDeleting = true) }
             when (deleteEntityUseCase(DeleteEntityUseCase.Params(entity.entityId))) {
                 is Result.Error -> {
                     _mainState.update { it.copy(isDeleting = false) }

@@ -15,3 +15,6 @@
 local.properties
 keystore.properties
 *.jks
+
+# Kotlin compiler session cache
+/.kotlin/

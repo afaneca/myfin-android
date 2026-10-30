@@ -13,6 +13,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
@@ -65,8 +66,8 @@ class TransactionListViewModel @Inject constructor(
             }
 
             TransactionListContract.Event.EndOfListReached -> {
-                if (!mainState.value.canRequestMoreItems) return
-                val page = mainState.value.page + 1
+                if (!_mainState.value.canRequestMoreItems || _mainState.value.isLoadingAdditionalPage) return
+                val page = _mainState.value.page + 1
                 getTransactions(page = page)
             }
 
@@ -113,9 +114,10 @@ class TransactionListViewModel @Inject constructor(
     }
 
     private fun deleteTransaction() {
-        val transaction = mainState.value.transactionPendingDeletion ?: return
+        if (_mainState.value.isDeleting) return
+        val transaction = _mainState.value.transactionPendingDeletion ?: return
+        _mainState.update { it.copy(isDeleting = true) }
         viewModelScope.launch {
-            _mainState.update { it.copy(isDeleting = true) }
             when (deleteTransactionUseCase(DeleteTransactionUseCase.Params(transaction.transactionId))) {
                 is Result.Error -> {
                     _mainState.update { it.copy(isDeleting = false) }
@@ -142,6 +144,7 @@ class TransactionListViewModel @Inject constructor(
     @OptIn(FlowPreview::class)
     private fun setupQueryDebouncing() {
         _queryDebouncedFlow
+            .drop(1)
             .debounce(500)
             .distinctUntilChanged()
             .onEach { query ->
@@ -151,8 +154,8 @@ class TransactionListViewModel @Inject constructor(
     }
 
     private fun init() {
-        /*if (mainState.value.isInitialized) return
-        _mainState.update { it.copy(isInitialized = true) }*/
+        if (_mainState.value.isInitialized) return
+        _mainState.update { it.copy(isInitialized = true) }
         getTransactions()
     }
 
@@ -163,7 +166,7 @@ class TransactionListViewModel @Inject constructor(
     private fun getTransactions(
         page: Int = 0,
         pageSize: Int = TransactionListContract.DEFAULT_PAGE_SIZE,
-        query: String? = mainState.value.query,
+        query: String? = _mainState.value.query,
         isRefresh: Boolean = false,
         showRefreshIndicator: Boolean = isRefresh,
     ) = viewModelScope.launch {

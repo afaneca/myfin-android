@@ -187,13 +187,14 @@ class AddTransactionViewModel @Inject constructor(
 
             AddTransactionContract.Event.SaveClicked -> {
                 val state = mainState.value
+                if (state.isLoading) return
                 val type = state.type ?: return
                 val amount = state.amount ?: return
                 if (amount <= BigDecimal.ZERO) return
                 val date = state.date ?: return
                 if (!isInputValid()) return
+                _mainState.update { it.copy(isLoading = true, isSubmitButtonEnabled = false) }
                 viewModelScope.launch {
-                    _mainState.update { it.copy(isLoading = true, isSubmitButtonEnabled = false) }
                     val saveResult = transactionBeingEdited?.let { transaction ->
                         updateTransactionUseCase(
                             UpdateTransactionUseCase.Params(

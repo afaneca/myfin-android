@@ -140,6 +140,7 @@ class AccountsViewModel @Inject constructor(
     }
 
     private fun saveEditor() {
+        if (mainState.value.isSaving) return
         val editor = mainState.value.editor ?: return
         val name = editor.name.trim()
         if (!editor.isValid) {
@@ -148,8 +149,8 @@ class AccountsViewModel @Inject constructor(
         }
 
 
+        _mainState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            _mainState.update { it.copy(isSaving = true) }
             val result = if (editor.isEditing) {
                 updateAccountUseCase(
                     UpdateAccountUseCase.Params(
@@ -193,9 +194,10 @@ class AccountsViewModel @Inject constructor(
     }
 
     private fun removeAccount() {
+        if (mainState.value.isDeleting) return
         val account = mainState.value.accountPendingDeletion ?: return
+        _mainState.update { it.copy(isDeleting = true) }
         viewModelScope.launch {
-            _mainState.update { it.copy(isDeleting = true) }
             when (deleteAccountUseCase(DeleteAccountUseCase.Params(account.id))) {
                 is Result.Error -> {
                     _mainState.update { it.copy(isDeleting = false) }

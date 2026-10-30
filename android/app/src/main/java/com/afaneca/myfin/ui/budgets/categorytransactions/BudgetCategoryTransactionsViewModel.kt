@@ -128,9 +128,11 @@ class BudgetCategoryTransactionsViewModel @Inject constructor(
     }
 
     private fun deleteTransaction() {
-        val transaction = mainState.value.transactionPendingDeletion ?: return
+        val state = mainState.value
+        if (state.isDeleting) return
+        val transaction = state.transactionPendingDeletion ?: return
+        _mainState.update { it.copy(isDeleting = true) }
         viewModelScope.launch {
-            _mainState.update { it.copy(isDeleting = true) }
             when (
                 deleteTransactionUseCase(
                     DeleteTransactionUseCase.Params(transaction.transactionId),
