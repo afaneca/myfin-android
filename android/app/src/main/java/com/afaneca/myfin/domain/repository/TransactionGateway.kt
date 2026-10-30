@@ -10,7 +10,13 @@ import com.afaneca.myfin.domain.model.TransactionType
 import java.math.BigDecimal
 
 interface TransactionGateway {
-    suspend fun getTransactionsListByPage(page: Int, pageSize: Int, query: String? = null): Result<FilteredResultsByPage<Transaction>, DomainError>
+    suspend fun getTransactionsListByPage(
+        page: Int,
+        pageSize: Int,
+        query: String? = null,
+        month: Int? = null,
+        year: Int? = null,
+    ): Result<FilteredResultsByPage<Transaction>, DomainError>
     suspend fun getTransactionsForCategoryInMonth(
         month: Int,
         year: Int,

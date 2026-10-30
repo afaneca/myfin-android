@@ -31,6 +31,8 @@ interface NetworkDataSource {
         page: Int,
         pageSize: Int,
         query: String? = null,
+        month: Int? = null,
+        year: Int? = null,
     ): Result<FilteredResultsByPageDto<TransactionDto>, DomainError>
 
     suspend fun getTransactionsForCategoryInMonth(

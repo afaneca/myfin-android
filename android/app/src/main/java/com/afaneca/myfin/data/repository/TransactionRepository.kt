@@ -25,12 +25,16 @@ class TransactionRepository @Inject constructor(
         page: Int,
         pageSize: Int,
         query: String?,
+        month: Int?,
+        year: Int?,
     ): Result<FilteredResultsByPage<Transaction>, DomainError> {
         val currency = transientDataSource.getSessionData()?.currency
         return networkDataSource.getTransactionsListByPage(
             page = page,
             pageSize = pageSize,
             query = query,
+            month = month,
+            year = year,
         ).map {
             it.toDomain(
                 transformResultItem = { item -> item.toDomain(currency = currency) },

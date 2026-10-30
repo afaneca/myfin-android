@@ -42,6 +42,8 @@ interface MyFinApiServices {
         @Path(value = "page", encoded = true) page: Int,
         @Query("page_size") pageSize: Int,
         @Query("query") query: String?,
+        @Query("month") month: Int? = null,
+        @Query("year") year: Int? = null,
     ): FilteredResultsByPageDto<TransactionDto>
 
     @GET("trxs/inMonthAndCategory")

@@ -6609,6 +6609,28 @@
                         }
                     },
                     {
+                        "in": "query",
+                        "name": "month",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12,
+                            "description": "Budget month (1-12); provide together with year."
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "year",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1000,
+                            "maximum": 9999,
+                            "description": "Budget year; provide together with month."
+                        }
+                    },
+                    {
                         "description": "Optional mobile session mode header. Use `true` for mobile sessions.",
                         "in": "header",
                         "name": "mobile",

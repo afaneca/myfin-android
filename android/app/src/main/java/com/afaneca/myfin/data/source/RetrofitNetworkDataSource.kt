@@ -39,9 +39,11 @@ class RetrofitNetworkDataSource @Inject constructor(
         page: Int,
         pageSize: Int,
         query: String?,
+        month: Int?,
+        year: Int?,
     ): Result<FilteredResultsByPageDto<TransactionDto>, DomainError> {
         return safeApiCall(transientDataSource) {
-            apiServices.getTransactionsListByPage(page, pageSize, query)
+            apiServices.getTransactionsListByPage(page, pageSize, query, month, year)
         }
     }
 

@@ -54,6 +54,8 @@ class AddTransactionViewModelTest {
             page: Int,
             pageSize: Int,
             query: String?,
+            month: Int?,
+            year: Int?,
         ): Result<FilteredResultsByPage<Transaction>, DomainError> = error("Not used")
 
         override suspend fun getTransactionsForCategoryInMonth(
