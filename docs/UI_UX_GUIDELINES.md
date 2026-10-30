@@ -16,6 +16,8 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 
 ### Interaction and feedback
 
+- Dashboard quick-action chips have a minimum height of 56 dp and may grow for large text. Their full surfaces remain clickable.
+
 - Dashboard remains the signed-in landing destination. Stats is an all-account overview led by current net worth and budget-based projections, followed by global account and transaction counts and yearly spending evolution by category, entity, or tag. Keep current-month budget and category cards off this screen.
 - Expanded Stats charts open edge-to-edge in the current orientation; users can rotate the device themselves. Tapping a data point shows its month and value in an anchored tooltip.
 - Prefer full-card hit targets when the card represents one edit action. Smaller icons can remain visual affordances.

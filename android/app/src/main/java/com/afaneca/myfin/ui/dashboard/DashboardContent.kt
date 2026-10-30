@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -162,6 +163,7 @@ private fun QuickActions(
         horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.small),
         content = {
             MFChip(
+                modifier = Modifier.heightIn(min = 56.dp),
                 onClick = onAddTransactionClicked,
                 label = stringResource(R.string.add_transaction),
                 leadingIcon = { ShortcutIcon(R.drawable.add_24) },
@@ -172,16 +174,19 @@ private fun QuickActions(
                 ),
             )
             MFChip(
+                modifier = Modifier.heightIn(min = 56.dp),
                 onClick = onBudgetsClicked,
                 label = stringResource(R.string.shortcut_budgets),
                 leadingIcon = { ShortcutIcon(R.drawable.dashboard_24) },
             )
             MFChip(
+                modifier = Modifier.heightIn(min = 56.dp),
                 onClick = onTransactionsClicked,
                 label = stringResource(R.string.transactions),
                 leadingIcon = { ShortcutIcon(R.drawable.list_alt_24) },
             )
             MFChip(
+                modifier = Modifier.heightIn(min = 56.dp),
                 onClick = onAccountsClicked,
                 label = stringResource(R.string.accounts),
                 leadingIcon = { ShortcutIcon(R.drawable.account_balance_wallet_24) },
