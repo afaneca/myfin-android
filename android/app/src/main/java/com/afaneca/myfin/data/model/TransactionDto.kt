@@ -26,7 +26,7 @@ data class TransactionDto(
     @Json(name = "date_timestamp")
     val dateTimestamp: Long,
     @Json(name = "description")
-    val description: String,
+    val description: String?,
     @Json(name = "entity_id")
     val entityId: String?,
     @Json(name = "entity_name")
@@ -50,7 +50,7 @@ fun TransactionDto.toDomain(currency: String? = null): Transaction {
         categoryName = categoryName,
         categoryIconKey = categoryIconKey,
         dateTimestamp = dateTimestamp,
-        description = description,
+        description = description.orEmpty(),
         entityId = entityId,
         entityName = entityName,
         transactionId = transactionId,

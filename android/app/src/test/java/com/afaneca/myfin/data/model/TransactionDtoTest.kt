@@ -26,6 +26,17 @@ class TransactionDtoTest {
         assertNull(dto?.toDomain()?.categoryIconKey)
     }
 
+    @Test
+    fun mapsNullDescriptionToEmptyText() {
+        val json = transactionJson(categoryIconKey = null)
+            .replace("\"description\": \"Market\"", "\"description\": null")
+
+        val dto = requireNotNull(adapter.fromJson(json))
+
+        assertNull(dto.description)
+        assertEquals("", dto.toDomain().description)
+    }
+
     private fun transactionJson(categoryIconKey: String?): String {
         val iconField = categoryIconKey?.let { "\"category_icon_key\":\"$it\",\n" } ?: ""
         return """
