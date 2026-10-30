@@ -32,6 +32,31 @@ class BudgetCategoryTransactionsContractTest {
         assertEquals(2, state.filteredTransactions.size)
     }
 
+    @Test
+    fun searchMatchesCategoryAmountAndBothAccountsIgnoringCaseAndWhitespace() {
+        val original = transaction("Transfer").copy(
+            categoryName = "Savings",
+            accountFromName = "Current account",
+            accountToName = "Holiday fund",
+        )
+        listOf("  SAVINGS  ", "10", "CURRENT", "holiday").forEach { query ->
+            val state = BudgetCategoryTransactionsContract.MainState(
+                query = query,
+                transactions = listOf(original),
+            )
+            assertEquals(listOf(original), state.filteredTransactions)
+        }
+    }
+
+    @Test
+    fun unmatchedSearchReturnsNoTransactions() {
+        val state = BudgetCategoryTransactionsContract.MainState(
+            query = "missing",
+            transactions = listOf(transaction("Groceries")),
+        )
+        assertEquals(emptyList<Transaction>(), state.filteredTransactions)
+    }
+
     private fun transaction(
         description: String,
         entityName: String? = null,

@@ -3,7 +3,6 @@ package com.afaneca.myfin.ui.budgets.categorytransactions
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
-import com.afaneca.myfin.domain.model.TransactionType
 import com.afaneca.myfin.domain.usecase.DeleteTransactionUseCase
 import com.afaneca.myfin.domain.usecase.GetCategoryTransactionsUseCase
 import com.afaneca.myfin.ui.common.EffectMutableSharedFlow

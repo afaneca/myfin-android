@@ -34,6 +34,8 @@ object BudgetCategoryTransactionsContract {
                 return transactions.orEmpty().filter { transaction ->
                     transaction.description.contains(normalizedQuery, ignoreCase = true) ||
                         transaction.entityName.orEmpty().contains(normalizedQuery, ignoreCase = true) ||
+                        transaction.categoryName.orEmpty().contains(normalizedQuery, ignoreCase = true) ||
+                        transaction.amount.toPlainString().contains(normalizedQuery, ignoreCase = true) ||
                         transaction.accountFromName.orEmpty().contains(normalizedQuery, ignoreCase = true) ||
                         transaction.accountToName.orEmpty().contains(normalizedQuery, ignoreCase = true)
                 }
