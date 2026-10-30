@@ -27,7 +27,7 @@ class BudgetCategoriesViewModel @Inject constructor(
 
     override fun triggerEvent(event: BudgetCategoriesContract.Event) {
         when (event) {
-            is BudgetCategoriesContract.Event.Init -> loadBudget(event.budgetId, event.showExpenses)
+            is BudgetCategoriesContract.Event.Init -> loadBudget(event.budgetId, event.showExpenses, event.filter)
             is BudgetCategoriesContract.Event.QueryInputUpdated -> {
                 _mainState.update { it.copy(query = event.query) }
             }
@@ -106,7 +106,7 @@ class BudgetCategoriesViewModel @Inject constructor(
                             categoryDetails = null,
                         )
                     }
-                    loadBudget(budgetId, state.showExpenses, force = true)
+                    loadBudget(budgetId, state.showExpenses, state.filter, force = true)
                     _effect.tryEmit(BudgetCategoriesContract.Effect.ShowCategoryUpdated)
                 }
                 is Result.Error -> {
@@ -123,10 +123,15 @@ class BudgetCategoriesViewModel @Inject constructor(
         }
     }
 
-    private fun loadBudget(budgetId: Int, showExpenses: Boolean, force: Boolean = false) {
+    private fun loadBudget(
+        budgetId: Int,
+        showExpenses: Boolean,
+        filter: BudgetCategoryFilter,
+        force: Boolean = false,
+    ) {
         val state = mainState.value
         if (!force && state.requestedBudgetId == budgetId && (state.isLoading || state.budget != null)) {
-            _mainState.update { it.copy(showExpenses = showExpenses) }
+            _mainState.update { it.copy(showExpenses = showExpenses, filter = filter) }
             return
         }
 
@@ -136,6 +141,7 @@ class BudgetCategoriesViewModel @Inject constructor(
                     isLoading = true,
                     requestedBudgetId = budgetId,
                     showExpenses = showExpenses,
+                    filter = filter,
                     budget = if (it.requestedBudgetId == budgetId) it.budget else null,
                 )
             }

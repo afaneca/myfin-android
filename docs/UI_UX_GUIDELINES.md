@@ -20,8 +20,10 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Prefer full-card hit targets when the card represents one edit action. Smaller icons can remain visual affordances.
 - Use rounded clipping on clickable tab surfaces so ripples follow the tab shape.
 - Budget category tabs reset the category list to its first item; navigation from a budget category card preserves the selected tab and may target a specific category.
+- Over budget and Under budget shortcuts open the existing budget categories screen using the selected Expenses or Income tab. Summary cards and list filters compare current amounts with planned amounts for that tab (greater than for Over budget, less than for Under budget); excluded and exactly-on-budget categories are omitted. Under budget displays the sum of positive planned-minus-current differences. The filter stays active during search, tab changes, and planned-amount edits; the ordinary Categories shortcut remains unfiltered.
 - Budget category lists keep navigation-bar spacing in `LazyColumn` content padding so the last card remains scrollable above the system bar.
 - Budget category card taps open a detail sheet; planned-amount changes use the compact edit dialog and save immediately, and transaction navigation is an explicit action inside that sheet.
+- The budget-details Transactions card displays the budget transaction count and a View all CTA that opens the main Transactions screen. This navigation does not apply a budget-month filter.
 - Budget category transaction screens load the selected month/category/type once and filter those returned transactions locally from the top search field.
 - Transaction rows in both the main and budget-category lists open the shared transaction detail bottom sheet; edit and delete actions keep the same confirmation and feedback behavior.
 - Budget category transaction lists keep navigation-bar spacing in the scrollable content padding and use the selected category icon when the transaction payload does not include one.

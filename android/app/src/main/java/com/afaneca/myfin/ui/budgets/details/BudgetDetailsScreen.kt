@@ -33,6 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
+import com.afaneca.myfin.ui.budgets.categories.BudgetCategoryFilter
 import com.afaneca.myfin.R
 import com.afaneca.myfin.ui.common.MFBottomSheet
 import com.afaneca.myfin.ui.common.MFPrimaryButton
@@ -47,7 +48,8 @@ fun BudgetDetailsScreen(
     budgetId: Int,
     currency: String,
     goBack: () -> Unit,
-    goToBudgetCategories: (Boolean, Int?) -> Unit,
+    goToBudgetCategories: (Boolean, Int?, BudgetCategoryFilter) -> Unit,
+    goToTransactions: () -> Unit,
     viewModel: BudgetDetailsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -72,6 +74,7 @@ fun BudgetDetailsScreen(
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
             .collect { effect ->
                 when (effect) {
+                    BudgetDetailsContract.Effect.GoToTransactions -> goToTransactions()
                     is BudgetDetailsContract.Effect.ShowGenericError -> {
                         showSnackbar(effect.errorMessage ?: R.string.error_generic)
                     }
@@ -94,6 +97,9 @@ fun BudgetDetailsScreen(
                 viewModel.triggerEvent(BudgetDetailsContract.Event.BudgetStatusClicked)
             },
             onViewAllCategoriesClicked = goToBudgetCategories,
+            onTransactionsClicked = {
+                viewModel.triggerEvent(BudgetDetailsContract.Event.TransactionsClicked)
+            },
             modifier = Modifier
                 .padding(padding)
                 .consumeWindowInsets(padding),

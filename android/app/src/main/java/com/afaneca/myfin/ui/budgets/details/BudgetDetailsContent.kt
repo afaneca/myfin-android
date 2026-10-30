@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.afaneca.myfin.ui.budgets.categories.BudgetCategoryFilter
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.BudgetCategory
 import com.afaneca.myfin.domain.model.BudgetDetails
@@ -63,7 +64,8 @@ fun BudgetDetailsContent(
     modifier: Modifier = Modifier,
     onDescriptionEditClicked: () -> Unit,
     onBudgetStatusClicked: () -> Unit,
-    onViewAllCategoriesClicked: (Boolean, Int?) -> Unit,
+    onViewAllCategoriesClicked: (Boolean, Int?, BudgetCategoryFilter) -> Unit,
+    onTransactionsClicked: () -> Unit,
 ) {
     val loadingState = LocalLoadingState.current
     val spacing = LocalSpacing.current
@@ -98,8 +100,16 @@ fun BudgetDetailsContent(
         BudgetStatsGrid(
             budget = budget,
             currency = currency,
+            showExpenses = showExpenses,
+            onTransactionsClicked = onTransactionsClicked,
+            onOverBudgetClicked = {
+                onViewAllCategoriesClicked(showExpenses, null, BudgetCategoryFilter.OVER_BUDGET)
+            },
+            onUnderBudgetClicked = {
+                onViewAllCategoriesClicked(showExpenses, null, BudgetCategoryFilter.UNDER_BUDGET)
+            },
             onCategoriesClicked = {
-                onViewAllCategoriesClicked(showExpenses, null)
+                onViewAllCategoriesClicked(showExpenses, null, BudgetCategoryFilter.ALL)
             },
         )
         BudgetCategoriesCard(
@@ -108,10 +118,10 @@ fun BudgetDetailsContent(
             showExpenses = showExpenses,
             onShowExpensesChanged = { showExpenses = it },
             onViewAllCategoriesClicked = {
-                onViewAllCategoriesClicked(showExpenses, null)
+                onViewAllCategoriesClicked(showExpenses, null, BudgetCategoryFilter.ALL)
             },
             onCategoryClicked = { categoryId ->
-                onViewAllCategoriesClicked(showExpenses, categoryId)
+                onViewAllCategoriesClicked(showExpenses, categoryId, BudgetCategoryFilter.ALL)
             },
         )
         BudgetStatusCard(
@@ -362,13 +372,27 @@ private fun BudgetDescriptionCard(
 private fun BudgetStatsGrid(
     budget: BudgetDetails,
     currency: String,
+    showExpenses: Boolean,
     onCategoriesClicked: () -> Unit,
+    onTransactionsClicked: () -> Unit,
+    onOverBudgetClicked: () -> Unit,
+    onUnderBudgetClicked: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val categories = budget.categories.filterNot { it.isExcludedFromBudgets }
-    val overBudgetCount = categories.count { it.currentExpenses > it.plannedExpenses }
-    val unusedBudget = categories.fold(BigDecimal.ZERO) { total, category ->
-        val remaining = category.plannedExpenses - category.currentExpenses
+    val overBudgetCount = categories.count { category ->
+        if (showExpenses) {
+            category.currentExpenses > category.plannedExpenses
+        } else {
+            category.currentIncome > category.plannedIncome
+        }
+    }
+    val underBudgetAmount = categories.fold(BigDecimal.ZERO) { total, category ->
+        val remaining = if (showExpenses) {
+            category.plannedExpenses - category.currentExpenses
+        } else {
+            category.plannedIncome - category.currentIncome
+        }
         total + if (remaining.signum() > 0) remaining else BigDecimal.ZERO
     }
 
@@ -392,6 +416,7 @@ private fun BudgetStatsGrid(
                 label = stringResource(R.string.budget_details_transactions),
                 value = (budget.transactionCount ?: 0).toString(),
                 action = stringResource(R.string.budget_details_view_all),
+                onClick = onTransactionsClicked,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -404,14 +429,16 @@ private fun BudgetStatsGrid(
                 iconTint = colors.error,
                 label = stringResource(R.string.budget_details_over_budget),
                 value = overBudgetCount.toString(),
+                onClick = onOverBudgetClicked,
                 action = stringResource(R.string.budget_details_view_details),
                 modifier = Modifier.weight(1f),
             )
             BudgetStatCard(
                 icon = R.drawable.account_balance_wallet_24,
                 iconTint = colors.tertiary,
-                label = stringResource(R.string.budget_details_unused_budget),
-                value = unusedBudget.formatAsBudgetCurrency(currency),
+                label = stringResource(R.string.budget_details_under_budget),
+                value = underBudgetAmount.formatAsBudgetCurrency(currency),
+                onClick = onUnderBudgetClicked,
                 action = stringResource(R.string.budget_details_view_details),
                 modifier = Modifier.weight(1f),
             )
@@ -425,7 +452,7 @@ private fun BudgetStatCard(
     iconTint: Color,
     label: String,
     value: String,
-    action: String,
+    action: String? = null,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -470,23 +497,25 @@ private fun BudgetStatCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = action,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Icon(
-                    painter = painterResource(R.drawable.arrow_back_24),
-                    contentDescription = null,
-                    tint = colors.onSurfaceVariant,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .rotate(180f),
-                )
+            action?.let { action ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = action,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Icon(
+                        painter = painterResource(R.drawable.arrow_back_24),
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier
+                            .size(18.dp)
+                            .rotate(180f),
+                    )
+                }
             }
         }
     }

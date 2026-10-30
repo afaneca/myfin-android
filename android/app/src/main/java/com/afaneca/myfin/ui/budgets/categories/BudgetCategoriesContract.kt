@@ -21,6 +21,7 @@ object BudgetCategoriesContract {
         val budget: BudgetDetails? = null,
         val query: String = "",
         val showExpenses: Boolean = true,
+        val filter: BudgetCategoryFilter = BudgetCategoryFilter.ALL,
         val categoryDetails: CategoryDetailsState? = null,
     ) {
         val visibleCategories: List<BudgetCategory>
@@ -44,6 +45,15 @@ object BudgetCategoriesContract {
                 return currentBudget.categories
                     .asSequence()
                     .filterNot { it.isExcludedFromBudgets }
+                    .filter { category ->
+                        val currentAmount = if (showExpenses) category.currentExpenses else category.currentIncome
+                        val plannedAmount = if (showExpenses) category.plannedExpenses else category.plannedIncome
+                        when (filter) {
+                            BudgetCategoryFilter.ALL -> true
+                            BudgetCategoryFilter.OVER_BUDGET -> currentAmount > plannedAmount
+                            BudgetCategoryFilter.UNDER_BUDGET -> currentAmount < plannedAmount
+                        }
+                    }
                     .filter { category ->
                         normalizedQuery.isBlank() ||
                             category.name.contains(normalizedQuery, ignoreCase = true) ||
@@ -86,6 +96,7 @@ object BudgetCategoriesContract {
         data class Init(
             val budgetId: Int,
             val showExpenses: Boolean,
+            val filter: BudgetCategoryFilter = BudgetCategoryFilter.ALL,
         ) : Event
 
         data class QueryInputUpdated(val query: String) : Event

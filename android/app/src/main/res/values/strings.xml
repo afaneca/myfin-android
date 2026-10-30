@@ -221,7 +221,7 @@
     <string name="budget_details_categories">Categories</string>
     <string name="budget_details_transactions">Transactions</string>
     <string name="budget_details_over_budget">Over budget</string>
-    <string name="budget_details_unused_budget">Unused budget</string>
+    <string name="budget_details_under_budget">Under budget</string>
     <string name="budget_details_view_all">View all</string>
     <string name="budget_details_view_details">View details</string>
     <string name="budget_details_no_categories">No categories in this budget</string>

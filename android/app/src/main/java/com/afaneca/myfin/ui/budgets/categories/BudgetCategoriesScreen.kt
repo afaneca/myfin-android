@@ -42,6 +42,7 @@ fun BudgetCategoriesScreen(
     currency: String,
     initialShowExpenses: Boolean,
     initialCategoryId: Int? = null,
+    initialFilter: BudgetCategoryFilter = BudgetCategoryFilter.ALL,
     goBack: () -> Unit,
     goToCategoryTransactions: (
         month: Int,
@@ -70,11 +71,12 @@ fun BudgetCategoriesScreen(
         )
     }
 
-    LaunchedEffect(budgetId, initialShowExpenses) {
+    LaunchedEffect(budgetId, initialShowExpenses, initialFilter) {
         viewModel.triggerEvent(
             BudgetCategoriesContract.Event.Init(
                 budgetId = budgetId,
                 showExpenses = initialShowExpenses,
+                filter = initialFilter,
             ),
         )
     }
@@ -96,10 +98,14 @@ fun BudgetCategoriesScreen(
 
     MFScaffoldWithBackNav(
         title = stringResource(
-            if (uiState.showExpenses) {
-                R.string.budget_categories_expenses_title
-            } else {
-                R.string.budget_categories_income_title
+            when (initialFilter) {
+                BudgetCategoryFilter.OVER_BUDGET -> R.string.budget_details_over_budget
+                BudgetCategoryFilter.UNDER_BUDGET -> R.string.budget_details_under_budget
+                BudgetCategoryFilter.ALL -> if (uiState.showExpenses) {
+                    R.string.budget_categories_expenses_title
+                } else {
+                    R.string.budget_categories_income_title
+                }
             },
         ),
         onNavigationIconClicked = goBack,

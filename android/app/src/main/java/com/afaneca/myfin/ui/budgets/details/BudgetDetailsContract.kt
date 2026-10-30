@@ -24,6 +24,7 @@ object BudgetDetailsContract {
 
     sealed interface Event {
         data class Init(val budgetId: Int) : Event
+        data object TransactionsClicked : Event
         data object BudgetStatusClicked : Event
         data object DescriptionEditClicked : Event
         data class DescriptionUpdated(val description: String) : Event
@@ -32,6 +33,7 @@ object BudgetDetailsContract {
     }
 
     sealed interface Effect {
+        data object GoToTransactions : Effect
         data class ShowGenericError(@StringRes val errorMessage: Int? = null) : Effect
     }
 }

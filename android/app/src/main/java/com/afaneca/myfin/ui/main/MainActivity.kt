@@ -48,6 +48,7 @@ import com.afaneca.myfin.ui.common.nav.rememberNavigationState
 import com.afaneca.myfin.ui.common.nav.toEntries
 import com.afaneca.myfin.ui.budgets.BudgetsScreen
 import com.afaneca.myfin.ui.budgets.details.BudgetDetailsScreen
+import com.afaneca.myfin.ui.budgets.categories.BudgetCategoryFilter
 import com.afaneca.myfin.ui.budgets.categories.BudgetCategoriesScreen
 import com.afaneca.myfin.ui.budgets.categorytransactions.BudgetCategoryTransactionsScreen
 import com.afaneca.myfin.ui.accounts.AccountsScreen
@@ -121,6 +122,7 @@ sealed interface AppRoute : NavKey {
         val budgetId: Int,
         val showExpenses: Boolean,
         val categoryId: Int? = null,
+        val filter: BudgetCategoryFilter = BudgetCategoryFilter.ALL,
     ) : AppRoute
     @Serializable
     data class BudgetCategoryTransactions(
@@ -412,12 +414,13 @@ class MainActivity : FragmentActivity() {
                                     goToBudgets = { navigator.navigate(AppRoute.Budgets) },
                                     goToBudgetDetails = { budgetId -> navigator.navigate(AppRoute.BudgetDetails(budgetId)) },
                                     goToAddTransaction = { navigator.navigate(AppRoute.AddTransaction) },
-                                    goToBudgetCategories = { budgetId, showExpenses, categoryId ->
+                                    goToBudgetCategories = { budgetId, showExpenses, categoryId, filter ->
                                         navigator.navigate(
                                             AppRoute.BudgetCategories(
                                                 budgetId = budgetId,
                                                 showExpenses = showExpenses,
                                                 categoryId = categoryId,
+                                                filter = filter,
                                             ),
                                         )
                                     },
@@ -507,7 +510,7 @@ class MainActivity : FragmentActivity() {
         goToAccounts: () -> Unit,
         goToBudgets: () -> Unit,
         goToBudgetDetails: (Int) -> Unit,
-        goToBudgetCategories: (Int, Boolean, Int?) -> Unit,
+        goToBudgetCategories: (Int, Boolean, Int?, BudgetCategoryFilter) -> Unit,
         goToCategoryTransactions: (Int, Int, Int, String, String?, Boolean) -> Unit,
         currency: String,
         goToAddTransaction: () -> Unit,
@@ -550,8 +553,9 @@ class MainActivity : FragmentActivity() {
                 budgetId = key.budgetId,
                 currency = currency,
                 goBack = goBack,
-                goToBudgetCategories = { showExpenses, categoryId ->
-                    goToBudgetCategories(key.budgetId, showExpenses, categoryId)
+                goToTransactions = goToTransactions,
+                goToBudgetCategories = { showExpenses, categoryId, filter ->
+                    goToBudgetCategories(key.budgetId, showExpenses, categoryId, filter)
                 },
             )
         }
@@ -561,6 +565,7 @@ class MainActivity : FragmentActivity() {
                 currency = currency,
                 initialShowExpenses = key.showExpenses,
                 initialCategoryId = key.categoryId,
+                initialFilter = key.filter,
                 goBack = goBack,
                 goToCategoryTransactions = { month, year, categoryId, categoryName, categoryIconKey, showExpenses ->
                     goToCategoryTransactions(

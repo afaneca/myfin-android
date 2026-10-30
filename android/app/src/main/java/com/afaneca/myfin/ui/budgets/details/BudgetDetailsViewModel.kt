@@ -32,6 +32,7 @@ class BudgetDetailsViewModel @Inject constructor(
         when (event) {
             is BudgetDetailsContract.Event.Init -> loadBudget(event.budgetId)
             BudgetDetailsContract.Event.BudgetStatusClicked -> saveBudgetStatus()
+            BudgetDetailsContract.Event.TransactionsClicked -> _effect.tryEmit(Effect.GoToTransactions)
             BudgetDetailsContract.Event.DescriptionEditClicked -> openDescriptionEditor()
             is BudgetDetailsContract.Event.DescriptionUpdated -> {
                 _mainState.update { it.copy(descriptionEditor = event.description) }

@@ -219,7 +219,7 @@
     <string name="budget_details_categories">Categorias</string>
     <string name="budget_details_transactions">Transa&#231;&#245;es</string>
     <string name="budget_details_over_budget">Acima do or&#231;amento</string>
-    <string name="budget_details_unused_budget">Or&#231;amento n&#227;o utilizado</string>
+    <string name="budget_details_under_budget">Abaixo do or&#231;amento</string>
     <string name="budget_details_view_all">Ver tudo</string>
     <string name="budget_details_view_details">Ver detalhes</string>
     <string name="budget_details_no_categories">N&#227;o existem categorias neste or&#231;amento</string>
