@@ -10,11 +10,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -511,7 +512,7 @@ private fun TransactionDescriptionInput(
         },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -530,7 +531,9 @@ private fun TransactionDescriptionInput(
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
                     color = MaterialTheme.colorScheme.onSurface,
                 ),
@@ -538,7 +541,14 @@ private fun TransactionDescriptionInput(
                 minLines = 1,
                 maxLines = 3,
                 decorationBox = { innerTextField ->
-                    Column {
+                    Column(
+                        modifier = Modifier.fillMaxHeight(),
+                        verticalArrangement = if (value.isBlank()) {
+                            Arrangement.Center
+                        } else {
+                            Arrangement.Top
+                        },
+                    ) {
                         Text(
                             text = stringResource(R.string.description),
                             style = MaterialTheme.typography.bodyLarge,

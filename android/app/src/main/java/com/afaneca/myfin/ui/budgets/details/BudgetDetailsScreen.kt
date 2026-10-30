@@ -37,6 +37,7 @@ import com.afaneca.myfin.R
 import com.afaneca.myfin.ui.common.MFBottomSheet
 import com.afaneca.myfin.ui.common.MFPrimaryButton
 import com.afaneca.myfin.ui.common.MFScaffoldWithBackNav
+import com.afaneca.myfin.ui.common.mfOutlinedTextFieldColors
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import kotlinx.coroutines.flow.collect
 
@@ -136,6 +137,7 @@ fun BudgetDetailsScreen(
                                 capitalization = KeyboardCapitalization.Sentences,
                             ),
                             shape = MaterialTheme.shapes.large,
+                            colors = mfOutlinedTextFieldColors(),
                         )
                         MFPrimaryButton(
                             text = stringResource(R.string.save),

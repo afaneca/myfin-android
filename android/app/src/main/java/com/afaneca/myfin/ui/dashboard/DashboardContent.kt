@@ -162,11 +162,6 @@ private fun QuickActions(
         horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.small),
         content = {
             MFChip(
-                onClick = onBudgetsClicked,
-                label = stringResource(R.string.shortcut_budgets),
-                leadingIcon = { ShortcutIcon(R.drawable.dashboard_24) },
-            )
-            MFChip(
                 onClick = onAddTransactionClicked,
                 label = stringResource(R.string.add_transaction),
                 leadingIcon = { ShortcutIcon(R.drawable.add_24) },
@@ -175,6 +170,11 @@ private fun QuickActions(
                     labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     leadingIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
+            )
+            MFChip(
+                onClick = onBudgetsClicked,
+                label = stringResource(R.string.shortcut_budgets),
+                leadingIcon = { ShortcutIcon(R.drawable.dashboard_24) },
             )
             MFChip(
                 onClick = onTransactionsClicked,
