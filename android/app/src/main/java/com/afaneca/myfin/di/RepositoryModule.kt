@@ -5,14 +5,20 @@ import com.afaneca.myfin.data.repository.AuthRepository
 import com.afaneca.myfin.data.repository.AuthenticationRepository
 import com.afaneca.myfin.data.repository.BiometricRepository
 import com.afaneca.myfin.data.repository.BudgetRepository
+import com.afaneca.myfin.data.repository.CategoryRepository
+import com.afaneca.myfin.data.repository.EntityRepository
 import com.afaneca.myfin.data.repository.SettingsRepository
+import com.afaneca.myfin.data.repository.StatsRepository
 import com.afaneca.myfin.data.repository.TransactionRepository
 import com.afaneca.myfin.domain.repository.AccountGateway
 import com.afaneca.myfin.domain.repository.AuthGateway
 import com.afaneca.myfin.domain.repository.AuthenticationGateway
 import com.afaneca.myfin.domain.repository.BiometricGateway
 import com.afaneca.myfin.domain.repository.BudgetGateway
+import com.afaneca.myfin.domain.repository.CategoryGateway
+import com.afaneca.myfin.domain.repository.EntityGateway
 import com.afaneca.myfin.domain.repository.SettingsGateway
+import com.afaneca.myfin.domain.repository.StatsGateway
 import com.afaneca.myfin.domain.repository.TransactionGateway
 import dagger.Binds
 import dagger.Module
@@ -49,4 +55,16 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindBudgetRepository(budgetRepositoryImpl: BudgetRepository): BudgetGateway
+
+    @Binds
+    @Singleton
+    abstract fun bindCategoryRepository(categoryRepositoryImpl: CategoryRepository): CategoryGateway
+
+    @Binds
+    @Singleton
+    abstract fun bindEntityRepository(entityRepositoryImpl: EntityRepository): EntityGateway
+
+    @Binds
+    @Singleton
+    abstract fun bindStatsRepository(statsRepositoryImpl: StatsRepository): StatsGateway
 }

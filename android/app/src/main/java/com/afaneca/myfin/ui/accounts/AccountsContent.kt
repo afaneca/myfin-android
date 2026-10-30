@@ -28,7 +28,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,16 +47,16 @@ import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.AccountType
 import com.afaneca.myfin.domain.model.UserAccount
 import com.afaneca.myfin.ui.common.ColorGradientIcon
-import com.afaneca.myfin.ui.common.ColorGradientSwatch
+import com.afaneca.myfin.ui.common.MFColorGradientPicker
 import com.afaneca.myfin.ui.common.MFBottomSheet
 import com.afaneca.myfin.ui.common.MFPrimaryButton
 import com.afaneca.myfin.ui.common.MFSelectionField
 import com.afaneca.myfin.ui.common.MFSwitchCard
 import com.afaneca.myfin.ui.common.MFHorizontalScrollRow
+import com.afaneca.myfin.ui.common.mfOutlinedTextFieldColors
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
-import com.afaneca.myfin.ui.utils.colorGradientOptions
 import com.afaneca.myfin.ui.utils.formatAsCurrency
 
 private data class AccountTypeOption(
@@ -179,12 +178,7 @@ fun AccountsContent(
                 },
                 singleLine = true,
                 shape = MaterialTheme.shapes.large,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                ),
+                colors = mfOutlinedTextFieldColors(),
             )
 
             Spacer(modifier = Modifier.height(spacing.small))
@@ -393,12 +387,13 @@ fun AccountEditorContent(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.medium),
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(spacing.small),
         ) {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.medium),
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -437,16 +432,20 @@ fun AccountEditorContent(
             }
 
             OutlinedTextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.medium),
                 value = editor.name,
                 onValueChange = onNameUpdated,
                 label = { Text(stringResource(R.string.account_name)) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.large,
+                colors = mfOutlinedTextFieldColors(),
             )
 
             MFSelectionField(
                 label = stringResource(R.string.account_type),
+                modifier = Modifier.padding(horizontal = spacing.medium),
                 items = typeOptions,
                 selectedItems = typeOptions.filter { it.type == editor.type },
                 itemLabel = { it.label },
@@ -457,36 +456,29 @@ fun AccountEditorContent(
             )
 
 
-            Text(
-                text = stringResource(R.string.account_color),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            MFColorGradientPicker(
+                title = stringResource(R.string.account_color),
+                selectedColorGradient = editor.colorGradient,
+                onColorGradientSelected = onColorGradientUpdated,
             )
-            MFHorizontalScrollRow(
-                contentPadding = PaddingValues(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(spacing.small),
-            ) {
-                colorGradientOptions.forEach { option ->
-                    ColorGradientSwatch(
-                        colorGradient = option.ifBlank { null },
-                        selected = editor.colorGradient.orEmpty() == option,
-                        onClick = { onColorGradientUpdated(option.ifBlank { null }) },
-                    )
-                }
-            }
 
             OutlinedTextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.medium),
                 value = editor.description,
                 onValueChange = onDescriptionUpdated,
                 label = { Text(stringResource(R.string.description)) },
                 minLines = 2,
                 maxLines = 4,
                 shape = MaterialTheme.shapes.large,
+                colors = mfOutlinedTextFieldColors(),
             )
 
             MFSwitchCard(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.medium),
                 iconRes = R.drawable.account_balance_wallet_24,
                 title = stringResource(R.string.account_exclude_from_budgets),
                 description = stringResource(R.string.account_exclude_from_budgets_description),
@@ -519,7 +511,7 @@ fun AccountEditorContent(
             }
             MFPrimaryButton(
                 text = stringResource(R.string.save),
-                isEnabled = !isSaving,
+                isEnabled = editor.isValid && !isSaving && !isDeleting,
                 onClick = onSaveClicked,
             )
         }

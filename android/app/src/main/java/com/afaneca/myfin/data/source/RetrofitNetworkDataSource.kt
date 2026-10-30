@@ -197,6 +197,73 @@ class RetrofitNetworkDataSource @Inject constructor(
             apiServices.deleteAccount(accountId)
         }.map { Unit }
     }
+
+    override suspend fun getCategories() = safeApiCall(transientDataSource) {
+        apiServices.getCategories()
+    }
+
+    override suspend fun createCategory(
+        name: String,
+        description: String?,
+        colorGradient: String,
+        iconKey: String,
+        status: String,
+        excludeFromBudgets: Boolean,
+    ): Result<Unit, DomainError> = safeApiCall(transientDataSource) {
+        apiServices.createCategory(
+            name = name,
+            description = description,
+            colorGradient = colorGradient,
+            iconKey = iconKey,
+            status = status,
+            excludeFromBudgets = excludeFromBudgets,
+        )
+    }.map { Unit }
+
+    override suspend fun updateCategory(
+        categoryId: Int,
+        name: String,
+        description: String?,
+        colorGradient: String,
+        iconKey: String,
+        status: String,
+        excludeFromBudgets: Boolean,
+    ): Result<Unit, DomainError> = safeApiCall(transientDataSource) {
+        apiServices.updateCategory(
+            categoryId = categoryId,
+            name = name,
+            description = description,
+            colorGradient = colorGradient,
+            iconKey = iconKey,
+            status = status,
+            excludeFromBudgets = excludeFromBudgets,
+        )
+    }.map { Unit }
+
+    override suspend fun deleteCategory(categoryId: Int): Result<Unit, DomainError> =
+        safeApiCall(transientDataSource) {
+            apiServices.deleteCategory(categoryId)
+        }.map { Unit }
+
+    override suspend fun getEntities() = safeApiCall(transientDataSource) {
+        apiServices.getEntities()
+    }
+
+    override suspend fun createEntity(name: String): Result<Unit, DomainError> =
+        safeApiCall(transientDataSource) {
+            apiServices.createEntity(name)
+        }.map { Unit }
+
+    override suspend fun updateEntity(entityId: Int, name: String): Result<Unit, DomainError> =
+        safeApiCall(transientDataSource) {
+            apiServices.updateEntity(entityId, name)
+        }.map { Unit }
+
+    override suspend fun deleteEntity(entityId: Int): Result<Unit, DomainError> =
+        safeApiCall(transientDataSource) {
+            apiServices.deleteEntity(entityId)
+        }.map { Unit }
+
     override suspend fun getBudgetsListByPage(
         page: Int,
         pageSize: Int,
@@ -261,5 +328,41 @@ class RetrofitNetworkDataSource @Inject constructor(
                 ),
             )
         }.map { Unit }
+    }
+
+    override suspend fun getMonthlyExpensesIncomeDistribution(
+        month: Int,
+        year: Int,
+    ) = safeApiCall(transientDataSource) {
+        apiServices.getMonthlyExpensesIncomeDistribution(month, year)
+    }
+
+    override suspend fun getMonthlyPatrimonyProjections() = safeApiCall(transientDataSource) {
+        apiServices.getMonthlyPatrimonyProjections()
+    }
+
+    override suspend fun getStatsCounters() = safeApiCall(transientDataSource) {
+        apiServices.getStatsCounters()
+    }
+
+    override suspend fun getMonthByMonthStats(limit: Int) = safeApiCall(transientDataSource) {
+        apiServices.getMonthByMonthStats(limit)
+    }
+
+    override suspend fun getYearlyIncomeExpenseDistribution(year: Int) =
+        safeApiCall(transientDataSource) {
+            apiServices.getYearlyIncomeExpenseDistribution(year)
+        }
+
+    override suspend fun getCategoryExpensesEvolution(id: Int) = safeApiCall(transientDataSource) {
+        apiServices.getCategoryExpensesEvolution(id)
+    }
+
+    override suspend fun getEntityExpensesEvolution(id: Int) = safeApiCall(transientDataSource) {
+        apiServices.getEntityExpensesEvolution(id)
+    }
+
+    override suspend fun getTagExpensesEvolution(id: Int) = safeApiCall(transientDataSource) {
+        apiServices.getTagExpensesEvolution(id)
     }
 }

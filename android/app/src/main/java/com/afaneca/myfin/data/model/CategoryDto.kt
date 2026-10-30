@@ -11,13 +11,24 @@ data class CategoryDto(
     @Json(name = "description") val description: String?,
     @Json(name = "exclude_from_budgets") val excludeFromBudgets: Int?,
     @Json(name = "is_active") val isActive: Int?,
+    @Json(name = "color_gradient") val colorGradient: String? = null,
+    @Json(name = "icon_key") val iconKey: String? = null,
+    @Json(name = "status") val status: String? = null,
+    @Json(name = "type") val type: String? = null,
 )
 
-fun CategoryDto.toDomain(): Category = Category(
-    categoryId = categoryId ?: 0,
-    name = name,
-    description = description,
-    excludeFromBudgets = excludeFromBudgets == 1,
-    isActive = isActive != 0,
-)
+fun CategoryDto.toDomain(): Category {
+    val activeStatus = status ?: if (isActive == 0) "Inativa" else "Ativa"
+    return Category(
+        categoryId = categoryId ?: 0,
+        name = name,
+        description = description,
+        excludeFromBudgets = excludeFromBudgets == 1,
+        isActive = status?.equals("Ativa", ignoreCase = true) ?: (isActive != 0),
+        colorGradient = colorGradient,
+        iconKey = iconKey,
+        status = activeStatus,
+        type = type,
+    )
+}
 

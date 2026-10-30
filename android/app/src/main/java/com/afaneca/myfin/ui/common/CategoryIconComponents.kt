@@ -159,6 +159,8 @@ private val categoryIcons = mapOf(
     "luggage" to Icons.Filled.Luggage,
 )
 
+internal val supportedCategoryIconKeys: List<String> = categoryIcons.keys.toList()
+
 internal fun categoryIconForKey(iconKey: String?): ImageVector {
     return categoryIcons[iconKey] ?: Icons.Filled.Category
 }

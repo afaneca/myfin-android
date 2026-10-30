@@ -6,7 +6,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +22,21 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.afaneca.myfin.R
+
+
+@Composable
+fun mfOutlinedTextFieldColors(): TextFieldColors {
+    val colorScheme = MaterialTheme.colorScheme
+    return OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = colorScheme.surfaceContainer,
+        unfocusedContainerColor = colorScheme.surfaceContainer,
+        disabledContainerColor = colorScheme.surfaceContainer,
+        errorContainerColor = colorScheme.surfaceContainer,
+        focusedBorderColor = colorScheme.primary,
+        unfocusedBorderColor = colorScheme.outlineVariant,
+        disabledBorderColor = colorScheme.outlineVariant,
+    )
+}
 
 
 @Composable
@@ -61,6 +78,7 @@ fun MFTextInput(
         suffix = suffix,
         supportingText = supportingText,
         isError = isError,
+        colors = mfOutlinedTextFieldColors(),
     )
 }
 

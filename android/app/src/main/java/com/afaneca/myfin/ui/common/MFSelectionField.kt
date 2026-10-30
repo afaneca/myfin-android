@@ -69,6 +69,7 @@ fun <T> MFSelectionField(
     @DrawableRes leadingIconRes: Int? = null,
     shape: Shape = MaterialTheme.shapes.large,
     showBorder: Boolean = true,
+    itemLeadingContent: (@Composable (T) -> Unit)? = null,
 ) {
     var isSheetVisible by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -106,18 +107,22 @@ fun <T> MFSelectionField(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            leadingIconRes?.let { iconRes ->
-                Surface(
-                    modifier = Modifier.size(40.dp),
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ) {
-                    Icon(
-                        painter = painterResource(iconRes),
-                        contentDescription = null,
-                        modifier = Modifier.padding(10.dp),
-                    )
+            if (itemLeadingContent != null && selectedItems.isNotEmpty()) {
+                itemLeadingContent(selectedItems.first())
+            } else {
+                leadingIconRes?.let { iconRes ->
+                    Surface(
+                        modifier = Modifier.size(40.dp),
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ) {
+                        Icon(
+                            painter = painterResource(iconRes),
+                            contentDescription = null,
+                            modifier = Modifier.padding(10.dp),
+                        )
+                    }
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -149,6 +154,7 @@ fun <T> MFSelectionField(
             items = items,
             selectedItems = selectedItems,
             itemLabel = itemLabel,
+            itemLeadingContent = itemLeadingContent,
             multiSelect = multiSelect,
             onSelectionChange = onSelectionChange,
             onDismissRequest = { isSheetVisible = false },
@@ -166,6 +172,7 @@ fun <T> MFSelectionBottomSheet(
     onSelectionChange: (List<T>) -> Unit,
     onDismissRequest: () -> Unit,
     multiSelect: Boolean = false,
+    itemLeadingContent: (@Composable (T) -> Unit)? = null,
 ) {
     val spacing = LocalSpacing.current
     var query by rememberSaveable { mutableStateOf("") }
@@ -233,6 +240,7 @@ fun <T> MFSelectionBottomSheet(
                 },
                 singleLine = true,
                 shape = MaterialTheme.shapes.large,
+                colors = mfOutlinedTextFieldColors(),
             )
 
             if (filteredItems.isEmpty()) {
@@ -258,6 +266,8 @@ fun <T> MFSelectionBottomSheet(
                 ) {
                     items(filteredItems) { item ->
                         val isSelected = draftSelection.contains(item)
+                        val leadingContent: (@Composable () -> Unit)? =
+                            itemLeadingContent?.let { content -> { content(item) } }
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -282,6 +292,7 @@ fun <T> MFSelectionBottomSheet(
                             },
                         ) {
                             ListItem(
+                                leadingContent = leadingContent,
                                 headlineContent = {
                                     Text(
                                         text = itemLabel(item),

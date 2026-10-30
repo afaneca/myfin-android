@@ -42,6 +42,9 @@ object AccountsContract {
     ) {
         val isEditing: Boolean
             get() = account != null
+
+        val isValid: Boolean
+            get() = name.isNotBlank()
     }
 
     sealed interface Event {

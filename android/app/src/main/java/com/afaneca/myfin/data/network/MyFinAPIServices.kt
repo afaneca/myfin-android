@@ -10,6 +10,14 @@ import com.afaneca.myfin.data.model.BudgetStatusUpdateRequestDto
 import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.TransactionDto
 import com.afaneca.myfin.data.model.AccountListItemDto
+import com.afaneca.myfin.data.model.CategoryDto
+import com.afaneca.myfin.data.model.EntityDto
+import com.afaneca.myfin.data.model.MonthByMonthStatsDto
+import com.afaneca.myfin.data.model.MonthlyExpensesIncomeDistributionDto
+import com.afaneca.myfin.data.model.MonthlyPatrimonyProjectionsDto
+import com.afaneca.myfin.data.model.StatsCountersDto
+import com.afaneca.myfin.data.model.StatsEvolutionPointDto
+import com.afaneca.myfin.data.model.YearlyIncomeExpenseDistributionDto
 import retrofit2.http.*
 
 /**
@@ -127,6 +135,64 @@ interface MyFinApiServices {
     ): String
     /*endregion*/
 
+    /*region Categories*/
+    @GET("cats/")
+    suspend fun getCategories(): List<CategoryDto>
+
+    @FormUrlEncoded
+    @POST("cats/")
+    suspend fun createCategory(
+        @Field("name") name: String,
+        @Field("description") description: String?,
+        @Field("color_gradient") colorGradient: String,
+        @Field("icon_key") iconKey: String,
+        @Field("status") status: String,
+        @Field("exclude_from_budgets") excludeFromBudgets: Boolean,
+    ): String
+
+    @FormUrlEncoded
+    @PUT("cats/")
+    suspend fun updateCategory(
+        @Field("category_id") categoryId: Int,
+        @Field("new_name") name: String,
+        @Field("new_description") description: String?,
+        @Field("new_color_gradient") colorGradient: String,
+        @Field("new_icon_key") iconKey: String,
+        @Field("new_status") status: String,
+        @Field("new_exclude_from_budgets") excludeFromBudgets: Boolean,
+    ): String
+
+    @FormUrlEncoded
+    @HTTP(method = "DELETE", path = "cats/", hasBody = true)
+    suspend fun deleteCategory(
+        @Field("category_id") categoryId: Int,
+    ): String
+    /*endregion*/
+
+    /*region Entities*/
+    @GET("entities/")
+    suspend fun getEntities(): List<EntityDto>
+
+    @FormUrlEncoded
+    @POST("entities/")
+    suspend fun createEntity(
+        @Field("name") name: String,
+    ): String
+
+    @FormUrlEncoded
+    @PUT("entities/")
+    suspend fun updateEntity(
+        @Field("entity_id") entityId: Int,
+        @Field("new_name") name: String,
+    ): String
+
+    @FormUrlEncoded
+    @HTTP(method = "DELETE", path = "entities/", hasBody = true)
+    suspend fun deleteEntity(
+        @Field("entity_id") entityId: Int,
+    ): String
+    /*endregion*/
+
     /*region Budgets*/
     @GET("budgets/filteredByPage/{page}")
     suspend fun getBudgetsListByPage(
@@ -152,82 +218,42 @@ interface MyFinApiServices {
     ): String
     /*endregion*/
 
-    // STATS
-    /*@GET("stats/dashboard/month-expenses-income-distribution")
+    /*region Stats*/
+    @GET("stats/dashboard/month-expenses-income-distribution")
     suspend fun getMonthlyExpensesIncomeDistribution(
         @Query("month") month: Int,
-        @Query("year") year: Int
-    ): MonthlyIncomeExpensesDistributionResponse
+        @Query("year") year: Int,
+    ): MonthlyExpensesIncomeDistributionDto
 
-    // TRANSACTIONS
-    @GET("trxs/filteredByPage/{page}")
-    suspend fun getTransactionsListByPage(
-        @Path(value = "page", encoded = true) page: Int,
-        @Query("page_size") trxLimit: Int,
-        @Query("query") query: String?
-    ): FilteredResultsByPage<MyFinTransaction>
+    @GET("stats/stats/monthly-patrimony-projections")
+    suspend fun getMonthlyPatrimonyProjections(): MonthlyPatrimonyProjectionsDto
 
-    @POST("trxs/step0")
-    suspend fun addTransactionStep0(): AddTransactionStep0Response
+    @GET("stats/userStats")
+    suspend fun getStatsCounters(): StatsCountersDto
 
-    @FormUrlEncoded
-    @POST("trxs/step1")
-    suspend fun addTransactionStep1(
-        @Field("amount") amount: String,
-        @Field("type") type: Char,
-        @Field("description") description: String? = null,
-        @Field("entity_id") entityId: String? = null,
-        @Field("account_from_id") accountFromId: String? = null,
-        @Field("account_to_id") accountToId: String? = null,
-        @Field("category_id") categoryId: String? = null,
-        @Field("date_timestamp") dateTimestamp: Long,
-        @Field("is_essential") isEssential: Boolean,
-    ): Unit
+    @GET("stats/dashboard/month-by-month")
+    suspend fun getMonthByMonthStats(
+        @Query("limit") limit: Int,
+    ): List<MonthByMonthStatsDto>
 
-    @FormUrlEncoded
-    @PUT("trxs/")
-    suspend fun updateTransaction(
-        @Field("transaction_id") transactionId: Int,
-        @Field("new_amount") amount: String,
-        @Field("new_type") type: Char,
-        @Field("new_description") description: String? = null,
-        @Field("new_entity_id") entityId: String? = null,
-        @Field("new_account_from_id") accountFromId: String? = null,
-        @Field("new_account_to_id") accountToId: String? = null,
-        @Field("new_category_id") categoryId: String? = null,
-        @Field("new_date_timestamp") dateTimestamp: Long,
-        @Field("new_is_essential") isEssential: Boolean,
-    ): Unit
+    @GET("stats/year-by-year-income-expense-distribution")
+    suspend fun getYearlyIncomeExpenseDistribution(
+        @Query("year") year: Int,
+    ): YearlyIncomeExpenseDistributionDto
 
+    @GET("stats/category-expenses-evolution")
+    suspend fun getCategoryExpensesEvolution(
+        @Query("cat_id") categoryId: Int,
+    ): List<StatsEvolutionPointDto>
 
-    @FormUrlEncoded
-    @HTTP(method = "DELETE", path = "trxs/", hasBody = true)
-    suspend fun deleteTransaction(
-        @Field("transaction_id") transactionId: Int,
-    ): Unit
+    @GET("stats/category-expenses-evolution")
+    suspend fun getEntityExpensesEvolution(
+        @Query("ent_id") entityId: Int,
+    ): List<StatsEvolutionPointDto>
 
-    // BUDGETS
-    @GET("budgets/filteredByPage/{page}")
-    suspend fun getBudgetsList(
-        @Path(value = "page", encoded = true) page: Int,
-        @Query("page_size") trxLimit: Int,
-    ): FilteredResultsByPage<MyFinBudget>
-
-    @GET("budgets/{id}")
-    suspend fun getBudgetDetails(
-        @Path(value = "id", encoded = true) id: String
-    ): BudgetDetailsResponse
-
-    @FormUrlEncoded
-    @PUT("budgets/{id}")
-    suspend fun updateBudgetCategoryPlannedAmounts(
-        @Path(value = "id", encoded = true) budgetId: String,
-        @Field("category_id") catId: String,
-        @Field("planned_expense") plannedExpense: String,
-        @Field("planned_income") plannedIncome: String,
-    ): Unit
-
-    // ACCOUNTS
-    @GET("accounts/")
-    suspend fun getAccountsList(): AccountsListResponse*/
+    @GET("stats/category-expenses-evolution")
+    suspend fun getTagExpensesEvolution(
+        @Query("tag_id") tagId: Int,
+    ): List<StatsEvolutionPointDto>
+    /*endregion*/
 }

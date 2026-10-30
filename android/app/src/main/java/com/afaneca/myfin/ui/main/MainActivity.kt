@@ -46,19 +46,22 @@ import com.afaneca.myfin.ui.common.nav.MFNavDisplay
 import com.afaneca.myfin.ui.common.nav.Navigator
 import com.afaneca.myfin.ui.common.nav.rememberNavigationState
 import com.afaneca.myfin.ui.common.nav.toEntries
-import com.afaneca.myfin.ui.dashboard.DashboardScreen
 import com.afaneca.myfin.ui.budgets.BudgetsScreen
 import com.afaneca.myfin.ui.budgets.details.BudgetDetailsScreen
 import com.afaneca.myfin.ui.budgets.categories.BudgetCategoriesScreen
 import com.afaneca.myfin.ui.budgets.categorytransactions.BudgetCategoryTransactionsScreen
 import com.afaneca.myfin.ui.accounts.AccountsScreen
+import com.afaneca.myfin.ui.categories.CategoriesScreen
+import com.afaneca.myfin.ui.entities.EntitiesScreen
 import com.afaneca.myfin.ui.login.LoginScreen
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.login.biometric.BiometricSetupScreen
+import com.afaneca.myfin.ui.dashboard.DashboardScreen
 import com.afaneca.myfin.ui.settings.SettingsScreen
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.transactions.add.AddTransactionScreen
 import com.afaneca.myfin.ui.transactions.list.TransactionListScreen
+import com.afaneca.myfin.ui.stats.StatsScreen
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
@@ -97,10 +100,17 @@ sealed interface AppRoute : NavKey {
     data object Home : AppRoute
 
     @Serializable
+    data object Stats : AppRoute
+
+    @Serializable
     data object Transactions : AppRoute
 
     @Serializable
     data object Accounts : AppRoute
+    @Serializable
+    data object Categories : AppRoute
+    @Serializable
+    data object Entities : AppRoute
     @Serializable
     data object Budgets : AppRoute
     @Serializable
@@ -192,6 +202,7 @@ class MainActivity : FragmentActivity() {
                 topLevelRoutes = setOf(
                     AppRoute.Login,
                     AppRoute.Home,
+                    AppRoute.Stats,
                     AppRoute.Transactions,
                     AppRoute.Accounts,
                     AppRoute.Budgets,
@@ -289,7 +300,6 @@ class MainActivity : FragmentActivity() {
                                         scope.launch { drawerState.close() }
                                     },
                                 )
-                                Spacer(modifier = Modifier.height(8.dp))
                                 MFNavigationDrawerItem(
                                     label = stringResource(R.string.transactions),
                                     icon = R.drawable.list_alt_24,
@@ -316,6 +326,36 @@ class MainActivity : FragmentActivity() {
                                     selected = navigationState.currentRoute == AppRoute.Accounts || navigationState.currentRoute is AppRoute.AccountsFiltered,
                                     onClick = {
                                         navigateToAccounts()
+                                    },
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                MFNavigationDrawerItem(
+                                    label = stringResource(R.string.categories),
+                                    icon = R.drawable.sell_24,
+                                    selected = navigationState.currentRoute == AppRoute.Categories,
+                                    onClick = {
+                                        navigator.navigate(AppRoute.Categories)
+                                        scope.launch { drawerState.close() }
+                                    },
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                MFNavigationDrawerItem(
+                                    label = stringResource(R.string.entities),
+                                    icon = R.drawable.business_24,
+                                    selected = navigationState.currentRoute == AppRoute.Entities,
+                                    onClick = {
+                                        navigator.navigate(AppRoute.Entities)
+                                        scope.launch { drawerState.close() }
+                                    },
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                MFNavigationDrawerItem(
+                                    label = stringResource(R.string.stats),
+                                    icon = R.drawable.trending_up_24,
+                                    selected = navigationState.currentRoute == AppRoute.Stats,
+                                    onClick = {
+                                        navigator.navigate(AppRoute.Stats)
+                                        scope.launch { drawerState.close() }
                                     },
                                 )
                             },
@@ -480,6 +520,17 @@ class MainActivity : FragmentActivity() {
             DashboardScreen(
                 openNavigationDrawer = openNavigationDrawer,
                 goToSettings = goToSettings,
+                goToAddTransaction = goToAddTransaction,
+                goToTransactions = goToTransactions,
+                goToAccounts = goToAccounts,
+                goToBudgets = goToBudgets,
+            )
+        }
+
+        entry<AppRoute.Stats> { key ->
+            StatsScreen(
+                openNavigationDrawer = openNavigationDrawer,
+                goToSettings = goToSettings,
                 goToTransactions = goToTransactions,
                 goToAccounts = goToAccounts,
                 goToBudgets = goToBudgets,
@@ -549,6 +600,18 @@ class MainActivity : FragmentActivity() {
                 openNavigationDrawer = openNavigationDrawer,
                 goToSettings = goToSettings,
                 initialTypeFilter = key.filter.toAccountType(),
+            )
+        }
+        entry<AppRoute.Categories> { _ ->
+            CategoriesScreen(
+                openNavigationDrawer = openNavigationDrawer,
+                goToSettings = goToSettings,
+            )
+        }
+        entry<AppRoute.Entities> { _ ->
+            EntitiesScreen(
+                openNavigationDrawer = openNavigationDrawer,
+                goToSettings = goToSettings,
             )
         }
         entry<AppRoute.Transactions> { key ->

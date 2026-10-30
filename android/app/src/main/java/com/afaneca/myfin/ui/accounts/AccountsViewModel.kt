@@ -142,7 +142,7 @@ class AccountsViewModel @Inject constructor(
     private fun saveEditor() {
         val editor = mainState.value.editor ?: return
         val name = editor.name.trim()
-        if (name.isBlank()) {
+        if (!editor.isValid) {
             _effect.tryEmit(AccountsContract.Effect.ShowValidationError(R.string.account_name_required))
             return
         }

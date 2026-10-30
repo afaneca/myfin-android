@@ -8,6 +8,14 @@ import com.afaneca.myfin.data.model.BudgetListItemDto
 import com.afaneca.myfin.data.model.BudgetDetailsDto
 import com.afaneca.myfin.data.model.TransactionDto
 import com.afaneca.myfin.data.model.AccountListItemDto
+import com.afaneca.myfin.data.model.CategoryDto
+import com.afaneca.myfin.data.model.EntityDto
+import com.afaneca.myfin.data.model.MonthByMonthStatsDto
+import com.afaneca.myfin.data.model.MonthlyExpensesIncomeDistributionDto
+import com.afaneca.myfin.data.model.MonthlyPatrimonyProjectionsDto
+import com.afaneca.myfin.data.model.StatsCountersDto
+import com.afaneca.myfin.data.model.StatsEvolutionPointDto
+import com.afaneca.myfin.data.model.YearlyIncomeExpenseDistributionDto
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.model.BudgetDetails
 import com.afaneca.myfin.domain.common.Result
@@ -92,6 +100,37 @@ interface NetworkDataSource {
 
     suspend fun deleteAccount(accountId: Int): Result<Unit, DomainError>
 
+    suspend fun getCategories(): Result<List<CategoryDto>, DomainError>
+
+    suspend fun createCategory(
+        name: String,
+        description: String?,
+        colorGradient: String,
+        iconKey: String,
+        status: String,
+        excludeFromBudgets: Boolean,
+    ): Result<Unit, DomainError>
+
+    suspend fun updateCategory(
+        categoryId: Int,
+        name: String,
+        description: String?,
+        colorGradient: String,
+        iconKey: String,
+        status: String,
+        excludeFromBudgets: Boolean,
+    ): Result<Unit, DomainError>
+
+    suspend fun deleteCategory(categoryId: Int): Result<Unit, DomainError>
+
+    suspend fun getEntities(): Result<List<EntityDto>, DomainError>
+
+    suspend fun createEntity(name: String): Result<Unit, DomainError>
+
+    suspend fun updateEntity(entityId: Int, name: String): Result<Unit, DomainError>
+
+    suspend fun deleteEntity(entityId: Int): Result<Unit, DomainError>
+
     suspend fun getBudgetsListByPage(
         page: Int,
         pageSize: Int,
@@ -113,4 +152,25 @@ interface NetworkDataSource {
         budgetId: Int,
         isOpen: Boolean,
     ): Result<Unit, DomainError>
+
+    suspend fun getMonthlyExpensesIncomeDistribution(
+        month: Int,
+        year: Int,
+    ): Result<MonthlyExpensesIncomeDistributionDto, DomainError>
+
+    suspend fun getMonthlyPatrimonyProjections(): Result<MonthlyPatrimonyProjectionsDto, DomainError>
+
+    suspend fun getStatsCounters(): Result<StatsCountersDto, DomainError>
+
+    suspend fun getMonthByMonthStats(limit: Int): Result<List<MonthByMonthStatsDto>, DomainError>
+
+    suspend fun getYearlyIncomeExpenseDistribution(
+        year: Int,
+    ): Result<YearlyIncomeExpenseDistributionDto, DomainError>
+
+    suspend fun getCategoryExpensesEvolution(id: Int): Result<List<StatsEvolutionPointDto>, DomainError>
+
+    suspend fun getEntityExpensesEvolution(id: Int): Result<List<StatsEvolutionPointDto>, DomainError>
+
+    suspend fun getTagExpensesEvolution(id: Int): Result<List<StatsEvolutionPointDto>, DomainError>
 }

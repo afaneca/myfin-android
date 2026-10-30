@@ -6,4 +6,8 @@ data class Category(
     val description: String?,
     val excludeFromBudgets: Boolean,
     val isActive: Boolean,
+    val colorGradient: String? = null,
+    val iconKey: String? = null,
+    val status: String? = null,
+    val type: String? = null,
 )
