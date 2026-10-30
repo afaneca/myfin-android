@@ -8,6 +8,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 
 - Use `MFLoadingOverlay` for blocking operations that should prevent interaction while preserving the current screen underneath.
 - Keep already-loaded content in state during refreshes. Set the loading flag without replacing existing data with `null`.
+- Budget Details reloads when its navigation entry resumes, so category planned-amount edits appear on return. Preserve the loaded budget while refreshing and after a failed refresh; coalesce repeated load requests while one is in progress.
 - For an initial load with no content yet, use a screen shell or skeleton where practical; avoid an unexplained blank screen.
 - Keep one loading indicator for a single operation. Do not add a second screen-level spinner when the global loading overlay is active.
 - The loading overlay should cover the interactive content and consume touches. It should not be used to hide a successful result while a background refresh is happening.

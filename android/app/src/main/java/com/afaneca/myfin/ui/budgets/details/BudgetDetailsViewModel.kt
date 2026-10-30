@@ -75,7 +75,7 @@ class BudgetDetailsViewModel @Inject constructor(
                             descriptionEditor = null,
                         )
                     }
-                    loadBudget(budgetId, force = true)
+                    loadBudget(budgetId)
                 }
 
                 is Result.Error -> {
@@ -86,19 +86,18 @@ class BudgetDetailsViewModel @Inject constructor(
         }
     }
 
-    private fun loadBudget(budgetId: Int, force: Boolean = false) {
+    private fun loadBudget(budgetId: Int) {
         val state = mainState.value
-        if (!force && state.requestedBudgetId == budgetId && (state.isLoading || state.budget != null)) return
+        if (state.requestedBudgetId == budgetId && state.isLoading) return
 
+        _mainState.update {
+            it.copy(
+                isLoading = true,
+                requestedBudgetId = budgetId,
+                budget = if (it.requestedBudgetId == budgetId) it.budget else null,
+            )
+        }
         viewModelScope.launch {
-            _mainState.update {
-                it.copy(
-                    isLoading = true,
-                    requestedBudgetId = budgetId,
-                    budget = if (it.requestedBudgetId == budgetId) it.budget else null,
-                )
-            }
-
             when (val result = getBudgetDetailsUseCase(budgetId)) {
                 is Result.Success -> {
                     _mainState.update {
@@ -133,7 +132,7 @@ class BudgetDetailsViewModel @Inject constructor(
             ) {
                 is Result.Success -> {
                     _mainState.update { it.copy(isSavingStatus = false) }
-                    loadBudget(budgetId, force = true)
+                    loadBudget(budgetId)
                 }
 
                 is Result.Error -> {
