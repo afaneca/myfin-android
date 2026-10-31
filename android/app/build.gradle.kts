@@ -25,6 +25,11 @@ android {
         version = release(36)
     }
 
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     val versionMajor = 3
     val versionMinor = 0
     val versionPatch = 0
