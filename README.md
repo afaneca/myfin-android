@@ -11,6 +11,7 @@
   - [App Architecture](#app-architecture)
 - [Getting Started](#getting-started)
 - [Contributing](#contributing)
+- [CI and Android releases](docs/ANDROID_RELEASES.md)
 
 ![image](/img/feature0.png)
  <p align="center">

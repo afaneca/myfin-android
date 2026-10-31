@@ -34,8 +34,10 @@ android {
         applicationId = "com.afaneca.myfin"
         minSdk = 24
         targetSdk = 36
-        versionCode = versionMajor * 10000 + versionMinor * 1000 + versionPatch * 100 + versionBuild
-        versionName = "${versionMajor}.${versionMinor}.${versionPatch}"
+        versionCode = providers.gradleProperty("releaseVersionCode").orNull?.toInt()
+            ?: (versionMajor * 10000 + versionMinor * 1000 + versionPatch * 100 + versionBuild)
+        versionName = providers.gradleProperty("releaseVersionName").orNull
+            ?: "${versionMajor}.${versionMinor}.${versionPatch}"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -47,6 +49,11 @@ android {
                 keyPassword = keystoreProperties["keyPassword"] as String
                 storeFile = file(keystoreProperties["storeFile"] as String)
                 storePassword = keystoreProperties["storePassword"] as String
+            } else if (providers.environmentVariable("ANDROID_KEYSTORE_PATH").isPresent) {
+                storeFile = file(providers.environmentVariable("ANDROID_KEYSTORE_PATH").get())
+                storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").get()
             }
         }
     }
@@ -67,6 +74,16 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+    }
+
+    // Only the GitHub release build needs standalone APKs for each ABI.
+    splits {
+        abi {
+            isEnable = providers.gradleProperty("releaseApkSplits").orNull == "true"
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
+        }
     }
 
     buildFeatures {
@@ -167,6 +184,12 @@ tasks.register<JacocoReport>("budgetCoverageReport") {
 
 // Robolectric's modern Android SDKs require Java 17+; app bytecode remains Java 11.
 tasks.withType<Test>().configureEach {
+    when (providers.gradleProperty("ciTestSuite").orNull) {
+        "unit" -> filter { excludeTestsMatching("*UiTest") }
+        "ui" -> filter { includeTestsMatching("*UiTest") }
+        null -> Unit
+        else -> error("ciTestSuite must be unit or ui")
+    }
     maxHeapSize = "2g"
     extensions.configure<JacocoTaskExtension> {
         isIncludeNoLocationClasses = true
