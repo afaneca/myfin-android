@@ -43,6 +43,16 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - For password and biometric login, report TLS handshake and peer-verification failures with the localized secure-connection message, including private CA installation guidance. Keep these errors separate from invalid credentials.
 - Document certificate installation and removal in the README; Android Settings owns certificate management.
 
+### First-run setup
+
+- Keep onboarding minimal: no step counter or progress bar, a vertically centered, logo-led welcome, compact theme choices with a subtle selected surface, and plain inline setup help. Subsequent screens use a back button and small wordmark above aligned headings and inputs.
+
+- First launch shows Welcome → color theme → API instance. Persist completion only after the public instance metadata request succeeds and the URL is saved; future launches and logout return to login without repeating setup.
+- Theme selection previews phone colors and MyFin colors and saves immediately. Android versions below 12 use the MyFin palette, with an explanation on the selection screen.
+- Instance setup accepts HTTPS origins with optional ports, defaults missing schemes to HTTPS, and rejects credentials, paths, queries, and fragments because current API routing uses the instance origin.
+- Probe the candidate address without authentication headers or saved-host rewriting. Require MyFin API metadata, preserve the entered URL on failure, and provide the setup guide both beside the input and in the connection-error dialog.
+- Keep setup content scrollable with a constrained reading width and system/keyboard insets; pin the primary action below it and reset scrolling when changing steps. Restore the current step and URL across recreation; an interrupted probe can be retried.
+
 ### Inputs
 
 - Use `mfOutlinedTextFieldColors()` for every `OutlinedTextField` so text inputs share the filled `surfaceContainer` background and `outlineVariant` border used by selection fields. Focus and error states keep their contextual border colors.

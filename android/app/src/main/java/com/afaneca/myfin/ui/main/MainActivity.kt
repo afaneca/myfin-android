@@ -1,5 +1,6 @@
 package com.afaneca.myfin.ui.main
 
+import com.afaneca.myfin.ui.onboarding.OnboardingScreen
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -192,16 +193,25 @@ private fun AppRoute.EditTransaction.toTransaction(): Transaction {
 
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
+        var startupReady = false
+        splashScreen.setKeepOnScreenCondition { !startupReady }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             val viewModel: MainViewModel = hiltViewModel()
             val lifecycleOwner = LocalLifecycleOwner.current
             val uiState by viewModel.mainState.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { viewModel.triggerEvent(MainContract.Event.Init) }
+            startupReady = uiState.hasCompletedOnboarding != null
+            if (!startupReady) return@setContent
+            val initialRoute = remember {
+                if (uiState.hasCompletedOnboarding == true) AppRoute.Login else AppRoute.Onboarding
+            }
             val navigationState = rememberNavigationState(
-                initialStartRoute = AppRoute.Login,
+                initialStartRoute = initialRoute,
                 topLevelRoutes = setOf(
+                    AppRoute.Onboarding,
                     AppRoute.Login,
                     AppRoute.Home,
                     AppRoute.Stats,
@@ -225,10 +235,6 @@ class MainActivity : FragmentActivity() {
             val scope = rememberCoroutineScope()
             val snackbarHostState = remember { SnackbarHostState() }
             val sceneStrategy = remember { BottomSheetSceneStrategy<NavKey>() then SinglePaneSceneStrategy() }
-
-            LaunchedEffect(Unit) {
-                viewModel.triggerEvent(MainContract.Event.Init)
-            }
 
             LaunchedEffect(lifecycleOwner) {
                 viewModel.effect
@@ -389,6 +395,10 @@ class MainActivity : FragmentActivity() {
                         ) {
                             val entryProvider = entryProvider {
                                 publicNav(
+                                    goToLogin = {
+                                        navigationState.startRoute = AppRoute.Login
+                                        navigator.navigate(AppRoute.Login, removeCurrentFromBackStack = true)
+                                    },
                                     goToHome = {
                                         navigationState.startRoute = AppRoute.Home
                                         navigator.navigate(
@@ -476,10 +486,14 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun EntryProviderScope<NavKey>.publicNav(
+        goToLogin: () -> Unit,
         goToHome: () -> Unit,
         goToBiometricSetup: (username: String, password: String) -> Unit,
         goToSettings: () -> Unit,
     ) {
+        entry<AppRoute.Onboarding> {
+            OnboardingScreen(goToLogin = goToLogin)
+        }
         entry<AppRoute.Login> { key ->
             LoginScreen(
                 goToHome = goToHome,

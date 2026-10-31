@@ -13,7 +13,11 @@ import org.junit.Test
 
 class AuthPersistenceTest {
     @Test fun preferencesRememberTheUserAndClearAllUserCredentialsOnLogout() = runTest {
-        val storage = DataStorePersistentDataSource(MemoryPreferences(), "https://example.invalid/")
+        val preferences = MemoryPreferences()
+        val storage = DataStorePersistentDataSource(preferences, "https://example.invalid/")
+        assertFalse(storage.hasCompletedOnboarding())
+        storage.completeOnboarding("https://example.invalid/")
+        assertTrue(DataStorePersistentDataSource(preferences, "https://other.invalid/").hasCompletedOnboarding())
         assertNull(storage.getSavedUser())
         assertNull(storage.getBiometricCredentials())
         assertFalse(storage.isBiometricEnabled())
@@ -36,6 +40,7 @@ class AuthPersistenceTest {
         assertFalse(storage.isBiometricEnabled())
         assertEquals("https://example.invalid/", storage.getBaseApiUrl())
         assertFalse(storage.getUseDynamicTheme())
+        assertTrue(storage.hasCompletedOnboarding())
     }
 }
 

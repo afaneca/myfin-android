@@ -5,6 +5,9 @@ import com.afaneca.myfin.domain.model.BiometricCredentials
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class TestPersistentDataSource : PersistentDataSource {
+    private var completed = false
+    override suspend fun hasCompletedOnboarding() = completed
+    override suspend fun completeOnboarding(baseApiUrl: String) { baseUrl = baseApiUrl; completed = true }
     private var baseUrl = "https://example.invalid/"
     private val dynamicTheme = MutableStateFlow(true)
     private var savedUser: String? = null

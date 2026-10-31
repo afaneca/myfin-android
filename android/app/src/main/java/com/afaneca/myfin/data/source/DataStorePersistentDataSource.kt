@@ -31,6 +31,7 @@ class DataStorePersistentDataSource internal constructor(
     private val defaultUseDynamicTheme = true
 
     private object PreferencesKeys {
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val BASE_API_URL = stringPreferencesKey("base_api_url")
         val USE_DYNAMIC_THEME = booleanPreferencesKey("use_dynamic_theme")
         val BIOMETRIC_USERNAME = stringPreferencesKey("biometric_username")
@@ -38,6 +39,16 @@ class DataStorePersistentDataSource internal constructor(
         val BIOMETRIC_IV = stringPreferencesKey("biometric_iv")
         val BIOMETRIC_ENABLED = booleanPreferencesKey("biometric_enabled")
         val SAVED_USER = stringPreferencesKey("saved_user")
+    }
+
+    override suspend fun hasCompletedOnboarding(): Boolean =
+        dataStore.data.firstOrNull()?.get(PreferencesKeys.ONBOARDING_COMPLETED) ?: false
+
+    override suspend fun completeOnboarding(baseApiUrl: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.BASE_API_URL] = baseApiUrl
+            preferences[PreferencesKeys.ONBOARDING_COMPLETED] = true
+        }
     }
 
     override suspend fun getBaseApiUrl(): String {

@@ -4,6 +4,9 @@ import com.afaneca.myfin.domain.model.BiometricCredentials
 import kotlinx.coroutines.flow.Flow
 
 interface PersistentDataSource {
+    suspend fun hasCompletedOnboarding(): Boolean
+    suspend fun completeOnboarding(baseApiUrl: String)
+
     suspend fun getBaseApiUrl(): String
     suspend fun setBaseApiUrl(url: String)
 

@@ -1,5 +1,6 @@
 package com.afaneca.myfin.ui.main
 
+import com.afaneca.myfin.domain.usecase.HasCompletedOnboardingUseCase
 import android.os.Handler
 import android.os.Looper
 import androidx.lifecycle.ViewModel
@@ -30,6 +31,7 @@ class MainViewModel @Inject constructor(
     observeAuthenticatedUseCase: ObserveAuthenticatedUseCase,
     private val logoutUseCase: LogoutUseCase,
     private val hasSessionDataUseCase: HasSessionDataUseCase,
+    private val hasCompletedOnboardingUseCase: HasCompletedOnboardingUseCase,
 ) : ViewModel(), MainContract.ViewModel {
     private val useDynamicTheme: StateFlow<Boolean> =
         observeUseDynamicThemeUseCase().stateIn(
@@ -68,10 +70,13 @@ class MainViewModel @Inject constructor(
     init {
         // Observe authentication state changes (triggered by 401 errors)
         viewModelScope.launch {
+            var wasAuthenticated = false
             isAuthenticated.collect { authenticated ->
                 if (authenticated) {
                     isLoggingOut = false
-                } else if (!isLoggingOut) {
+                    wasAuthenticated = true
+                } else if (wasAuthenticated && !isLoggingOut) {
+                    wasAuthenticated = false
                     handleUnauthorized()
                 }
             }
@@ -110,6 +115,16 @@ class MainViewModel @Inject constructor(
     }
 
     private fun init() {
+        if (_mainState.value.hasCompletedOnboarding != null || _mainState.value.isLoading) return
+        _mainState.update { it.copy(isLoading = true) }
+        viewModelScope.launch {
+            val completed = hasCompletedOnboardingUseCase()
+            _mainState.update { it.copy(hasCompletedOnboarding = completed, isLoading = false) }
+            if (completed) checkSession()
+        }
+    }
+
+    private fun checkSession() {
         if (mainState.value.isInitialized) return
 
         // Check for process death - session data lost

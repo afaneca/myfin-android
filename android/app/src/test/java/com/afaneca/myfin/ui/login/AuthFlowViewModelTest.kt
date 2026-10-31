@@ -190,7 +190,7 @@ class AuthFlowViewModelTest {
         val vm = auth.mainViewModel()
         val effects = captureFlowEffects(vm.effect)
         runCurrent(); effects.clear()
-        vm.triggerEvent(MainContract.Event.Init)
+        vm.triggerEvent(MainContract.Event.Init); runCurrent()
         shadowOf(Looper.getMainLooper()).idle(); runCurrent()
         assertTrue(effects.contains(MainContract.Effect.GoToLogin))
         assertFalse(vm.mainState.value.isInitialized)

@@ -247,6 +247,6 @@ fun FakeAuth.loginViewModel(accounts: FakeAccounts = FakeAccounts(), bio: FakeBi
     return LoginViewModel(handle, login, CheckLoginStatusUseCase(this, bio), BiometricLoginUseCase(bio, login))
 }
 fun FakeAuth.mainViewModel(accounts: FakeAccounts = FakeAccounts(), bio: FakeBiometrics = FakeBiometrics(),
-    settings: FakeSettings = FakeSettings()) = MainViewModel(ObserveUseDynamicThemeUseCase(settings),
+    settings: FakeSettings = FakeSettings(), onboarding: FakeOnboarding = FakeOnboarding(completed = true)) = MainViewModel(ObserveUseDynamicThemeUseCase(settings),
         ObserveBalanceDigestUseCase(accounts), ObserveAuthenticatedUseCase(this), LogoutUseCase(this, bio),
-        HasSessionDataUseCase(this))
+        HasSessionDataUseCase(this), HasCompletedOnboardingUseCase(onboarding))

@@ -27,6 +27,7 @@ object MainContract {
     data class MainState(
         val isInitialized: Boolean = false,
         val isLoading: Boolean = false,
+        val hasCompletedOnboarding: Boolean? = null,
         val useDynamicTheme: Boolean = true,
         val balanceDigest: BalanceDigest = BalanceDigest(),
     )

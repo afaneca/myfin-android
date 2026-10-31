@@ -1,5 +1,9 @@
 package com.afaneca.myfin.di
 
+import com.afaneca.myfin.data.repository.OnboardingRepository
+import com.afaneca.myfin.data.source.InstanceNetworkDataSource
+import com.afaneca.myfin.data.source.RetrofitInstanceNetworkDataSource
+import com.afaneca.myfin.domain.repository.OnboardingGateway
 import com.afaneca.myfin.data.repository.AccountRepository
 import com.afaneca.myfin.data.repository.AuthRepository
 import com.afaneca.myfin.data.repository.AuthenticationRepository
@@ -29,6 +33,14 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
+    @Binds
+    @Singleton
+    abstract fun bindOnboardingRepository(impl: OnboardingRepository): OnboardingGateway
+
+    @Binds
+    @Singleton
+    abstract fun bindInstanceNetworkDataSource(impl: RetrofitInstanceNetworkDataSource): InstanceNetworkDataSource
+
     @Binds
     @Singleton
     abstract fun bindAuthRepository(authRepositoryImpl: AuthRepository): AuthGateway

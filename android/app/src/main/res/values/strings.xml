@@ -260,4 +260,28 @@
     <string name="entity_delete_title">Delete entity?</string>
     <string name="entity_delete_message">Delete “%1$s”? This cannot be undone.</string>
     <string name="entity_remove_action">Remove entity</string>
+
+    <string name="onboarding_welcome_title">Welcome to MyFin Budget</string>
+    <string name="onboarding_welcome_body">Your money, with a little more clarity.</string>
+    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_theme_title">Make it yours</string>
+    <string name="onboarding_theme_body">Choose a palette that feels like you. You can change it anytime.</string>
+    <string name="onboarding_theme_phone">Follow phone colors</string>
+    <string name="onboarding_theme_phone_body">A palette inspired by your wallpaper.</string>
+    <string name="onboarding_theme_myfin">MyFin colors</string>
+    <string name="onboarding_theme_myfin_body">The classic MyFin Budget colors.</string>
+    <string name="onboarding_dynamic_unavailable">Phone colors need Android 12 or later. This phone will use MyFin colors.</string>
+    <string name="onboarding_instance_title">Connect your MyFin</string>
+    <string name="onboarding_instance_body">Enter the address of your MyFin API instance to connect your finances.</string>
+    <string name="onboarding_url_hint">HTTPS address, with an optional port.</string>
+    <string name="onboarding_instance_help">New to MyFin or need an API instance?</string>
+    <string name="onboarding_setup_guide">Read the setup guide</string>
+    <string name="onboarding_connect">Connect and continue</string>
+    <string name="onboarding_connecting">Please wait…</string>
+    <string name="onboarding_invalid_url">Enter a valid HTTPS instance address without a path, query, or credentials.</string>
+    <string name="onboarding_connection_error_title">Instance isn’t accessible</string>
+    <string name="onboarding_connection_error_message">We couldn’t connect to a MyFin API at this address. Check the URL, your connection, and that the instance is running. The setup guide has more help.</string>
+    <string name="onboarding_try_again">Review address</string>
+    <string name="onboarding_url_label">Instance URL</string>
 </resources>
