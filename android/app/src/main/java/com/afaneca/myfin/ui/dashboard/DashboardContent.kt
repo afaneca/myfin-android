@@ -127,25 +127,25 @@ fun DashboardContent(
                 BalanceBreakdown(digest = uiState.balanceDigest)
             }
             item {
-                SectionHeader(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.large),
-                    title = stringResource(R.string.dashboard_recent_activity),
-                    actionLabel = stringResource(R.string.dashboard_view_all),
-                    onActionClick = onTransactionsClicked,
-                )
-            }
-            item {
-                RecentTransactionsCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.large),
-                    transactions = uiState.recentTransactions,
-                    currency = uiState.balanceDigest.currency,
-                    onClick = onTransactionsClicked,
-                    onAddTransactionClick = onAddTransactionShortcutClicked,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+                    SectionHeader(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = spacing.large),
+                        title = stringResource(R.string.dashboard_recent_activity),
+                        actionLabel = stringResource(R.string.dashboard_view_all),
+                        onActionClick = onTransactionsClicked,
+                    )
+                    RecentTransactionsCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = spacing.large),
+                        transactions = uiState.recentTransactions,
+                        currency = uiState.balanceDigest.currency,
+                        onClick = onTransactionsClicked,
+                        onAddTransactionClick = onAddTransactionShortcutClicked,
+                    )
+                }
             }
         }
     }
@@ -163,7 +163,7 @@ private fun QuickActions(
         horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.small),
         content = {
             MFChip(
-                modifier = Modifier.heightIn(min = 56.dp),
+                modifier = Modifier.heightIn(min = 44.dp),
                 onClick = onAddTransactionClicked,
                 label = stringResource(R.string.add_transaction),
                 leadingIcon = { ShortcutIcon(R.drawable.add_24) },
@@ -174,19 +174,19 @@ private fun QuickActions(
                 ),
             )
             MFChip(
-                modifier = Modifier.heightIn(min = 56.dp),
+                modifier = Modifier.heightIn(min = 44.dp),
                 onClick = onBudgetsClicked,
                 label = stringResource(R.string.shortcut_budgets),
                 leadingIcon = { ShortcutIcon(R.drawable.dashboard_24) },
             )
             MFChip(
-                modifier = Modifier.heightIn(min = 56.dp),
+                modifier = Modifier.heightIn(min = 44.dp),
                 onClick = onTransactionsClicked,
                 label = stringResource(R.string.transactions),
                 leadingIcon = { ShortcutIcon(R.drawable.list_alt_24) },
             )
             MFChip(
-                modifier = Modifier.heightIn(min = 56.dp),
+                modifier = Modifier.heightIn(min = 44.dp),
                 onClick = onAccountsClicked,
                 label = stringResource(R.string.accounts),
                 leadingIcon = { ShortcutIcon(R.drawable.account_balance_wallet_24) },

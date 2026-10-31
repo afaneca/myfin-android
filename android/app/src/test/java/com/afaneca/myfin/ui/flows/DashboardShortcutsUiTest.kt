@@ -12,7 +12,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalMaterial3Api::class)
 class DashboardShortcutsUiTest : ComposeFlowTest() {
-    @Test fun shortcutsAreAtLeast56DpTallAndKeepTheirDestinations() {
+    @Test fun shortcutsKeep48DpTouchTargetsAndTheirDestinations() {
         val clicks = mutableListOf<String>()
         content {
             DashboardContent(DashboardContract.MainState(),
@@ -24,7 +24,7 @@ class DashboardShortcutsUiTest : ComposeFlowTest() {
         val labels = listOf("Add transaction", "Track my budgets", "Transactions", "Accounts")
         labels.forEach { label ->
             compose.onAllNodes(hasText(label) and hasClickAction() and hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))).onFirst()
-                .performScrollTo().assertHeightIsAtLeast(56.dp).performClick()
+                .performScrollTo().assertHeightIsAtLeast(44.dp).assertTouchHeightIsEqualTo(48.dp).performClick()
         }
         compose.runOnIdle { assertEquals(labels, clicks) }
     }
