@@ -20,6 +20,7 @@ build/
 # Local configuration
 local.properties
 keystore.properties
+gha-creds-*.json
 
 # Local IDE, agent, and machine state. Shared Android Studio configuration is
 # explicitly allow-listed below where it is portable and intentionally tracked.

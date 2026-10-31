@@ -2,10 +2,11 @@
 
 import json
 import os
+import sys
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 import android_release as release
 
@@ -17,11 +18,84 @@ class ReleaseTests(unittest.TestCase):
         self.env.start()
         self.addCleanup(self.env.stop)
 
+    def test_federated_credentials_request_the_play_scope(self):
+        auth = Mock()
+        auth.default.return_value = ("federated-credentials", None)
+        transport = Mock()
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory, "credentials.json")
+            config.write_text(json.dumps({"type": "external_account",
+                                          "service_account_impersonation_url": "https://example.invalid/impersonate"}))
+            with patch.dict(os.environ, {"GOOGLE_APPLICATION_CREDENTIALS": str(config)}), patch.dict(
+                sys.modules, {"google.auth": auth, "google.auth.transport.requests": transport}
+            ):
+                self.assertIs(release.play_session(), transport.AuthorizedSession.return_value)
+        auth.default.assert_called_once_with(scopes=[release.PLAY_SCOPE])
+        transport.AuthorizedSession.assert_called_once_with("federated-credentials")
+
+    def test_credentials_require_federation_and_impersonation(self):
+        auth = Mock()
+        transport = Mock()
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory, "credentials.json")
+            for value in ({"type": "service_account"}, {"type": "external_account"}):
+                config.write_text(json.dumps(value))
+                with patch.dict(os.environ, {"GOOGLE_APPLICATION_CREDENTIALS": str(config)}), patch.dict(
+                    sys.modules, {"google.auth": auth, "google.auth.transport.requests": transport}
+                ), self.assertRaises(ValueError):
+                    release.play_session()
+        auth.default.assert_not_called()
+
+    def test_auth_check_only_reads_tracks_and_deletes_temporary_edit(self):
+        session = MagicMock()
+        session.__enter__.return_value = session
+        session.post.return_value.json.return_value = {"id": "temporary-edit"}
+        with patch.object(release, "play_session", return_value=session):
+            release.verify_auth()
+        session.post.assert_called_once_with(release.PLAY_EDITS, json={})
+        session.get.assert_called_once_with(f"{release.PLAY_EDITS}/temporary-edit/tracks")
+        session.delete.assert_called_once_with(f"{release.PLAY_EDITS}/temporary-edit")
+        session.put.assert_not_called()
+
+    def test_auth_check_cleans_up_when_track_access_fails(self):
+        session = MagicMock()
+        session.__enter__.return_value = session
+        session.post.return_value.json.return_value = {"id": "temporary-edit"}
+        session.get.return_value.raise_for_status.side_effect = RuntimeError("Track access denied")
+        with patch.object(release, "play_session", return_value=session), self.assertRaises(RuntimeError):
+            release.verify_auth()
+        session.delete.assert_called_once_with(f"{release.PLAY_EDITS}/temporary-edit")
+        session.post.assert_called_once_with(release.PLAY_EDITS, json={})
+
     def test_inputs_reject_invalid_versions(self):
         for value in ("0", "-1", "1; echo bad", "2100000001", "01"):
             with self.subTest(value=value), patch.dict(os.environ, {"VERSION_CODE": value}):
                 with self.assertRaises(ValueError):
                     release.inputs()
+
+    @patch.object(release, "gh")
+    def test_release_uses_supported_cli_fields_and_numeric_rest_id(self, gh):
+        gh.return_value = json.dumps({"apiUrl": "https://api.github.com/repos/owner/repo/releases/123",
+                                      "isDraft": True, "assets": []})
+        self.assertEqual(release.release("3.0.0")["databaseId"], 123)
+        gh.assert_called_once_with("release", "view", "3.0.0", "--json",
+                                   "apiUrl,isDraft,tagName,assets,targetCommitish")
+
+    @patch.object(release, "api")
+    def test_pr_can_use_head_checks_when_merge_checks_are_absent(self, api):
+        api.side_effect = [{"check_runs": []}, {"check_runs": [
+            {"name": name, "app": {"slug": "github-actions"}, "status": "completed", "conclusion": "success"}
+            for name in release.CHECKS]}]
+        release.checked_commit("merge-sha", fallback_sha="head-sha")
+        self.assertEqual(api.call_args_list[1].args[0], "commits/head-sha/check-runs?per_page=100&filter=latest")
+
+    @patch.object(release, "api")
+    def test_failed_merge_check_cannot_be_bypassed_with_head_checks(self, api):
+        api.return_value = {"check_runs": [
+            {"name": "UI tests", "app": {"slug": "github-actions"}, "status": "completed", "conclusion": "failure"}]}
+        with self.assertRaises(ValueError):
+            release.checked_commit("merge-sha", fallback_sha="head-sha")
+        api.assert_called_once()
 
     @patch.object(release, "api")
     def test_both_checks_must_succeed_from_github_actions(self, api):
@@ -44,6 +118,17 @@ class ReleaseTests(unittest.TestCase):
                             "head": {"repo": {"full_name": "fork/repo"}}}
         with patch.dict(os.environ, {"PR_NUMBER": "12"}), self.assertRaises(ValueError):
             release.resolve()
+
+    @patch.object(release, "release")
+    @patch.object(release, "api")
+    def test_pr_waits_until_github_has_computed_mergeability(self, api, draft):
+        draft.return_value = {"isDraft": True, "assets": []}
+        api.side_effect = [{"state": "open", "base": {"ref": "main"},
+                            "head": {"sha": "head-sha", "repo": {"full_name": "owner/repo"}},
+                            "merge_commit_sha": "old-merge-sha", "mergeable": None}, {"behind_by": 0}]
+        with patch.dict(os.environ, {"PR_NUMBER": "12"}), self.assertRaises(ValueError):
+            release.resolve()
+        self.assertEqual(api.call_count, 2)
 
     @patch.object(release, "release")
     def test_prepared_draft_cannot_be_overwritten(self, draft):

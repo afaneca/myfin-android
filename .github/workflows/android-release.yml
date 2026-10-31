@@ -1,0 +1,186 @@
+name: Android release
+run-name: ${{ inputs.operation }} ${{ inputs.release_tag }} (version ${{ inputs.version_code }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Release stage
+        type: choice
+        options: [verify-auth, internal, production-review]
+        required: true
+      release_tag:
+        description: Release stages only - exact draft tag (for example 3.0.0)
+        type: string
+      version_code:
+        description: Release stages only - unique Play version code (reuse for production review)
+        type: string
+      pr_number:
+        description: Optional trusted, same-repository PR targeting main (internal stage only)
+        type: string
+
+permissions:
+  contents: read
+
+# Play edits cannot run concurrently, even for different versions.
+concurrency:
+  group: android-play-release
+  cancel-in-progress: false
+
+jobs:
+  verify-auth:
+    if: inputs.operation == 'verify-auth' && github.ref == 'refs/heads/main'
+    name: Verify Play authentication (${{ matrix.environment }})
+    runs-on: ubuntu-latest
+    environment: ${{ matrix.environment }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      # Two simultaneous edits for one Play service account invalidate each other.
+      max-parallel: 1
+      matrix:
+        environment: [play-internal, play-production]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install Play API client
+        run: python -m pip install -r scripts/requirements-play.txt
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+      - name: Verify Play access without publishing
+        run: python scripts/android_release.py verify-auth
+
+  internal:
+    if: inputs.operation == 'internal' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: play-internal
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      checks: read
+      pull-requests: read
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      VERSION_CODE: ${{ inputs.version_code }}
+      PR_NUMBER: ${{ inputs.pr_number }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Validate draft, source and successful checks
+        id: source
+        run: python scripts/android_release.py resolve
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: |
+            11
+            21
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
+        with:
+          # Signed builds must not cache configuration containing credentials.
+          cache-disabled: true
+      - name: Build Play bundle
+        working-directory: source/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${ANDROID_KEYSTORE_BASE64:?Missing ANDROID_KEYSTORE_BASE64}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Missing ANDROID_KEYSTORE_PASSWORD}"
+          : "${ANDROID_KEY_ALIAS:?Missing ANDROID_KEY_ALIAS}"
+          : "${ANDROID_KEY_PASSWORD:?Missing ANDROID_KEY_PASSWORD}"
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/play-upload.jks"
+          trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          bash gradlew :app:bundleProdRelease --no-configuration-cache --no-build-cache \
+            -PreleaseVersionCode="$VERSION_CODE" -PreleaseVersionName="${RELEASE_TAG#v}"
+      - name: Build standalone APKs
+        working-directory: source/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_APK_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_APK_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_APK_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_APK_KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/github-apk.jks"
+          trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          bash gradlew :app:assembleProdRelease --no-configuration-cache --no-build-cache \
+            -PreleaseApkSplits=true -PreleaseVersionCode="$VERSION_CODE" -PreleaseVersionName="${RELEASE_TAG#v}"
+      - name: Stage APKs and build provenance
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: python scripts/android_release.py stage
+      - name: Install Play API client
+        run: python -m pip install -r scripts/requirements-play.txt
+      # Authenticate after building so short-lived credentials are fresh for upload.
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+      - name: Upload bundle to internal testing
+        run: python scripts/android_release.py internal
+      - name: Attach APKs to draft release
+        run: python scripts/android_release.py attach
+
+  production:
+    if: inputs.operation == 'production-review' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: play-production
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      VERSION_CODE: ${{ inputs.version_code }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Verify tested release is merged into main
+        run: python scripts/android_release.py verify-production
+      - name: Install Play API client
+        run: python -m pip install -r scripts/requirements-play.txt
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+      - name: Promote tested version to production review
+        run: python scripts/android_release.py production

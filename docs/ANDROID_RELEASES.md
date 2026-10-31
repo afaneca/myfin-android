@@ -30,7 +30,6 @@ Do not put credentials in tracked files or paste them into issues or chat.
 | `ANDROID_KEYSTORE_PASSWORD` | That keystore's store password. |
 | `ANDROID_KEY_ALIAS` | The upload key's alias inside the keystore. |
 | `ANDROID_KEY_PASSWORD` | The private key password (sometimes the same as the store password). |
-| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Entire downloaded Google Cloud service-account JSON key, including its braces. |
 
 To encode a keystore on Windows, use this in PowerShell and paste the clipboard
 directly into the secret field; replace the placeholder with your existing file:
@@ -54,20 +53,50 @@ Without overrides, APKs use the Play upload keystore. An APK signed with a
 different certificate cannot update an existing installation; Play App Signing
 may use a different certificate from the upload key.
 
-For the Play JSON key:
+For Google Play authentication, use GitHub OIDC and Workload Identity Federation
+through a service account. Do not create a service-account JSON private key.
 
-1. In Google Cloud Console, select/create a project and enable **Google Play Android Developer API**.
+1. In Google Cloud Console, select/create a project. Enable **Google Play Android
+   Developer API**, **IAM API**, **IAM Service Account Credentials API**, and
+   **Security Token Service API**.
 2. Under **IAM & Admin → Service Accounts**, create a service account for releases.
    No broad Google Cloud project role is needed for Play publishing.
-3. Open the service account's **Keys → Add key → Create new key → JSON**.
-   Store the downloaded JSON in `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
-4. In Play Console **Users and permissions**, invite the service account email.
+3. In Play Console **Users and permissions**, invite the service account email.
    Grant access to **MyFin** with permissions to view app information,
    release to testing tracks, and release to production/use Play App Signing.
    Complete any outstanding app declarations in Play Console.
-5. Enable **managed publishing** in Play Console's Publishing overview if you
+4. Under **IAM & Admin → Workload Identity Federation**, create a workload pool
+   (for example `github-actions`) and an OpenID Connect provider (`github`).
+   Use issuer `https://token.actions.githubusercontent.com` and the default audience.
+5. Map `google.subject` to `assertion.sub` and `attribute.repository_id` to
+   `assertion.repository_id`. Restrict the provider with an attribute condition
+   matching the numeric GitHub repository owner ID, numeric repository ID,
+   `assertion.ref == 'refs/heads/main'`,
+   `assertion.event_name == 'workflow_dispatch'`, and
+   `assertion.workflow_ref == 'OWNER/REPOSITORY/.github/workflows/android-release.yml@refs/heads/main'`.
+   Substitute the actual owner/repository. Numeric IDs prevent a renamed or
+   recreated repository from acquiring the original trust.
+6. Grant the pool access using **Service Account impersonation** for the release
+   service account. Restrict matching identities to `attribute.repository_id`
+   equal to the repository's numeric ID. The required service-account role is
+   **Workload Identity User** (`roles/iam.workloadIdentityUser`).
+7. Under GitHub **Settings → Secrets and variables → Actions → Variables**,
+   create the two repository variables below. These identifiers are not secrets.
+8. Enable **managed publishing** in Play Console's Publishing overview if you
    want to manually publish after Google's production approval. Without it,
    approved production changes may go live automatically.
+
+| Variable | Value |
+| --- | --- |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | Full provider resource name: `projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/providers/PROVIDER_ID`. Use the numeric project number, not its project ID. |
+| `GCP_SERVICE_ACCOUNT` | Release service-account email. |
+
+The release jobs grant `id-token: write` and use the pinned
+`google-github-actions/auth` action immediately before Play access, after the
+build finishes. The Python client loads its generated external-account credential
+file and requests the `androidpublisher` OAuth scope. Long-lived private-key
+credentials are not accepted. The auth action cleans up its temporary credentials
+file; `gha-creds-*.json` is also ignored by Git.
 
 The app must already exist in Play Console. These workflows use application ID
 `com.afaneca.myfin`. No GitHub personal access token secret is needed; Actions
@@ -76,8 +105,26 @@ provides `GITHUB_TOKEN` automatically.
 Environments **play-internal** and **play-production** restrict release operations
 to workflows dispatched from `main`. Add required reviewers if desired; a sole
 maintainer must leave self-review enabled. Repository secrets work for both.
-If using environment secrets instead, put signing secrets in `play-internal`
-and the Play JSON key in both environments.
+If using environment secrets instead, put signing secrets in `play-internal`.
+If using environment variables instead of repository variables, put both Google
+variables in both environments. Environment values override repository values.
+
+## Verify federated access without publishing
+
+Once this workflow is merged into `main`, open **Actions → Android release →
+Run workflow**, choose branch **main** and operation **verify-auth**. Leave the
+release tag, version code, and PR number empty. The workflow checks both release
+environments sequentially. It authenticates, opens a temporary Play edit, reads
+tracks, and deletes the edit without committing. It does not upload a build or
+change release assignments. Opening an edit invalidates another active edit for
+the same service account, so avoid other Play automation using that account while
+running the check. The shared workflow concurrency group serializes these jobs
+against normal release operations.
+
+This verifies federation and Play track access, but cannot prove production-release
+permissions or other publishing prerequisites without a real release. Inspect
+the failed auth or Play step if setup is incomplete. Google IAM changes can take
+several minutes to propagate.
 
 ## Prepare an internal release and draft APK assets
 
@@ -131,5 +178,7 @@ Standard hosted runners are free for this public repository. Keep Actions
 artifact retention short and use GitHub Release assets for permanent downloads.
 
 References: [Play API setup](https://developers.google.com/android-publisher/getting_started),
+[GitHub federation authentication](https://github.com/google-github-actions/auth),
+[Google federation setup](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines),
 [managed publishing](https://support.google.com/googleplay/android-developer/answer/9859654),
 [ABI splits](https://developer.android.com/build/configure-apk-splits).

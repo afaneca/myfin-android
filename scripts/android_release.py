@@ -1,4 +1,4 @@
-"""Trusted release orchestration; credentials are supplied only by Actions secrets."""
+"""Trusted release orchestration using GitHub OIDC and Google federation."""
 
 import hashlib
 import json
@@ -13,6 +13,8 @@ PACKAGE = "com.afaneca.myfin"
 MANIFEST = "android-release.json"
 CHECKS = {"Unit tests", "UI tests"}
 ABIS = {"armeabi-v7a", "arm64-v8a", "x86", "x86_64", "universal"}
+PLAY_SCOPE = "https://www.googleapis.com/auth/androidpublisher"
+PLAY_EDITS = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE}/edits"
 
 
 def require(condition, message):
@@ -38,12 +40,18 @@ def inputs():
 
 
 def release(tag):
-    return json.loads(gh("release", "view", tag, "--json",
-                         "databaseId,isDraft,tagName,assets,targetCommitish"))
+    data = json.loads(gh("release", "view", tag, "--json",
+                         "apiUrl,isDraft,tagName,assets,targetCommitish"))
+    # CLI `id` is a GraphQL ID; REST mutations need the numeric ID in apiUrl.
+    data["databaseId"] = int(data["apiUrl"].rsplit("/", 1)[-1])
+    return data
 
 
-def checked_commit(sha):
+def checked_commit(sha, fallback_sha=None):
     runs = api(f"commits/{sha}/check-runs?per_page=100&filter=latest")["check_runs"]
+    # GitHub prefers merge-commit checks when present, otherwise PR head checks.
+    if fallback_sha and not any(run["name"] in CHECKS and run["app"]["slug"] == "github-actions" for run in runs):
+        runs = api(f"commits/{fallback_sha}/check-runs?per_page=100&filter=latest")["check_runs"]
     passed = {run["name"] for run in runs
               if run["app"]["slug"] == "github-actions"
               and run["status"] == "completed" and run["conclusion"] == "success"}
@@ -64,8 +72,9 @@ def resolve():
         require(pr["head"]["repo"]["full_name"] == os.environ["GH_REPO"], "Fork PRs cannot access signing credentials")
         sha = pr["head"]["sha"]
         require(api(f"compare/main...{sha}")["behind_by"] == 0, "Update the PR with main before preparing a release")
-        require(pr.get("merge_commit_sha") and pr.get("mergeable_state") != "dirty", "PR must be mergeable")
-        checked_commit(pr["merge_commit_sha"])
+        require(pr.get("merge_commit_sha") and pr.get("mergeable") is True,
+                "PR must be mergeable; wait for GitHub to finish computing the merge commit")
+        checked_commit(pr["merge_commit_sha"], fallback_sha=sha)
     else:
         sha = os.environ["GITHUB_SHA"]
         checked_commit(sha)
@@ -162,19 +171,41 @@ def promote(session, base, code):
     response.raise_for_status()
 
 
-def play(operation):
+def play_session():
+    from google.auth import default
     from google.auth.transport.requests import AuthorizedSession
-    from google.oauth2.service_account import Credentials
 
-    _, code = inputs()
-    credentials = Credentials.from_service_account_info(
-        json.loads(os.environ["GOOGLE_PLAY_SERVICE_ACCOUNT_JSON"]),
-        scopes=["https://www.googleapis.com/auth/androidpublisher"])
-    with AuthorizedSession(credentials) as session:
-        root = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE}/edits"
-        response = session.post(root, json={})
+    credential_file = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+    require(credential_file, "Run the Google federation authentication step first")
+    config = json.loads(Path(credential_file).read_text(encoding="utf-8"))
+    require(config.get("type") == "external_account" and config.get("service_account_impersonation_url"),
+            "Google Play requires federated credentials with service-account impersonation")
+    credentials, _ = default(scopes=[PLAY_SCOPE])
+    return AuthorizedSession(credentials)
+
+
+def verify_auth():
+    with play_session() as session:
+        # Tracks can only be read through an edit. Delete this temporary edit;
+        # never commit it or change track assignments during authentication checks.
+        response = session.post(PLAY_EDITS, json={})
         response.raise_for_status()
-        base = f"{root}/{response.json()['id']}"
+        base = f"{PLAY_EDITS}/{response.json()['id']}"
+        try:
+            response = session.get(f"{base}/tracks")
+            response.raise_for_status()
+            print(f"Federated authentication and Play track access verified for {PACKAGE}")
+        finally:
+            response = session.delete(base)
+            response.raise_for_status()
+
+
+def play(operation):
+    _, code = inputs()
+    with play_session() as session:
+        response = session.post(PLAY_EDITS, json={})
+        response.raise_for_status()
+        base = f"{PLAY_EDITS}/{response.json()['id']}"
         if operation == "internal":
             response = session.get(f"{base}/bundles")
             response.raise_for_status()
@@ -200,6 +231,7 @@ def play(operation):
 
 if __name__ == "__main__":
     commands = {"resolve": resolve, "stage": stage, "attach": attach,
+                "verify-auth": verify_auth,
                 "verify-production": verify_production,
                 "internal": lambda: play("internal"), "production": lambda: play("production")}
     try:

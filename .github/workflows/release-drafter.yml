@@ -28,6 +28,19 @@ jobs:
       pull-requests: write
     runs-on: ubuntu-latest
     steps:
+      # A prepared Android release is tied to one tested commit and version.
+      - name: Preserve prepared Android draft
+        id: android_draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          count=$(gh api "repos/$GH_REPO/releases" --paginate --jq '[.[] | select(.draft) | .assets[]? | select(.name == "android-release.json")] | length' | awk '{sum += $1} END {print sum+0}')
+          if [ "$count" -gt 0 ]; then
+            echo "frozen=true" >> "$GITHUB_OUTPUT"
+            echo "Preserving the prepared Android draft until it is published."
+          fi
       # (Optional) GitHub Enterprise requires GHE_HOST variable set
       #- name: Set GHE_HOST
       #  run: |
@@ -35,6 +48,7 @@ jobs:
 
       # Drafts your next Release notes as Pull Requests are merged into "master"
       - uses: release-drafter/release-drafter@v6
+        if: steps.android_draft.outputs.frozen != 'true'
         # (Optional) specify config name to use, relative to .github/. Default: release-drafter.yml
         # with:
         #   config-name: my-config.yml
