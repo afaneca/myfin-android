@@ -106,6 +106,11 @@ fun LoginScreen(
                     LoginContract.Effect.GoToHome -> goToHome()
                     is LoginContract.Effect.GoToBiometricSetup ->
                         goToBiometricSetup(effect.username, effect.password)
+                    LoginContract.Effect.ShowSecureConnectionError -> snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.error_secure_connection),
+                        withDismissAction = true,
+                        duration = androidx.compose.material3.SnackbarDuration.Long,
+                    )
                     LoginContract.Effect.ShowGenericError -> showGenericError()
                     LoginContract.Effect.ShowInvalidCredentialsError -> showInvalidCredentialsError()
                     LoginContract.Effect.ShowBiometricError -> showBiometricError()

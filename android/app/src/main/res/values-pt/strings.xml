@@ -21,6 +21,7 @@
     <string name="transaction_deleted">Transa&#231;&#227;o removida</string>
     <string name="transaction_delete_title">Remover transa&#231;&#227;o?</string>
     <string name="transaction_delete_message">Remover &#8220;%1$s&#8221;? Esta a&#231;&#227;o n&#227;o pode ser anulada.</string>
+    <string name="error_secure_connection">Não foi possível estabelecer uma ligação segura. Verifique o certificado do servidor, o endereço e a data do dispositivo. Para uma CA privada, instale o respetivo certificado nas definições do Android e volte a abrir o MyFin.</string>
     <string name="error_invalid_credentials">Credenciais inválidas</string>
     <string name="error_generic">Ocorreu um erro. Por favor, tente novamente.</string>
     <string name="settings_base_api_url_label">URL base da API</string>

@@ -203,6 +203,10 @@ class LoginViewModel @Inject constructor(
                         }
                     }
 
+                    BiometricLoginUseCase.FeatureError.SecureConnection -> {
+                        _effect.tryEmit(LoginContract.Effect.ShowSecureConnectionError)
+                    }
+
                     BiometricLoginUseCase.FeatureError.InvalidCredentials -> {
                         _effect.tryEmit(LoginContract.Effect.ShowInvalidCredentialsError)
                     }
@@ -221,6 +225,7 @@ class LoginViewModel @Inject constructor(
     private fun handleLoginError(error: LoginUseCase.FeatureError) {
         _effect.tryEmit(
             when (error) {
+                LoginUseCase.FeatureError.SecureConnection -> LoginContract.Effect.ShowSecureConnectionError
                 LoginUseCase.FeatureError.GenericError -> LoginContract.Effect.ShowGenericError
                 LoginUseCase.FeatureError.InvalidCredentials -> LoginContract.Effect.ShowInvalidCredentialsError
             },

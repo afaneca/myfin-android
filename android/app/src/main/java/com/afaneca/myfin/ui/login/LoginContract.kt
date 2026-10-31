@@ -46,6 +46,7 @@ object LoginContract {
     sealed interface Effect {
         data object GoToHome : Effect
         data class GoToBiometricSetup(val username: String, val password: String) : Effect
+        data object ShowSecureConnectionError : Effect
         data object ShowGenericError : Effect
         data object ShowInvalidCredentialsError : Effect
         data object ShowBiometricError : Effect

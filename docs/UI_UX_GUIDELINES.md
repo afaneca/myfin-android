@@ -37,6 +37,12 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Disable form submit actions until all required fields are valid, while keeping ViewModel validation as a final guard.
 - After a successful mutation, stay on the current screen and refetch the affected details when derived values may have changed.
 
+### Private certificate authorities
+
+- Trust Android's system and user-installed CA stores in every build. Keep certificate-chain and hostname validation enabled; production requires HTTPS.
+- For password and biometric login, report TLS handshake and peer-verification failures with the localized secure-connection message, including private CA installation guidance. Keep these errors separate from invalid credentials.
+- Document certificate installation and removal in the README; Android Settings owns certificate management.
+
 ### Inputs
 
 - Use `mfOutlinedTextFieldColors()` for every `OutlinedTextField` so text inputs share the filled `surfaceContainer` background and `outlineVariant` border used by selection fields. Focus and error states keep their contextual border colors.

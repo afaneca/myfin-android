@@ -6,6 +6,7 @@ package com.afaneca.myfin.domain.error
  */
 sealed interface DomainError {
     data object Network : DomainError
+    data object SecureConnection : DomainError
     data object Unauthorized : DomainError
     data object ServerError : DomainError
     data object InvalidFormat : DomainError

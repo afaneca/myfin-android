@@ -53,6 +53,7 @@ class BiometricLoginUseCase @Inject constructor(
             is Result.Error -> {
                 // Map login errors to biometric login errors
                 val error = when (loginResult.error) {
+                    LoginUseCase.FeatureError.SecureConnection -> FeatureError.SecureConnection
                     LoginUseCase.FeatureError.InvalidCredentials -> FeatureError.InvalidCredentials
                     LoginUseCase.FeatureError.GenericError -> FeatureError.LoginFailed
                 }
@@ -65,6 +66,7 @@ class BiometricLoginUseCase @Inject constructor(
         data object CredentialsNotFound : FeatureError
         data object Cancelled : FeatureError
         data class AuthenticationFailed(val errorCode: Int?) : FeatureError
+        data object SecureConnection : FeatureError
         data object InvalidCredentials : FeatureError
         data object LoginFailed : FeatureError
         data object UnexpectedError : FeatureError

@@ -7,6 +7,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.io.IOException
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 /**
  * A utility function that wraps a network API call in a try-catch block and ensures it runs on the IO dispatcher.
@@ -37,6 +39,10 @@ suspend fun <T> safeApiCall(
                 else -> DomainError.Unknown
             }
             Result.Error(error = error, exception = e)
+        } catch (e: SSLHandshakeException) {
+            Result.Error(error = DomainError.SecureConnection, exception = e)
+        } catch (e: SSLPeerUnverifiedException) {
+            Result.Error(error = DomainError.SecureConnection, exception = e)
         } catch (e: IOException) {
             Result.Error(error = DomainError.Network, exception = e)
         } catch (e: Exception) {

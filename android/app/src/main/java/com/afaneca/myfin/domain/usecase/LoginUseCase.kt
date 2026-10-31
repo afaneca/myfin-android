@@ -24,6 +24,7 @@ class LoginUseCase @Inject constructor(
             is Result.Error -> {
                 val loginError = when (result.error) {
                     DomainError.Unauthorized -> FeatureError.InvalidCredentials
+                    DomainError.SecureConnection -> FeatureError.SecureConnection
                     else -> FeatureError.GenericError
                 }
                 Result.Error(loginError)
@@ -32,6 +33,7 @@ class LoginUseCase @Inject constructor(
     }
 
     sealed interface FeatureError {
+        data object SecureConnection : FeatureError
         data object InvalidCredentials : FeatureError
         data object GenericError : FeatureError
     }

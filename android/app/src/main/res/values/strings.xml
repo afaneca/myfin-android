@@ -21,6 +21,7 @@
     <string name="transaction_deleted">Transaction deleted</string>
     <string name="transaction_delete_title">Delete transaction?</string>
     <string name="transaction_delete_message">Delete “%1$s”? This cannot be undone.</string>
+    <string name="error_secure_connection">Could not establish a secure connection. Check the server certificate, address, and device date. For a private CA, install its CA certificate in Android settings and reopen MyFin.</string>
     <string name="error_invalid_credentials">Invalid credentials</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
     <string name="settings_base_api_url_label">Base API URL</string>
