@@ -9,6 +9,7 @@ import com.afaneca.myfin.domain.model.BalanceDigest
 import com.afaneca.myfin.domain.usecase.HasSessionDataUseCase
 import com.afaneca.myfin.domain.usecase.LogoutUseCase
 import com.afaneca.myfin.domain.usecase.ObserveAuthenticatedUseCase
+import com.afaneca.myfin.domain.usecase.ObserveSessionInvalidationUseCase
 import com.afaneca.myfin.domain.usecase.ObserveBalanceDigestUseCase
 import com.afaneca.myfin.domain.usecase.ObserveUseDynamicThemeUseCase
 import com.afaneca.myfin.ui.common.EffectMutableSharedFlow
@@ -29,6 +30,7 @@ class MainViewModel @Inject constructor(
     observeUseDynamicThemeUseCase: ObserveUseDynamicThemeUseCase,
     observeBalanceDigestUseCase: ObserveBalanceDigestUseCase,
     observeAuthenticatedUseCase: ObserveAuthenticatedUseCase,
+    observeSessionInvalidationUseCase: ObserveSessionInvalidationUseCase,
     private val logoutUseCase: LogoutUseCase,
     private val hasSessionDataUseCase: HasSessionDataUseCase,
     private val hasCompletedOnboardingUseCase: HasCompletedOnboardingUseCase,
@@ -55,8 +57,11 @@ class MainViewModel @Inject constructor(
         _mainState,
         useDynamicTheme,
         balanceDigest,
-    ) { state, dynamicTheme, balanceDigest ->
-        state.copy(useDynamicTheme = dynamicTheme, balanceDigest = balanceDigest)
+        isAuthenticated,
+        observeSessionInvalidationUseCase(),
+    ) { state, dynamicTheme, balanceDigest, authenticated, invalidation ->
+        state.copy(useDynamicTheme = dynamicTheme, balanceDigest = balanceDigest,
+            isAuthenticated = authenticated, sessionInvalidation = invalidation)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,

@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.data.biometric.BiometricAuthManager
 import com.afaneca.myfin.domain.usecase.BiometricLoginUseCase
+import com.afaneca.myfin.domain.usecase.PrepareBiometricSetupUseCase
 import com.afaneca.myfin.domain.usecase.CheckLoginStatusUseCase
 import com.afaneca.myfin.domain.usecase.LoginUseCase
 import com.afaneca.myfin.domain.common.Result
@@ -30,12 +31,14 @@ class LoginViewModel @Inject constructor(
     private val loginUseCase: LoginUseCase,
     private val checkLoginStatusUseCase: CheckLoginStatusUseCase,
     private val biometricLoginUseCase: BiometricLoginUseCase,
+    private val prepareBiometricSetupUseCase: PrepareBiometricSetupUseCase,
 ) : ViewModel(), LoginContract.ViewModel {
 
-    private val _mainState: MutableStateFlow<LoginContract.MainState> =
-        savedStateHandle.getMutableStateFlow(
-            KEY_MAIN_STATE, LoginContract.MainState(),
-        )
+    private val _mainState = MutableStateFlow(LoginContract.MainState(
+        usernameInput = savedStateHandle["usernameInput"],
+    ))
+
+    init { savedStateHandle.remove<Any>(KEY_MAIN_STATE) }
     override val mainState = _mainState.asStateFlow()
 
     private val _effect = EffectMutableSharedFlow<LoginContract.Effect>()
@@ -76,6 +79,7 @@ class LoginViewModel @Inject constructor(
             }
 
             is LoginContract.Event.UsernameUpdated -> {
+                savedStateHandle["usernameInput"] = event.input
                 _mainState.update {
                     it.copy(
                         usernameInput = event.input,
@@ -117,7 +121,7 @@ class LoginViewModel @Inject constructor(
                 isInitialized = true,
                 isLoading = false,
                 isBiometricEnabled = isBiometricEnabled,
-                usernameInput = savedUsername,
+                usernameInput = it.usernameInput ?: savedUsername,
             )
         }
 
@@ -155,12 +159,15 @@ class LoginViewModel @Inject constructor(
                 is Result.Success -> {
                     // Check if this is first login (biometric not enabled yet)
                     // Use state value which reflects whether current username has biometric enabled
+                    _mainState.update { it.copy(passwordInput = null, isLoginButtonEnabled = false) }
                     val isBiometricEnabled = mainState.value.isBiometricEnabled
 
                     if (!isBiometricEnabled && canUseBiometric) {
                         // First login - redirect to biometric setup
-                        _mainState.update { it.copy(isFirstLogin = true) }
-                        _effect.tryEmit(LoginContract.Effect.GoToBiometricSetup(username, password))
+                        if (prepareBiometricSetupUseCase(result.data.username, password, result.data.sessionVersion)) {
+                            _mainState.update { it.copy(isFirstLogin = true) }
+                            _effect.tryEmit(LoginContract.Effect.GoToBiometricSetup)
+                        }
                     } else {
                         // Not first login or biometric not available - go directly to home
                         _effect.tryEmit(LoginContract.Effect.GoToHome)
@@ -197,6 +204,7 @@ class LoginViewModel @Inject constructor(
                     is BiometricLoginUseCase.FeatureError.AuthenticationFailed -> {
                         // Check if key was invalidated
                         if (result.error.errorCode == BiometricAuthManager.ERROR_KEY_INVALIDATED) {
+                            _mainState.update { it.copy(isBiometricEnabled = false) }
                             _effect.tryEmit(LoginContract.Effect.ShowBiometricKeyInvalidatedError)
                         } else {
                             _effect.tryEmit(LoginContract.Effect.ShowBiometricError)
@@ -220,6 +228,11 @@ class LoginViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    override fun onCleared() {
+        _mainState.update { it.copy(passwordInput = null, isLoginButtonEnabled = false) }
+        super.onCleared()
     }
 
     private fun handleLoginError(error: LoginUseCase.FeatureError) {

@@ -8,6 +8,15 @@ import kotlin.collections.removeLastOrNull
  * Handles navigation events (forward and back) by updating the navigation state.
  */
 class Navigator(val state: NavigationState) {
+    fun reset(route: NavKey) {
+        require(route in state.backStacks)
+        state.backStacks.values.forEach { it.clear() }
+        state.backStacks.getValue(route).add(route)
+        state.startRoute = route
+        state.topLevelRoute = route
+        state.generation++
+    }
+
     fun navigate(
         route: NavKey,
         removeCurrentFromBackStack: Boolean = false,

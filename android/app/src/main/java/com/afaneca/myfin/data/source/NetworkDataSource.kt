@@ -25,6 +25,7 @@ interface NetworkDataSource {
     suspend fun attemptLogin(
         username: String,
         password: String,
+        baseApiUrl: String,
     ): Result<AttemptLoginResponseDto, DomainError>
 
     suspend fun getTransactionsListByPage(

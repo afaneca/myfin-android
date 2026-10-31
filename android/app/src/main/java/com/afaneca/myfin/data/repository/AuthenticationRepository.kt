@@ -8,6 +8,8 @@ import javax.inject.Inject
 class AuthenticationRepository @Inject constructor(
     private val transientDataSource: TransientDataSource,
 ) : AuthenticationGateway {
+    override fun observeSessionInvalidation(): Flow<Long> = transientDataSource.observeSessionInvalidation()
+
     override fun observeIsAuthenticated(): Flow<Boolean> {
         return transientDataSource.observeIsAuthenticated()
     }

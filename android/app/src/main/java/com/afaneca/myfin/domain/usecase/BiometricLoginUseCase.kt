@@ -19,6 +19,8 @@ class BiometricLoginUseCase @Inject constructor(
         val credentials = biometricGateway.getBiometricCredentials()
             ?: return Result.Error(FeatureError.CredentialsNotFound)
 
+        val origin = credentials.baseApiUrl ?: return Result.Error(FeatureError.CredentialsNotFound)
+
         // 2. Authenticate with biometric and decrypt password
         val authResult = biometricGateway.authenticateWithBiometric(params.activity)
 
@@ -42,10 +44,15 @@ class BiometricLoginUseCase @Inject constructor(
             }
         }
 
+        if (biometricGateway.getBiometricCredentials() != credentials) {
+            return Result.Error(FeatureError.CredentialsNotFound)
+        }
+
         // 3. Perform login with decrypted credentials
         val loginParams = LoginUseCase.LoginParams(
             username = credentials.username,
-            password = decryptedPassword
+            password = decryptedPassword,
+            expectedBaseApiUrl = origin
         )
 
         return when (val loginResult = loginUseCase(loginParams)) {

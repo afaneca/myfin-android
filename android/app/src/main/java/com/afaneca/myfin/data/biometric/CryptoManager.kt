@@ -15,13 +15,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class CryptoManager @Inject constructor() {
+class CryptoManager internal constructor(private val keyStoreFactory: () -> KeyStore) {
+    @Inject constructor() : this({
+        KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+    })
 
-    private val keyStore by lazy {
-        KeyStore.getInstance(KEYSTORE_PROVIDER).apply {
-            load(null)
-        }
-    }
+    private val keyStore by lazy { keyStoreFactory() }
 
     companion object {
         private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
@@ -67,6 +66,8 @@ class CryptoManager @Inject constructor() {
             }
 
             return keyStore.getKey(KEY_ALIAS, null) as SecretKey
+        } catch (e: KeyPermanentlyInvalidatedException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Error getting or creating key")
             throw BiometricCryptoException("Failed to get or create encryption key", e)
@@ -92,7 +93,9 @@ class CryptoManager @Inject constructor() {
         try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             val spec = GCMParameterSpec(GCM_TAG_LENGTH, iv)
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), spec)
+            val key = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+                ?: throw BiometricKeyInvalidatedException("Biometric key is unavailable; password login is required")
+            cipher.init(Cipher.DECRYPT_MODE, key, spec)
             return cipher
         } catch (e: KeyPermanentlyInvalidatedException) {
             Timber.w(e, "Key permanently invalidated, deleting and recreating")
@@ -100,6 +103,7 @@ class CryptoManager @Inject constructor() {
             throw BiometricKeyInvalidatedException("Biometric key was invalidated (biometric enrollment changed)", e)
         } catch (e: Exception) {
             Timber.e(e, "Error getting decrypt cipher")
+            if (e is BiometricKeyInvalidatedException) throw e
             throw BiometricCryptoException("Failed to initialize decryption cipher", e)
         }
     }

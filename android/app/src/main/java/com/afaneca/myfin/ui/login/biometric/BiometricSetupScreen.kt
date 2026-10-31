@@ -17,10 +17,9 @@ import com.afaneca.myfin.ui.login.biometric.BiometricSetupViewModel
 
 @Composable
 fun BiometricSetupScreen(
-    username: String,
-    password: String,
     viewModel: BiometricSetupViewModel = hiltViewModel(),
     goToHome: () -> Unit,
+    goToLogin: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -61,7 +60,7 @@ fun BiometricSetupScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.triggerEvent(BiometricSetupContract.Event.Init(username, password))
+        viewModel.triggerEvent(BiometricSetupContract.Event.Init)
     }
 
     LaunchedEffect(lifecycleOwner) {
@@ -70,6 +69,7 @@ fun BiometricSetupScreen(
             .collect { effect ->
                 when (effect) {
                     BiometricSetupContract.Effect.GoToHome -> goToHome()
+                    BiometricSetupContract.Effect.GoToLogin -> goToLogin()
                     BiometricSetupContract.Effect.ShowBiometricNotAvailableError ->
                         showBiometricNotAvailableError()
                     BiometricSetupContract.Effect.ShowBiometricNotEnrolledError ->

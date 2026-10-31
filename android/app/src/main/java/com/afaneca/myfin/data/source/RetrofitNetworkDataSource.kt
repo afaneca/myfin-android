@@ -14,6 +14,7 @@ import com.afaneca.myfin.data.model.BudgetStatusUpdateRequestDto
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.common.map
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import javax.inject.Inject
 import org.json.JSONArray
 import org.json.JSONObject
@@ -29,9 +30,10 @@ class RetrofitNetworkDataSource @Inject constructor(
     override suspend fun attemptLogin(
         username: String,
         password: String,
+        baseApiUrl: String,
     ): Result<AttemptLoginResponseDto, DomainError> {
         return safeApiCall(transientDataSource) {
-            apiServices.attemptLogin(username, password)
+            apiServices.attemptLogin(username, password, baseApiUrl.toHttpUrl())
         }
     }
 

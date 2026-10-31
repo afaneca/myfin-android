@@ -1,6 +1,7 @@
 """Offline checks for release validation and exact-version promotion."""
 
 import json
+import re
 import os
 import sys
 from pathlib import Path
@@ -198,6 +199,20 @@ class ReleaseTests(unittest.TestCase):
                     release.verify_production()
             finally:
                 os.chdir(previous)
+
+
+class WorkflowSecurityTests(unittest.TestCase):
+    def test_external_actions_are_pinned_to_full_commit_ids(self):
+        workflows = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+        found = 0
+        for workflow in workflows.glob("*.yml"):
+            for action in re.findall(r"(?m)^\s*(?:-\s*)?uses:\s*(\S+)", workflow.read_text()):
+                if action.startswith("./"):
+                    continue
+                with self.subTest(workflow=workflow.name, action=action):
+                    self.assertRegex(action, r"^[^@]+@[0-9a-f]{40}$")
+                found += 1
+        self.assertGreater(found, 0)
 
 
 if __name__ == "__main__":

@@ -1,12 +1,14 @@
 package com.afaneca.myfin.di
 
-import dagger.Lazy
 import android.content.Context
 import com.afaneca.myfin.R
 import com.afaneca.myfin.data.network.MyFinApiServices
 import com.afaneca.myfin.BuildConfig
 import com.afaneca.myfin.domain.common.Result
-import com.afaneca.myfin.domain.repository.AuthGateway
+import com.afaneca.myfin.data.source.TransientDataSource
+import com.afaneca.myfin.data.network.ApiSession
+import java.io.IOException
+import okhttp3.HttpUrl
 import com.afaneca.myfin.domain.repository.SettingsGateway
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -20,7 +22,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import javax.inject.Inject
@@ -41,41 +42,30 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(
-        @ApplicationContext context: Context,
         settingsGateway: SettingsGateway,
         authHeaderInterceptor: AuthHeaderInterceptor,
     ): OkHttpClient {
-        val loggingInterceptor = HttpLoggingInterceptor().apply {
-            level =
-                if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
-        }
         return OkHttpClient.Builder()
-            .addInterceptor(loggingInterceptor)
+            .followRedirects(false)
+            .followSslRedirects(false)
             .addInterceptor { chain ->
                 // Dynamically set the base url for api calls based on saved user preferences
                 var request = chain.request()
 
                 // Get the base URL from settings repository
                 val baseUrlResult = runBlocking { settingsGateway.getBaseApiUrl() }
-                val parsedUrl = when (baseUrlResult) {
-                    is Result.Success -> baseUrlResult.data
-                    is Result.Error -> {
-                        // Fallback to default URL if there's an error
-                        val defaultUrl = context.getString(R.string.default_api_base_url)
-                        val urlString =
-                            if (defaultUrl.startsWith("http")) defaultUrl else "https://$defaultUrl"
-                        urlString.toHttpUrlOrNull()
-                    }
+                val parsedUrl = (baseUrlResult as? Result.Success)?.data
+                    ?: throw IOException("API instance is unavailable")
+                val loginOrigin = request.tag(HttpUrl::class.java)
+                if (loginOrigin != null && loginOrigin != parsedUrl) {
+                    throw IOException("API instance changed before login")
                 }
-
-                parsedUrl?.let {
-                    val newUrl = request.url.newBuilder()
-                        .scheme(it.scheme)
-                        .host(it.host)
-                        .port(it.port)
-                        .build()
-                    request = request.newBuilder().url(newUrl).build()
-                }
+                val newUrl = request.url.newBuilder()
+                    .scheme(parsedUrl.scheme)
+                    .host(parsedUrl.host)
+                    .port(parsedUrl.port)
+                    .build()
+                request = request.newBuilder().url(newUrl).build()
 
                 chain.proceed(request)
             }
@@ -89,11 +79,16 @@ object NetworkModule {
         @ApplicationContext context: Context,
         okHttpClient: OkHttpClient,
         moshi: Moshi,
+        transientDataSource: TransientDataSource,
     ): Retrofit {
         return Retrofit.Builder()
-            .baseUrl(context.getString(R.string.default_api_base_url)).client(
-                okHttpClient,
-            ).addConverterFactory(MoshiConverterFactory.create(moshi)).build()
+            .baseUrl(context.getString(R.string.default_api_base_url))
+            .callFactory { request ->
+                val session = ApiSession.current.get()
+                    ?: ApiSession(transientDataSource.sessionVersion, transientDataSource.getSessionData())
+                okHttpClient.newCall(request.newBuilder().tag(ApiSession::class.java, session).build())
+            }
+            .addConverterFactory(MoshiConverterFactory.create(moshi)).build()
     }
 
     private fun getAppVersion(): String = BuildConfig.VERSION_NAME
@@ -106,15 +101,34 @@ object NetworkModule {
 }
 
 class AuthHeaderInterceptor @Inject constructor(
-    private val authGateway: Lazy<AuthGateway>,
+    private val transientDataSource: TransientDataSource,
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request().newBuilder()
-            .addHeader("X-App-Version", BuildConfig.VERSION_NAME)
-            .addHeader("X-Platform", "Android")
-            .addHeader("authusername", authGateway.get().getUsername() ?: "")
-            .addHeader("sessionkey", authGateway.get().getSessionKey() ?: "")
-            .addHeader("mobile", "true")
+        val original = chain.request()
+        val snapshot = original.tag(ApiSession::class.java)
+            ?: throw IOException("Missing API session")
+        if (snapshot.version != transientDataSource.sessionVersion) {
+            throw IOException("Session changed before request")
+        }
+        val isLogin = original.tag(HttpUrl::class.java) != null
+        val session = snapshot.credentials
+        val origin = session?.baseApiUrl?.toHttpUrlOrNull()
+        if (!isLogin && (origin == null || original.url.scheme != origin.scheme ||
+                original.url.host != origin.host || original.url.port != origin.port)) {
+            throw IOException("Session does not belong to this API instance")
+        }
+        val request = original.newBuilder()
+            .header("X-App-Version", BuildConfig.VERSION_NAME)
+            .header("X-Platform", "Android")
+            .removeHeader("authusername")
+            .removeHeader("sessionkey")
+            .header("mobile", "true")
+            .apply {
+                if (!isLogin && session != null) {
+                    header("authusername", session.username)
+                    header("sessionkey", session.sessionKey)
+                }
+            }
             .build()
 
         return chain.proceed(request)

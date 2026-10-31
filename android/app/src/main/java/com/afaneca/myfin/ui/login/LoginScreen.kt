@@ -31,7 +31,7 @@ import timber.log.Timber
 fun LoginScreen(
     viewModel: LoginViewModel = hiltViewModel(),
     goToHome: () -> Unit,
-    goToBiometricSetup: (username: String, password: String) -> Unit,
+    goToBiometricSetup: () -> Unit,
     goToSettings: () -> Unit,
     showError: (message: String?) -> Unit = {},
 ) {
@@ -104,8 +104,7 @@ fun LoginScreen(
             .collect { effect ->
                 when (effect) {
                     LoginContract.Effect.GoToHome -> goToHome()
-                    is LoginContract.Effect.GoToBiometricSetup ->
-                        goToBiometricSetup(effect.username, effect.password)
+                    LoginContract.Effect.GoToBiometricSetup -> goToBiometricSetup()
                     LoginContract.Effect.ShowSecureConnectionError -> snackbarHostState.showSnackbar(
                         message = context.getString(R.string.error_secure_connection),
                         withDismissAction = true,

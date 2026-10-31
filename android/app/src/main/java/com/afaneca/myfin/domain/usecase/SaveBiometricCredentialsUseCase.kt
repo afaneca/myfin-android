@@ -13,14 +13,16 @@ class SaveBiometricCredentialsUseCase @Inject constructor(
     data class Params(
         val username: String,
         val password: String,
-        val activity: FragmentActivity
+        val activity: FragmentActivity,
+        val sessionVersion: Long,
     )
 
     override suspend fun invoke(params: Params): Result<SaveResult, FeatureError> {
         val result = biometricGateway.saveBiometricCredentials(
             username = params.username,
             password = params.password,
-            activity = params.activity
+            activity = params.activity,
+            expectedSessionVersion = params.sessionVersion
         )
 
         // Map data layer result to domain-specific result

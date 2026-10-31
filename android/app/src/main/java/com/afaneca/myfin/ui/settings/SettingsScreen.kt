@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.onEach
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
+    goToLogin: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -71,6 +72,7 @@ fun SettingsScreen(
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
             .collect { effect ->
                 when (effect) {
+                    SettingsContract.Effect.GoToLogin -> goToLogin()
                     SettingsContract.Effect.GoBack -> {
                         dispatcher?.onBackPressed()
                     }

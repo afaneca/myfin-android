@@ -22,7 +22,7 @@ class AuthFlowUiTest : ComposeFlowTest() {
         val auth = FakeAuth()
         val vm = own(auth.loginViewModel())
         var homes = 0
-        content { LoginScreen(vm, { homes++ }, { _, _ -> error("Biometrics unavailable") }, {}) }
+        content { LoginScreen(vm, { homes++ }, { error("Biometrics unavailable") }, {}) }
         compose.onNodeWithText("Sign in").assertIsNotEnabled()
         compose.onNode(hasText("Username") and hasSetTextAction()).performTextInput(FIXTURE_USERNAME)
         compose.onNodeWithText("Sign in").assertIsNotEnabled()
@@ -35,7 +35,7 @@ class AuthFlowUiTest : ComposeFlowTest() {
         val auth = FakeAuth().apply { result = Result.Error(DomainError.Unauthorized) }
         val vm = own(auth.loginViewModel())
         var homes = 0
-        content { LoginScreen(vm, { homes++ }, { _, _ -> }, {}) }
+        content { LoginScreen(vm, { homes++ }, { }, {}) }
         credentials()
         compose.onNodeWithText("Sign in").performClick()
         compose.onNodeWithText("Invalid credentials").assertIsDisplayed()
@@ -46,7 +46,7 @@ class AuthFlowUiTest : ComposeFlowTest() {
     @Test fun networkFailureKeepsCredentialsForRetry() {
         val auth = FakeAuth().apply { result = Result.Error(DomainError.Network) }
         val vm = own(auth.loginViewModel())
-        content { LoginScreen(vm, {}, { _, _ -> }, {}) }
+        content { LoginScreen(vm, {}, { }, {}) }
         credentials()
         compose.onNodeWithText("Sign in").performClick()
         compose.onNodeWithText("Something went wrong. Please try again.").assertIsDisplayed()
@@ -74,7 +74,7 @@ class AuthFlowUiTest : ComposeFlowTest() {
             if (signedIn) {
                 TextButton(onClick = { main.triggerEvent(MainContract.Event.LogoutClicked) }) { Text("Logout") }
             } else {
-                LoginScreen(login, { signedIn = true }, { _, _ -> }, {})
+                LoginScreen(login, { signedIn = true }, { }, {})
             }
         }
         credentials()

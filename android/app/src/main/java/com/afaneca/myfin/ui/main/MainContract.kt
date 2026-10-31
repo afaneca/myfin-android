@@ -28,6 +28,8 @@ object MainContract {
         val isInitialized: Boolean = false,
         val isLoading: Boolean = false,
         val hasCompletedOnboarding: Boolean? = null,
+        val isAuthenticated: Boolean = false,
+        val sessionInvalidation: Long = 0,
         val useDynamicTheme: Boolean = true,
         val balanceDigest: BalanceDigest = BalanceDigest(),
     )

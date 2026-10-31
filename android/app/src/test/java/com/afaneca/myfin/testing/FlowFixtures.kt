@@ -41,7 +41,7 @@ class FakeAccounts : AccountGateway {
     var loadResponse: suspend () -> Result<List<UserAccount>, DomainError> = { Result.Success(items) }
     var writeResult: Result<Unit, DomainError> = Result.Success(Unit)
     var beforeWrite: suspend () -> Unit = {}
-    override fun refreshBalanceDigest(accounts: List<UserAccount>) { refreshedAccounts = accounts }
+    override fun refreshBalanceDigest(accounts: List<UserAccount>, expectedSessionVersion: Long): Boolean { refreshedAccounts = accounts; return true }
     override fun observeBalanceDigest(): Flow<BalanceDigest> = digest
     override suspend fun getAccounts(): Result<List<UserAccount>, DomainError> { loads++; return loadResponse() }
     override suspend fun createAccount(name: String, type: AccountType, description: String?, status: String,
@@ -181,14 +181,17 @@ class FakeTransactions : TransactionGateway by FakeBudgetTransactionGateway() {
 
 class FakeAuth : AuthGateway, AuthenticationGateway {
     val authenticated = MutableStateFlow(false)
+    val invalidation = MutableStateFlow(0L)
     var session: SessionData? = null
     var savedUser: String? = null
     var logoutCalls = 0
+    val expectedOrigins = mutableListOf<String?>()
     val attempts = mutableListOf<Pair<String, String>>()
     var beforeLogin: suspend () -> Unit = {}
     var result: Result<LoginResult, DomainError> = Result.Success(LoginResult("synthetic-session", FIXTURE_USERNAME,
         0, listOf(account()), "EUR"))
-    override suspend fun login(username: String, password: String): Result<LoginResult, DomainError> {
+    override suspend fun login(username: String, password: String, expectedBaseApiUrl: String?): Result<LoginResult, DomainError> {
+        expectedOrigins += expectedBaseApiUrl
         attempts += username to password; beforeLogin()
         if (result is Result.Success) {
             session = SessionData(username, "synthetic-session", "EUR")
@@ -200,6 +203,7 @@ class FakeAuth : AuthGateway, AuthenticationGateway {
     override fun getUsername(): String? = session?.username
     override suspend fun getSavedUsername(): String? = savedUser
     override suspend fun logout() { logoutCalls++; session = null; savedUser = null; authenticated.value = false }
+    override fun observeSessionInvalidation(): Flow<Long> = invalidation
     override fun observeIsAuthenticated(): Flow<Boolean> = authenticated
 }
 
@@ -210,15 +214,27 @@ class FakeBiometrics : BiometricGateway {
     var credential: BiometricCredentials? = null
     var authentication: BiometricAuthResult = BiometricAuthResult.Cancelled
     var prompts = 0
+    var beforeAuthentication: suspend () -> Unit = {}
     var disables = 0
     override fun isBiometricAvailable() = available
     override fun isBiometricEnrolled() = enrolled
     override suspend fun isBiometricEnabled() = enabled
     override suspend fun getBiometricCredentials() = credential
-    override suspend fun saveBiometricCredentials(username: String, password: String, activity: FragmentActivity)
-        : BiometricAuthResult = BiometricAuthResult.EncryptionSuccess("synthetic", "synthetic")
-    override suspend fun authenticateWithBiometric(activity: FragmentActivity): BiometricAuthResult { prompts++; return authentication }
-    override suspend fun disableBiometric() { disables++; enabled = false; credential = null }
+    var pendingSetup: BiometricSetupCredentials? = null
+    override fun prepareSetup(username: String, password: String, expectedSessionVersion: Long): Boolean {
+        pendingSetup = BiometricSetupCredentials(username, password, expectedSessionVersion)
+        return true
+    }
+    override fun takeSetupCredentials(): BiometricSetupCredentials? = pendingSetup.also { pendingSetup = null }
+    val savedSetups = mutableListOf<BiometricSetupCredentials>()
+    var setupResult: BiometricAuthResult = BiometricAuthResult.EncryptionSuccess("synthetic", "synthetic")
+    override suspend fun saveBiometricCredentials(username: String, password: String, activity: FragmentActivity,
+        expectedSessionVersion: Long): BiometricAuthResult {
+        savedSetups += BiometricSetupCredentials(username, password, expectedSessionVersion)
+        return setupResult
+    }
+    override suspend fun authenticateWithBiometric(activity: FragmentActivity): BiometricAuthResult { prompts++; beforeAuthentication(); return authentication }
+    override suspend fun disableBiometric() { disables++; enabled = false; credential = null; pendingSetup = null }
 }
 
 class FakeSettings : SettingsGateway {
@@ -244,9 +260,9 @@ fun FakeTransactions.formViewModel() = AddTransactionViewModel(GetAddTransaction
 fun FakeAuth.loginViewModel(accounts: FakeAccounts = FakeAccounts(), bio: FakeBiometrics = FakeBiometrics(),
     handle: SavedStateHandle = SavedStateHandle()): LoginViewModel {
     val login = LoginUseCase(this, accounts)
-    return LoginViewModel(handle, login, CheckLoginStatusUseCase(this, bio), BiometricLoginUseCase(bio, login))
+    return LoginViewModel(handle, login, CheckLoginStatusUseCase(this, bio), BiometricLoginUseCase(bio, login), PrepareBiometricSetupUseCase(bio))
 }
 fun FakeAuth.mainViewModel(accounts: FakeAccounts = FakeAccounts(), bio: FakeBiometrics = FakeBiometrics(),
     settings: FakeSettings = FakeSettings(), onboarding: FakeOnboarding = FakeOnboarding(completed = true)) = MainViewModel(ObserveUseDynamicThemeUseCase(settings),
-        ObserveBalanceDigestUseCase(accounts), ObserveAuthenticatedUseCase(this), LogoutUseCase(this, bio),
+        ObserveBalanceDigestUseCase(accounts), ObserveAuthenticatedUseCase(this), ObserveSessionInvalidationUseCase(this), LogoutUseCase(this, bio),
         HasSessionDataUseCase(this), HasCompletedOnboardingUseCase(onboarding))

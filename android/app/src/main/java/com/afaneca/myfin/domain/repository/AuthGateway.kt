@@ -5,7 +5,7 @@ import com.afaneca.myfin.domain.model.LoginResult
 import com.afaneca.myfin.domain.common.Result
 
 interface AuthGateway {
-    suspend fun login(username: String, password: String): Result<LoginResult, DomainError>
+    suspend fun login(username: String, password: String, expectedBaseApiUrl: String? = null): Result<LoginResult, DomainError>
     fun getSessionKey(): String?
     fun getUsername(): String?
     suspend fun getSavedUsername(): String?

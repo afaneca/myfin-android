@@ -31,6 +31,50 @@ class AuthFlowViewModelTest {
         vm.triggerEvent(LoginContract.Event.PasswordUpdated(FIXTURE_PASSWORD))
     }
 
+    @Test fun biometricLoginPassesItsSavedOriginToTheAuthenticationBoundary() = runTest {
+        val auth = FakeAuth()
+        val bio = FakeBiometrics().apply {
+            credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic", "https://first.invalid/")
+            authentication = BiometricAuthResult.Success(FIXTURE_PASSWORD)
+        }
+        val result = BiometricLoginUseCase(bio, LoginUseCase(auth, FakeAccounts()))(BiometricLoginUseCase.Params(FragmentActivity()))
+        assertTrue(result is Result.Success)
+        assertEquals(listOf("https://first.invalid/"), auth.expectedOrigins)
+    }
+
+    @Test fun biometricPromptCannotSubmitCredentialsAfterTheyChange() = runTest {
+        val auth = FakeAuth()
+        val bio = FakeBiometrics().apply {
+            credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic", "https://first.invalid/")
+            authentication = BiometricAuthResult.Success(FIXTURE_PASSWORD)
+            beforeAuthentication = { credential = null }
+        }
+        val result = BiometricLoginUseCase(bio, LoginUseCase(auth, FakeAccounts()))(BiometricLoginUseCase.Params(FragmentActivity()))
+        assertTrue(result is Result.Error)
+        assertTrue(auth.attempts.isEmpty())
+    }
+
+    @Test fun instanceChangeWhileLoggedOutIsDurableWithoutANavigationEffectCollector() = runTest {
+        val auth = FakeAuth()
+        val vm = auth.mainViewModel()
+        runCurrent()
+        val initial = vm.mainState.value.sessionInvalidation
+        auth.invalidation.value++
+        runCurrent()
+        assertFalse(vm.mainState.value.isAuthenticated)
+        assertEquals(initial + 1, vm.mainState.value.sessionInvalidation)
+    }
+
+    @Test fun authenticationLossIsDurableEvenWithoutANavigationEffectCollector() = runTest {
+        val auth = FakeAuth().apply { authenticated.value = true }
+        val vm = auth.mainViewModel()
+        runCurrent()
+        assertTrue(vm.mainState.value.isAuthenticated)
+        auth.authenticated.value = false
+        runCurrent()
+        assertFalse(vm.mainState.value.isAuthenticated)
+    }
+
     @Test fun initializationPrefillsTheSavedUserAndReportsAvailableBiometrics() = runTest {
         val auth = FakeAuth().apply { savedUser = FIXTURE_USERNAME }
         val bio = FakeBiometrics().apply { available = true; enrolled = true; enabled = true }
@@ -106,7 +150,7 @@ class AuthFlowViewModelTest {
         vm.triggerEvent(LoginContract.Event.Init(FragmentActivity())); runCurrent()
         credentials(vm)
         vm.triggerEvent(LoginContract.Event.LoginClicked); runCurrent()
-        assertEquals(listOf(LoginContract.Effect.GoToBiometricSetup(FIXTURE_USERNAME, FIXTURE_PASSWORD)), effects)
+        assertEquals(listOf(LoginContract.Effect.GoToBiometricSetup), effects)
         assertTrue(vm.mainState.value.isFirstLogin)
     }
 
@@ -114,7 +158,7 @@ class AuthFlowViewModelTest {
         val auth = FakeAuth().apply { savedUser = FIXTURE_USERNAME }
         val bio = FakeBiometrics().apply {
             available = true; enrolled = true; enabled = true
-            credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic")
+            credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic", "https://example.invalid/")
             authentication = BiometricAuthResult.Cancelled
         }
         val vm = auth.loginViewModel(bio = bio)
@@ -132,7 +176,7 @@ class AuthFlowViewModelTest {
     @Test fun biometricSuccessUsesTheDecryptedCredentialAndNavigatesHome() = runTest {
         val auth = FakeAuth()
         val bio = FakeBiometrics().apply {
-            credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic")
+            credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic", "https://example.invalid/")
             authentication = BiometricAuthResult.Success(FIXTURE_PASSWORD)
         }
         val vm = auth.loginViewModel(bio = bio)
@@ -149,7 +193,7 @@ class AuthFlowViewModelTest {
         val effects = captureFlowEffects(vm.effect)
         vm.triggerEvent(LoginContract.Event.BiometricLoginClicked(FragmentActivity())); runCurrent()
         assertEquals(LoginContract.Effect.ShowBiometricError, effects.single())
-        bio.credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic")
+        bio.credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic", "https://example.invalid/")
         bio.authentication = BiometricAuthResult.Failure(errorCode = 7)
         vm.triggerEvent(LoginContract.Event.BiometricLoginClicked(FragmentActivity())); runCurrent()
         assertEquals(LoginContract.Effect.ShowBiometricError, effects.last())
@@ -161,7 +205,7 @@ class AuthFlowViewModelTest {
             session = SessionData(FIXTURE_USERNAME, "synthetic-session", "EUR")
             authenticated.value = true
         }
-        val bio = FakeBiometrics().apply { enabled = true; credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic") }
+        val bio = FakeBiometrics().apply { enabled = true; credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic", "https://example.invalid/") }
         val vm = auth.mainViewModel(bio = bio)
         val effects = captureFlowEffects(vm.effect)
         vm.triggerEvent(MainContract.Event.Init); runCurrent()

@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import java.math.BigDecimal
 
 interface AccountGateway {
-    fun refreshBalanceDigest(accounts: List<UserAccount>)
+    fun refreshBalanceDigest(accounts: List<UserAccount>, expectedSessionVersion: Long): Boolean
     fun observeBalanceDigest() : Flow<BalanceDigest>
 
     suspend fun getAccounts(): Result<List<UserAccount>, DomainError>

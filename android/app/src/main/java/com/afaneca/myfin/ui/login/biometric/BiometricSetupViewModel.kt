@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.usecase.CheckLoginStatusUseCase
+import com.afaneca.myfin.domain.usecase.TakeBiometricSetupCredentialsUseCase
+import com.afaneca.myfin.domain.model.BiometricSetupCredentials
 import com.afaneca.myfin.domain.usecase.SaveBiometricCredentialsUseCase
 import com.afaneca.myfin.ui.common.EffectMutableSharedFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,6 +21,7 @@ import javax.inject.Inject
 class BiometricSetupViewModel @Inject constructor(
     private val checkLoginStatusUseCase: CheckLoginStatusUseCase,
     private val saveBiometricCredentialsUseCase: SaveBiometricCredentialsUseCase,
+    private val takeSetupCredentialsUseCase: TakeBiometricSetupCredentialsUseCase,
 ) : ViewModel(), BiometricSetupContract.ViewModel {
 
     private val _mainState = MutableStateFlow(BiometricSetupContract.MainState())
@@ -27,22 +30,24 @@ class BiometricSetupViewModel @Inject constructor(
     private val _effect = EffectMutableSharedFlow<BiometricSetupContract.Effect>()
     override val effect = _effect.asSharedFlow()
 
-    private var storedUsername: String = ""
-    private var storedPassword: String = ""
+    private var credentials: BiometricSetupCredentials? = null
 
     override fun triggerEvent(event: BiometricSetupContract.Event) {
         when (event) {
-            is BiometricSetupContract.Event.Init -> init(event.username, event.password)
+            BiometricSetupContract.Event.Init -> init()
             is BiometricSetupContract.Event.EnableBiometricClicked -> performBiometricSetup(event.activity)
             BiometricSetupContract.Event.SkipClicked -> skip()
         }
     }
 
-    private fun init(username: String, password: String) = viewModelScope.launch {
+    private fun init() = viewModelScope.launch {
         if (mainState.value.isInitialized) return@launch
 
-        storedUsername = username
-        storedPassword = password
+        credentials = takeSetupCredentialsUseCase()
+        if (credentials == null) {
+            _effect.tryEmit(BiometricSetupContract.Effect.GoToLogin)
+            return@launch
+        }
 
         val isBiometricAvailable = when (val statusResult = checkLoginStatusUseCase(Unit)) {
             is Result.Success -> statusResult.data.biometricStatus.canUseBiometric
@@ -63,12 +68,15 @@ class BiometricSetupViewModel @Inject constructor(
     }
 
     private fun performBiometricSetup(activity: FragmentActivity) = viewModelScope.launch {
+        if (mainState.value.isLoading) return@launch
+        val setup = credentials ?: return@launch
         _mainState.update { it.copy(isLoading = true) }
 
         val params = SaveBiometricCredentialsUseCase.Params(
-            username = storedUsername,
-            password = storedPassword,
-            activity = activity
+            username = setup.username,
+            password = setup.password,
+            activity = activity,
+            sessionVersion = setup.sessionVersion
         )
 
         val saveResult = when (val useCaseResult = saveBiometricCredentialsUseCase(params)) {
@@ -84,6 +92,7 @@ class BiometricSetupViewModel @Inject constructor(
 
         when (saveResult) {
             SaveBiometricCredentialsUseCase.SaveResult.Success -> {
+                credentials = null
                 _effect.tryEmit(BiometricSetupContract.Effect.GoToHome)
             }
             SaveBiometricCredentialsUseCase.SaveResult.NotAvailable -> {
@@ -101,7 +110,13 @@ class BiometricSetupViewModel @Inject constructor(
         }
     }
 
+    override fun onCleared() {
+        credentials = null
+        super.onCleared()
+    }
+
     private fun skip() {
+        credentials = null
         _effect.tryEmit(BiometricSetupContract.Effect.GoToHome)
     }
 }

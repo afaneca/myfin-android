@@ -19,6 +19,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,7 +92,7 @@ sealed interface AppRoute : NavKey {
     data object Login : AppRoute
 
     @Serializable
-    data class BiometricSetup(val username: String, val password: String) : AppRoute
+    data object BiometricSetup : AppRoute
 
     @Serializable
     data object Onboarding : AppRoute
@@ -224,7 +226,19 @@ class MainActivity : FragmentActivity() {
                 MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
             }
 
-            val navigator = remember { Navigator(navigationState) }
+            val navigator = remember(navigationState) { Navigator(navigationState) }
+            val hasPrivateEntries = navigationState.backStacks.values.any { stack ->
+                stack.any { it != AppRoute.Login && it != AppRoute.Onboarding && it != AppRoute.Settings }
+            }
+            val lastInvalidation = rememberSaveable { mutableStateOf(uiState.sessionInvalidation) }
+            val mustClearSession = lastInvalidation.value != uiState.sessionInvalidation ||
+                (!uiState.isAuthenticated && hasPrivateEntries)
+            LaunchedEffect(mustClearSession, uiState.sessionInvalidation) {
+                if (mustClearSession) {
+                    lastInvalidation.value = uiState.sessionInvalidation
+                    navigator.reset(AppRoute.Login)
+                }
+            }
 
             val isPrivateRoute = when (navigationState.topLevelRoute) {
                 AppRoute.Login, AppRoute.Settings, AppRoute.Onboarding, is AppRoute.BiometricSetup -> false
@@ -246,11 +260,7 @@ class MainActivity : FragmentActivity() {
                             }
 
                             MainContract.Effect.GoToLogin -> {
-                                navigationState.startRoute = AppRoute.Login
-                                navigator.navigate(
-                                    route = AppRoute.Login,
-                                    removeCurrentFromBackStack = true,
-                                )
+                                navigator.reset(AppRoute.Login)
                             }
 
                             MainContract.Effect.ShowUnauthorizedError -> {
@@ -396,19 +406,14 @@ class MainActivity : FragmentActivity() {
                             val entryProvider = entryProvider {
                                 publicNav(
                                     goToLogin = {
-                                        navigationState.startRoute = AppRoute.Login
-                                        navigator.navigate(AppRoute.Login, removeCurrentFromBackStack = true)
+                                        navigator.reset(AppRoute.Login)
                                     },
                                     goToHome = {
-                                        navigationState.startRoute = AppRoute.Home
-                                        navigator.navigate(
-                                            route = AppRoute.Home,
-                                            removeCurrentFromBackStack = true,
-                                        )
+                                        navigator.reset(AppRoute.Home)
                                     },
-                                    goToBiometricSetup = { username, password ->
+                                    goToBiometricSetup = {
                                         navigator.navigate(
-                                            route = AppRoute.BiometricSetup(username, password),
+                                            route = AppRoute.BiometricSetup,
                                             removeCurrentFromBackStack = true,
                                         )
                                     },
@@ -457,7 +462,10 @@ class MainActivity : FragmentActivity() {
                             }
 
                             MFNavDisplay(
-                                entries = navigationState.toEntries(entryProvider),
+                                entries = navigationState.toEntries(entryProvider) { route ->
+                                    uiState.isAuthenticated || route == AppRoute.Login ||
+                                        route == AppRoute.Onboarding || route == AppRoute.Settings
+                                },
                                 onBack = {
                                     if (drawerState.isOpen) {
                                         scope.launch { drawerState.close() }
@@ -488,7 +496,7 @@ class MainActivity : FragmentActivity() {
     private fun EntryProviderScope<NavKey>.publicNav(
         goToLogin: () -> Unit,
         goToHome: () -> Unit,
-        goToBiometricSetup: (username: String, password: String) -> Unit,
+        goToBiometricSetup: () -> Unit,
         goToSettings: () -> Unit,
     ) {
         entry<AppRoute.Onboarding> {
@@ -505,14 +513,13 @@ class MainActivity : FragmentActivity() {
 
         entry<AppRoute.BiometricSetup> { key ->
             BiometricSetupScreen(
-                username = key.username,
-                password = key.password,
                 goToHome = goToHome,
+                goToLogin = goToLogin,
             )
         }
 
         entry<AppRoute.Settings> { key ->
-            SettingsScreen()
+            SettingsScreen(goToLogin = goToLogin)
         }
     }
 

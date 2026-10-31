@@ -19,13 +19,14 @@ object BiometricSetupContract {
     )
 
     sealed interface Event {
-        data class Init(val username: String, val password: String) : Event
+        data object Init : Event
         data class EnableBiometricClicked(val activity: FragmentActivity) : Event
         data object SkipClicked : Event
     }
 
     sealed interface Effect {
         data object GoToHome : Effect
+        data object GoToLogin : Effect
         data object ShowBiometricNotAvailableError : Effect
         data object ShowBiometricNotEnrolledError : Effect
         data object ShowBiometricError : Effect

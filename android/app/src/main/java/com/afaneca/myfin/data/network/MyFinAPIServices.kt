@@ -19,6 +19,7 @@ import com.afaneca.myfin.data.model.StatsCountersDto
 import com.afaneca.myfin.data.model.StatsEvolutionPointDto
 import com.afaneca.myfin.data.model.YearlyIncomeExpenseDistributionDto
 import retrofit2.http.*
+import okhttp3.HttpUrl
 
 /**
  * Created by me on 09/12/2020
@@ -33,6 +34,7 @@ interface MyFinApiServices {
         username: String,
         @Field("password")
         password: String,
+        @Tag baseApiUrl: HttpUrl,
     ): AttemptLoginResponseDto
     /*endregion*/
 

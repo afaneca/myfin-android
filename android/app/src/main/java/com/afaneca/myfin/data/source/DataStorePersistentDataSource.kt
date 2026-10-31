@@ -2,6 +2,7 @@ package com.afaneca.myfin.data.source
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -9,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.BiometricCredentials
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
@@ -37,6 +39,7 @@ class DataStorePersistentDataSource internal constructor(
         val BIOMETRIC_USERNAME = stringPreferencesKey("biometric_username")
         val BIOMETRIC_ENCRYPTED_PASSWORD = stringPreferencesKey("biometric_encrypted_password")
         val BIOMETRIC_IV = stringPreferencesKey("biometric_iv")
+        val BIOMETRIC_BASE_API_URL = stringPreferencesKey("biometric_base_api_url")
         val BIOMETRIC_ENABLED = booleanPreferencesKey("biometric_enabled")
         val SAVED_USER = stringPreferencesKey("saved_user")
     }
@@ -60,6 +63,8 @@ class DataStorePersistentDataSource internal constructor(
 
     override suspend fun setBaseApiUrl(url: String) {
         dataStore.edit { preferences ->
+            val previous = preferences[PreferencesKeys.BASE_API_URL] ?: defaultBaseApiUrl
+            if (previous.toHttpUrlOrNull() != url.toHttpUrlOrNull()) clearUserData(preferences)
             preferences[PreferencesKeys.BASE_API_URL] = url
         }
     }
@@ -84,12 +89,16 @@ class DataStorePersistentDataSource internal constructor(
         val username = preferences?.get(PreferencesKeys.BIOMETRIC_USERNAME)
         val encryptedPassword = preferences?.get(PreferencesKeys.BIOMETRIC_ENCRYPTED_PASSWORD)
         val iv = preferences?.get(PreferencesKeys.BIOMETRIC_IV)
+        val origin = preferences?.get(PreferencesKeys.BIOMETRIC_BASE_API_URL)
+        val currentOrigin = preferences?.get(PreferencesKeys.BASE_API_URL) ?: defaultBaseApiUrl
+        if (origin == null || origin.toHttpUrlOrNull() != currentOrigin.toHttpUrlOrNull()) return null
 
         return if (username != null && encryptedPassword != null && iv != null) {
             BiometricCredentials(
                 username = username,
                 encryptedPassword = encryptedPassword,
-                initializationVector = iv
+                initializationVector = iv,
+                baseApiUrl = origin
             )
         } else {
             null
@@ -98,6 +107,10 @@ class DataStorePersistentDataSource internal constructor(
 
     override suspend fun setBiometricCredentials(credentials: BiometricCredentials) {
         dataStore.edit { preferences ->
+            val currentOrigin = preferences[PreferencesKeys.BASE_API_URL] ?: defaultBaseApiUrl
+            require(credentials.baseApiUrl != null &&
+                credentials.baseApiUrl.toHttpUrlOrNull() == currentOrigin.toHttpUrlOrNull())
+            preferences[PreferencesKeys.BIOMETRIC_BASE_API_URL] = currentOrigin
             preferences[PreferencesKeys.BIOMETRIC_USERNAME] = credentials.username
             preferences[PreferencesKeys.BIOMETRIC_ENCRYPTED_PASSWORD] = credentials.encryptedPassword
             preferences[PreferencesKeys.BIOMETRIC_IV] = credentials.initializationVector
@@ -106,12 +119,13 @@ class DataStorePersistentDataSource internal constructor(
     }
 
     override suspend fun isBiometricEnabled(): Boolean {
-        return dataStore.data
-            .firstOrNull()?.get(PreferencesKeys.BIOMETRIC_ENABLED) ?: false
+        return getBiometricCredentials() != null &&
+            dataStore.data.firstOrNull()?.get(PreferencesKeys.BIOMETRIC_ENABLED) == true
     }
 
     override suspend fun clearBiometricCredentials() {
         dataStore.edit { preferences ->
+            preferences.remove(PreferencesKeys.BIOMETRIC_BASE_API_URL)
             preferences.remove(PreferencesKeys.BIOMETRIC_USERNAME)
             preferences.remove(PreferencesKeys.BIOMETRIC_ENCRYPTED_PASSWORD)
             preferences.remove(PreferencesKeys.BIOMETRIC_IV)
@@ -131,13 +145,15 @@ class DataStorePersistentDataSource internal constructor(
     }
 
     override suspend fun clearUserData() {
-        dataStore.edit { preferences ->
-            preferences.remove(PreferencesKeys.SAVED_USER)
-            preferences.remove(PreferencesKeys.BIOMETRIC_USERNAME)
-            preferences.remove(PreferencesKeys.BIOMETRIC_ENCRYPTED_PASSWORD)
-            preferences.remove(PreferencesKeys.BIOMETRIC_IV)
-            preferences.remove(PreferencesKeys.BIOMETRIC_ENABLED)
-        }
+        dataStore.edit { clearUserData(it) }
+    }
 
+    private fun clearUserData(preferences: MutablePreferences) {
+        preferences.remove(PreferencesKeys.SAVED_USER)
+        preferences.remove(PreferencesKeys.BIOMETRIC_BASE_API_URL)
+        preferences.remove(PreferencesKeys.BIOMETRIC_USERNAME)
+        preferences.remove(PreferencesKeys.BIOMETRIC_ENCRYPTED_PASSWORD)
+        preferences.remove(PreferencesKeys.BIOMETRIC_IV)
+        preferences.remove(PreferencesKeys.BIOMETRIC_ENABLED)
     }
 }

@@ -38,6 +38,7 @@ object SettingsContract {
      */
     sealed interface Effect {
         data object GoBack : Effect
+        data object GoToLogin : Effect
         data object ShowInvalidUrlError : Effect
         data class ShowGenericError(@StringRes val errorMessage: Int? = null) : Effect
     }

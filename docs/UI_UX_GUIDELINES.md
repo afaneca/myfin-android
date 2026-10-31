@@ -37,6 +37,18 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Disable form submit actions until all required fields are valid, while keeping ViewModel validation as a final guard.
 - After a successful mutation, stay on the current screen and refetch the affected details when derived values may have changed.
 
+### Session and instance changes
+
+- Keep passwords in memory-only form state. Restore only non-secret input such as the username after process recreation; never restore a password or place one in navigation keys/effects.
+- Biometric setup uses a single-consumption, session-bound memory handoff and a parameterless route. A restored setup without that handoff returns to login. Within the live setup screen, cancellation may be retried; success, skip, or ViewModel disposal drops its password reference.
+- Keep the credential-bearing settings DataStore device-local: exclude it from legacy backup, cloud backup, and device transfer. This also means theme and instance settings are configured again after a fresh restore. A missing Keystore key requires password login and fresh biometric enrollment.
+- Publish shared financial balances only when the response's session generation still matches; compare and update atomically. Reject malformed login responses before showing signed-in UI.
+
+- Changing the API instance uses the same HTTPS-origin validation as onboarding. Saving a different origin clears the session, remembered user, and biometric credentials and returns to a fresh login; saving the same origin preserves the current session.
+- Sessions and biometric credentials belong to one instance origin. Previously stored biometric credentials without an origin require password login and setup again.
+- Logout and session loss clear every navigation stack and its saved UI/ViewModel state. A new login must never reuse another session's financial screens or pending forms; restored private destinations are hidden until authentication is valid.
+- API requests reject redirects, including login redirects, so credentials and financial request bodies cannot be forwarded to another server. Configure the instance's canonical HTTPS origin.
+
 ### Private certificate authorities
 
 - Trust Android's system and user-installed CA stores in every build. Keep certificate-chain and hostname validation enabled; production requires HTTPS.

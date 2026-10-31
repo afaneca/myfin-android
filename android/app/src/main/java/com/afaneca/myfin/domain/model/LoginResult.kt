@@ -6,4 +6,5 @@ data class LoginResult(
     val trustLimit: Int,
     val accounts: List<UserAccount>,
     val currency: String,
+    val sessionVersion: Long = 0,
 )

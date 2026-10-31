@@ -3,7 +3,12 @@ package com.afaneca.myfin.data.common
 import com.afaneca.myfin.data.source.TransientDataSource
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.data.network.ApiSession
+import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.io.IOException
@@ -26,13 +31,28 @@ suspend fun <T> safeApiCall(
     transientDataSource: TransientDataSource,
     apiCall: suspend () -> T,
 ): Result<T, DomainError> {
-    return withContext(Dispatchers.IO) {
+    val session = ApiSession(transientDataSource.sessionVersion, transientDataSource.getSessionData())
+    val version = session.version
+    return withContext(Dispatchers.IO + ApiSession.current.asContextElement(session)) {
+        val requestContext = coroutineContext
+        fun ensureCurrentSession() {
+            requestContext.ensureActive()
+            if (version != transientDataSource.sessionVersion) {
+                throw CancellationException("Session changed during request")
+            }
+        }
         try {
-            Result.Success(apiCall())
+            ensureCurrentSession()
+            val result = apiCall()
+            ensureCurrentSession()
+            Result.Success(result)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: HttpException) {
+            ensureCurrentSession()
             val error = when (e.code()) {
                 401, 403 -> {
-                    transientDataSource.setUnauthenticated()
+                    transientDataSource.invalidateSession(version)
                     DomainError.Unauthorized
                 }
                 in 500..599 -> DomainError.ServerError
@@ -40,12 +60,16 @@ suspend fun <T> safeApiCall(
             }
             Result.Error(error = error, exception = e)
         } catch (e: SSLHandshakeException) {
+            ensureCurrentSession()
             Result.Error(error = DomainError.SecureConnection, exception = e)
         } catch (e: SSLPeerUnverifiedException) {
+            ensureCurrentSession()
             Result.Error(error = DomainError.SecureConnection, exception = e)
         } catch (e: IOException) {
+            ensureCurrentSession()
             Result.Error(error = DomainError.Network, exception = e)
         } catch (e: Exception) {
+            ensureCurrentSession()
             Result.Error(error = DomainError.Unknown, exception = e)
         }
     }

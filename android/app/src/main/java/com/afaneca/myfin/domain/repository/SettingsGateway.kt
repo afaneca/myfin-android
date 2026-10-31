@@ -7,6 +7,7 @@ import okhttp3.HttpUrl
 
 interface SettingsGateway {
     suspend fun getBaseApiUrl(): Result<HttpUrl, DomainError>
+    /** Returns whether the instance origin changed. */
     suspend fun setBaseApiUrl(url: String): Result<Boolean, DomainError>
 
     suspend fun getUseDynamicTheme(): Result<Boolean, DomainError>

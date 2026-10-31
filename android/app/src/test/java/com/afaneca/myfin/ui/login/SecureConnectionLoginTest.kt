@@ -39,7 +39,7 @@ class SecureConnectionLoginTest {
     @Test fun biometricLoginReportsTheSameTlsFailure() = runTest {
         val auth = FakeAuth().apply { result = Result.Error(DomainError.SecureConnection) }
         val bio = FakeBiometrics().apply {
-            credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic")
+            credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic", "https://example.invalid/")
             authentication = BiometricAuthResult.Success(FIXTURE_PASSWORD)
         }
         val vm = auth.loginViewModel(bio = bio)

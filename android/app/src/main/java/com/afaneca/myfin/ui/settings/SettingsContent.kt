@@ -50,6 +50,7 @@ fun SettingsContent(
                     MFTextInput(
                         modifier = Modifier.fillMaxWidth(),
                         value = tempApiUrl,
+                        enabled = !uiState.isLoading,
                         onValueChange = { tempApiUrl = it },
                         label = stringResource(R.string.settings_base_api_url_label),
                     )
@@ -61,6 +62,7 @@ fun SettingsContent(
                             Text(stringResource(R.string.cancel))
                         }
                         TextButton(
+                            enabled = !uiState.isLoading,
                             onClick = {
                                 onBaseApiUrlChange(tempApiUrl)
                                 isEditing = false
@@ -73,6 +75,7 @@ fun SettingsContent(
                     Text(text = uiState.baseApiUrl)
                     TextButton(
                         modifier = Modifier.align(Alignment.End),
+                        enabled = !uiState.isLoading,
                         onClick = { isEditing = true },
                     ) {
                         Text(stringResource(R.string.edit))

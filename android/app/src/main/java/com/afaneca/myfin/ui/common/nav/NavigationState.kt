@@ -5,6 +5,8 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -41,13 +43,17 @@ fun rememberNavigationState(
         mutableStateOf(startRoute.value)
     }
 
-    val backStacks = topLevelRoutes.associateWith { key -> rememberNavBackStack(key) }
+    val generation = rememberSaveable(initialStartRoute, topLevelRoutes) { mutableStateOf(0) }
+    val backStacks = topLevelRoutes.associateWith { route ->
+        rememberNavBackStack(*if (route == initialStartRoute) arrayOf(route) else emptyArray())
+    }
 
     return remember(initialStartRoute, topLevelRoutes) {
         NavigationState(
             startRoute = startRoute,
             topLevelRoute = topLevelRoute,
-            backStacks = backStacks
+            backStacks = backStacks,
+            generation = generation,
         )
     }
 }
@@ -62,8 +68,12 @@ fun rememberNavigationState(
 class NavigationState(
     startRoute: MutableState<NavKey>,
     topLevelRoute: MutableState<NavKey>,
-    val backStacks: Map<NavKey, NavBackStack<NavKey>>
+    val backStacks: Map<NavKey, NavBackStack<NavKey>>,
+    generation: MutableState<Int> = mutableStateOf(0),
 ) {
+    var generation by generation
+        internal set
+
     var startRoute: NavKey by startRoute
     var topLevelRoute: NavKey by topLevelRoute
 
@@ -83,19 +93,25 @@ class NavigationState(
  */
 @Composable
 fun NavigationState.toEntries(
-    entryProvider: (NavKey) -> NavEntry<NavKey>
+    entryProvider: (NavKey) -> NavEntry<NavKey>,
+    canShowEntry: (NavKey) -> Boolean = { true },
 ): SnapshotStateList<NavEntry<NavKey>> {
-
+    val allowEntry by rememberUpdatedState(canShowEntry)
+    val entryGeneration = generation
     val decoratedEntries = backStacks.mapValues { (_, stack) ->
         val decorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
             rememberViewModelStoreNavEntryDecorator(),
         )
-        rememberDecoratedNavEntries(
-            backStack = stack,
-            entryDecorators = decorators,
-            entryProvider = entryProvider
-        )
+        val entries = remember(stack.toList(), entryGeneration) {
+            stack.map { route ->
+                val entry = entryProvider(route)
+                NavEntry(route, "$entryGeneration:${entry.contentKey}", entry.metadata) {
+                    if (entryGeneration == generation && allowEntry(route)) entry.Content()
+                }
+            }
+        }
+        rememberDecoratedNavEntries(entries, decorators)
     }
 
     return stacksInUse

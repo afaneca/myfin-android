@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.afaneca.myfin.domain.usecase.CompleteOnboardingUseCase
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -34,8 +35,9 @@ class SettingsViewModel @Inject constructor(
             }
 
             is SettingsContract.Event.BaseApiUrlUpdated -> {
-                val normalizedUrl = normalizeUrl(event.input)
-                setBaseApiUrl(normalizedUrl)
+                val normalizedUrl = CompleteOnboardingUseCase.normalizeUrl(event.input)
+                if (normalizedUrl == null) _effect.tryEmit(SettingsContract.Effect.ShowInvalidUrlError)
+                else setBaseApiUrl(normalizedUrl)
             }
 
             SettingsContract.Event.Init -> init()
@@ -46,6 +48,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     private fun setBaseApiUrl(normalizedUrl: String) = viewModelScope.launch {
+        if (mainState.value.isLoading) return@launch
         _mainState.update { it.copy(isLoading = true) }
         val result = setBaseApiUrlUseCase(SetBaseApiUrlUseCase.Params(normalizedUrl))
         _mainState.update { it.copy(isLoading = false) }
@@ -53,6 +56,7 @@ class SettingsViewModel @Inject constructor(
             is Result.Error -> handleSetBaseApiUrlError(result)
             is Result.Success -> {
                 _mainState.update { it.copy(baseApiUrl = normalizedUrl) }
+                if (result.data) _effect.tryEmit(SettingsContract.Effect.GoToLogin)
             }
         }
     }
@@ -105,7 +109,4 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    private fun normalizeUrl(url: String): String {
-        return (if (url.startsWith("http")) url else "https://$url").removeSuffix("/")
-    }
 }
