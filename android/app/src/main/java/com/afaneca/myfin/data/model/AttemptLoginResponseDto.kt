@@ -8,11 +8,11 @@ import com.squareup.moshi.JsonClass
 
 @JsonClass(generateAdapter = true)
 data class AttemptLoginResponseDto(
-    @Json(name = "sessionkey")
+    @Json(name = "sessionkey_mobile")
     val sessionKey: String?,
     @Json(name = "username")
     val username: String?,
-    @Json(name = "trustlimit")
+    @Json(name = "trustlimit_mobile")
     val trustLimit: Int?,
     @Json(name = "accounts")
     val accounts: List<UserAccountDto>?,

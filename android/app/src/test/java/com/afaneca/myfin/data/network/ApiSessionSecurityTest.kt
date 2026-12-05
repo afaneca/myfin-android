@@ -41,22 +41,30 @@ class ApiSessionSecurityTest {
     @Test fun debugRequestsDoNotLogPasswordsSessionTokensOrFinancialBodies() = runBlocking {
         ShadowLog.clear()
         val password = "synthetic-log-password"
-        val token = "synthetic-response-token"
+        val webToken = "synthetic-web-token"
+        val mobileToken = "synthetic-mobile-token"
         val financial = "synthetic-financial-body"
-        val response = """{"sessionkey":"$token","username":"synthetic-user","accounts":[],"currency":"EUR"}"""
-        Server(200, body = response).use { origin ->
+        val response = """{"sessionkey":"$webToken","sessionkey_mobile":"$mobileToken","username":"synthetic-user","accounts":[],"currency":"EUR"}"""
+        val login = Server(200, body = response).use { origin ->
             val api = NetworkModule.provideRetrofit(context, client(origin.url), NetworkModule.provideMoshi(), memory)
                 .create(MyFinApiServices::class.java)
-            assertEquals(token, api.attemptLogin("synthetic-user", password, origin.url.toHttpUrl()).sessionKey)
+            val result = api.attemptLogin("synthetic-user", password, origin.url.toHttpUrl())
+            val headers = origin.received.get(5, TimeUnit.SECONDS)
+            assertTrue(headers.any { it.equals("mobile: true", ignoreCase = true) })
+            assertEquals(mobileToken, result.sessionKey)
+            result
         }
         Server(200, body = financial).use { origin ->
-            memory.setSessionData(SessionData("synthetic-user", token, "EUR", origin.url))
+            memory.setSessionData(SessionData("synthetic-user", checkNotNull(login.sessionKey), "EUR", origin.url))
             val api = NetworkModule.provideRetrofit(context, client(origin.url), NetworkModule.provideMoshi(), memory)
                 .create(ProbeService::class.java)
             api.protectedData().use { assertEquals(financial, it.string()) }
+            val headers = origin.received.get(5, TimeUnit.SECONDS)
+            assertTrue(headers.any { it.equals("mobile: true", ignoreCase = true) })
+            assertTrue(headers.any { it.equals("sessionkey: $mobileToken", ignoreCase = true) })
         }
         val logs = ShadowLog.getLogs().joinToString("\n") { it.msg }
-        for (secret in listOf(password, token, financial)) assertFalse(logs.contains(secret))
+        for (secret in listOf(password, webToken, mobileToken, financial)) assertFalse(logs.contains(secret))
     }
 
     @Test fun authenticatedRedirectDoesNotSendSessionHeadersToAnotherOrigin() = runBlocking {
