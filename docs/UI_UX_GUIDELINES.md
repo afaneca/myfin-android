@@ -1,0 +1,131 @@
+# MyFin Android UI/UX guidelines
+
+This is a living product and engineering reference for UI/UX decisions, reusable components, and implementation patterns. Update it when a decision is made that should remain consistent across screens.
+
+## UI/UX principles
+
+### Loading and refresh
+
+- Use `MFLoadingOverlay` for blocking operations that should prevent interaction while preserving the current screen underneath.
+- Keep already-loaded content in state during refreshes. Set the loading flag without replacing existing data with `null`.
+- Budget Details reloads when its navigation entry resumes, so category planned-amount edits appear on return. Preserve the loaded budget while refreshing and after a failed refresh; coalesce repeated load requests while one is in progress.
+- For an initial load with no content yet, use a screen shell or skeleton where practical; avoid an unexplained blank screen.
+- Keep one loading indicator for a single operation. Do not add a second screen-level spinner when the global loading overlay is active.
+- The loading overlay should cover the interactive content and consume touches. It should not be used to hide a successful result while a background refresh is happening.
+- Use the compatibility name `GlobalLoadingOverlay` only for existing callers. New code should use `MFLoadingOverlay`.
+
+### Interaction and feedback
+
+- Dashboard quick-action chips use a compact 44 dp visual height while retaining Material's 48 dp interactive target. They may grow for large text, and their full surfaces remain clickable.
+
+- Dashboard remains the signed-in landing destination. Stats is an all-account overview led by current net worth and budget-based projections, followed by global account and transaction counts and yearly spending evolution by category, entity, or tag. Keep current-month budget and category cards off this screen.
+- Expanded Stats charts open edge-to-edge in the current orientation; users can rotate the device themselves. Tapping a data point shows its month and value in an anchored tooltip.
+- Prefer full-card hit targets when the card represents one edit action. Smaller icons can remain visual affordances.
+- Use rounded clipping on clickable tab surfaces so ripples follow the tab shape.
+- Budget category tabs reset the category list to its first item; navigation from a budget category card preserves the selected tab and may target a specific category.
+- Over budget and Under budget shortcuts open the existing budget categories screen using the selected Expenses or Income tab. Summary cards and list filters compare current amounts with planned amounts for that tab (greater than for Over budget, less than for Under budget); excluded and exactly-on-budget categories are omitted. Under budget displays the sum of positive planned-minus-current differences. The filter stays active during search, tab changes, and planned-amount edits; the ordinary Categories shortcut remains unfiltered.
+- Budget category lists keep navigation-bar spacing in `LazyColumn` content padding so the last card remains scrollable above the system bar.
+- Budget category card taps open a detail sheet; planned-amount changes use the compact edit dialog and save immediately, and transaction navigation is an explicit action inside that sheet.
+- The budget-details Transactions card displays the budget transaction count and a View all CTA that opens the main Transactions screen. This navigation does not apply a budget-month filter.
+- Budget category transaction screens load the selected month/category/type once and filter those returned transactions locally from the top search field.
+- Transaction rows in both the main and budget-category lists open the shared transaction detail bottom sheet; edit and delete actions keep the same confirmation and feedback behavior.
+- Budget category transaction lists keep navigation-bar spacing in the scrollable content padding and use the selected category icon when the transaction payload does not include one.
+- Keep contextual actions visible only when they are valid for the current state. For example, an open budget shows Close budget and a closed budget shows Reopen budget.
+- Clear input focus and hide the soft keyboard when the navigation drawer opens.
+- Selecting Stats in the navigation drawer returns to the Stats overview, even if another screen was opened from Stats.
+- Automatically focus the name field when opening the single-field entity editor.
+- Disable the initiating action while its request is in progress. Keep the current content visible and show the existing generic error snackbar if the request fails.
+- Disable form submit actions until all required fields are valid, while keeping ViewModel validation as a final guard.
+- After a successful mutation, stay on the current screen and refetch the affected details when derived values may have changed.
+
+### Session and instance changes
+
+- Keep passwords in memory-only form state. Restore only non-secret input such as the username after process recreation; never restore a password or place one in navigation keys/effects.
+- Biometric setup uses a single-consumption, session-bound memory handoff and a parameterless route. A restored setup without that handoff returns to login. Within the live setup screen, cancellation may be retried; success, skip, or ViewModel disposal drops its password reference.
+- Keep the credential-bearing settings DataStore device-local: exclude it from legacy backup, cloud backup, and device transfer. This also means theme and instance settings are configured again after a fresh restore. A missing Keystore key requires password login and fresh biometric enrollment.
+- Publish shared financial balances only when the response's session generation still matches; compare and update atomically. Reject malformed login responses before showing signed-in UI.
+
+- Changing the API instance uses the same HTTPS-origin validation as onboarding. Saving a different origin clears the session, remembered user, and biometric credentials and returns to a fresh login; saving the same origin preserves the current session.
+- Sessions and biometric credentials belong to one instance origin. Previously stored biometric credentials without an origin require password login and setup again.
+- Logout and session loss clear every navigation stack and its saved UI/ViewModel state. A new login must never reuse another session's financial screens or pending forms; restored private destinations are hidden until authentication is valid.
+- API requests reject redirects, including login redirects, so credentials and financial request bodies cannot be forwarded to another server. Configure the instance's canonical HTTPS origin.
+
+### Private certificate authorities
+
+- Trust Android's system and user-installed CA stores in every build. Keep certificate-chain and hostname validation enabled; production requires HTTPS.
+- For password and biometric login, report TLS handshake and peer-verification failures with the localized secure-connection message, including private CA installation guidance. Keep these errors separate from invalid credentials.
+- Document certificate installation and removal in the README; Android Settings owns certificate management.
+
+### Settings
+
+- Offer System default, English, and Português in the app language picker. Share the preference with Android's app language settings on Android 13 and later, and refresh the current screen in place when it changes.
+- Settings opens the privacy policy in the browser and shows third-party notices in the in-app Open source licenses activity.
+
+### First-run setup
+
+- Keep onboarding minimal: no step counter or progress bar, a vertically centered, logo-led welcome, compact theme choices with a subtle selected surface, and plain inline setup help. Subsequent screens use a back button and small wordmark above aligned headings and inputs.
+- The welcome step reveals the wordmark, then its headline and supporting copy, and finally the primary action with short fade, rise, and scale motion. Reserve layout space during the reveal so content does not jump, and show the settled state in previews.
+
+- First launch shows Welcome → color theme → API instance. Persist completion only after the public instance metadata request succeeds and the URL is saved; future launches and logout return to login without repeating setup.
+- Theme selection previews phone colors and MyFin colors and saves immediately. Android versions below 12 use the MyFin palette, with an explanation on the selection screen.
+- Instance setup accepts HTTPS origins with optional ports, defaults missing schemes to HTTPS, and rejects credentials, paths, queries, and fragments because current API routing uses the instance origin.
+- Probe the candidate address without authentication headers or saved-host rewriting. Require MyFin API metadata, preserve the entered URL on failure, and provide the setup guide both beside the input and in the connection-error dialog.
+- Offer a one-tap demo shortcut on instance setup that fills the public demo instance address. It only selects the address; the user still reviews it and confirms with the primary connect action.
+- Keep setup content scrollable with a constrained reading width and system/keyboard insets; pin the primary action below it and reset scrolling when changing steps. Restore the current step and URL across recreation; an interrupted probe can be retried.
+
+### Inputs
+
+- Use `mfOutlinedTextFieldColors()` for every `OutlinedTextField` so text inputs share the filled `surfaceContainer` background and `outlineVariant` border used by selection fields. Focus and error states keep their contextual border colors.
+- Selection fields use `labelMedium` for field labels and `bodyLarge` for values. Labels and placeholders use a muted color.
+
+### App color theme
+
+- Base the built-in MyFin palettes on the web app's standard themes. Use blue for primary actions, green and teal for supporting accents, white cards on a cool light canvas, and layered slate surfaces in dark mode.
+- Use the Material color roles for shared components so they also respond to Android's wallpaper-derived colors when users choose Phone colors.
+
+### Categories and color
+
+- Category icons use the category's persisted frontend color selection. Do not derive a new color from the category name, position, or transaction data.
+- Reuse the shared color-gradient mapping and `ColorGradientIcon` when displaying category colors.
+- When adding category-color editing, present the existing color list rather than introducing a second color picker or color vocabulary.
+- Account and category editors use the shared, card-backed `MFColorGradientPicker`; its horizontal swatches bleed to the screen edges while keeping their initial content aligned with the form fields.
+- Transaction rows use a neutral `CategoryIconBadge` with a primary-tinted icon because transaction-list responses provide the category icon key but not category color data. Missing or unknown keys use the generic category icon.
+- Budget-details category rows use the server-provided icon key with the existing persisted color gradient; missing or unknown keys use the generic category icon.
+
+## Reusable Compose components
+
+| Component | Location | Use for |
+| --- | --- | --- |
+| `MFLoadingOverlay` | `ui/common/GlobalLoadingOverlay.kt` | Blocking, non-destructive loading over an existing layout |
+| `MFScaffoldWithBackNav` | `ui/common/MFScaffold.kt` | Screens with a consistent toolbar and back navigation |
+| `MFBottomSheet` | `ui/common/MFBottomSheet.kt` | Bottom-sheet title, dismissal, and standard spacing structure |
+| `TransactionDetailsBottomSheet` | `ui/transactions/details/TransactionDetailsBottomSheet.kt` | Transaction details with shared edit and delete actions |
+| `MFPrimaryButton` | `ui/common/MFButton.kt` | Primary submit/save actions |
+| `mfOutlinedTextFieldColors` | `ui/common/MFTextInput.kt` | Consistent container and border colors for outlined text inputs |
+| `MFColorGradientPicker` | `ui/common/ColorGradientComponents.kt` | Shared card-backed, edge-to-edge gradient selection for account and category editors |
+| `MFSelectionField` | `ui/common/MFSelectionField.kt` | Searchable bottom-sheet selection with optional item-leading content |
+| `ColorGradientIcon` | `ui/common/ColorGradientComponents.kt` | Category/account color-gradient icon treatment |
+| `CategoryIconBadge` | `ui/common/CategoryIconComponents.kt` | Category icon treatment for transaction and category rows |
+| `LocalSpacing` | `ui/theme` | Consistent spacing values instead of new hard-coded spacing scales |
+| `LocalLoadingState` | `ui/main/MainContract.kt` | Reporting screen loading state to the app-level blocking overlay |
+
+Before creating a new component, check this list and the `ui/common` package for an existing pattern. Extend a shared component when the behavior is genuinely common; keep feature-specific layout in the feature's Content composable.
+
+## Screen architecture
+
+Use the existing feature structure:
+
+1. Contract defines immutable state, events, and one-off effects.
+2. ViewModel handles events, invokes use cases, and exposes state/effects.
+3. Screen connects lifecycle, navigation, snackbar handling, and reusable sheets.
+4. Content renders state and receives explicit callbacks for user actions.
+5. Use cases call domain gateways; repositories and network data sources own API details.
+
+For mutations, model saving state explicitly, preserve the editor on failure, and refresh the current entity after success when the screen displays computed values.
+
+## Maintenance
+
+- Add new reusable components to the table with their location and intended use.
+- Record durable UI/UX decisions here instead of relying on a single implementation or conversation.
+- Remove or revise notes when the product decision changes.
+- Keep this document focused on behavior and patterns that future screens should follow.

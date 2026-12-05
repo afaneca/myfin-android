@@ -11,6 +11,7 @@
   - [App Architecture](#app-architecture)
 - [Getting Started](#getting-started)
 - [Contributing](#contributing)
+- [CI and Android releases](docs/ANDROID_RELEASES.md)
 
 ![image](/img/feature0.png)
  <p align="center">
@@ -65,6 +66,28 @@ This mobile app is already available on [**Play Store**](https://play.google.com
 For a demo, you can use the following auth data:
 - Username: demo
 - Password: demo
+
+## Self-hosted HTTPS with a private CA
+
+MyFin trusts Android's system CAs and CA certificates you install in Android's user certificate store, including in production builds. This trust applies to the app's HTTPS connections, including instance setup and login.
+
+1. Obtain your private CA's public certificate from your server administrator through a trusted channel. Import the CA certificate, not a private key or a client identity certificate.
+2. In Android Settings, search for **Install a certificate**, then choose **CA certificate** and select the file. The exact menu varies by device; it is usually under Security, Encryption & credentials. Android may require a screen lock and display a warning about the additional CA.
+3. Reopen MyFin and enter your server's HTTPS address. Its certificate must be valid for that hostname (or IP address), within its validity dates, and served with the required intermediate certificates.
+
+All user-installed CAs are trusted by MyFin, so install only CAs you trust. Remove a CA through Android's user credential settings when you no longer need it, then reopen the app. MyFin does not bypass certificate or hostname verification. Production builds require HTTPS; HTTP is allowed only in the development flavor.
+
+If a secure connection fails, check the server address, certificate chain, expiry, and device date. For a private CA, confirm its certificate is installed as a **CA certificate**, rather than a Wi-Fi or VPN certificate. A self-signed server certificate is not automatically trusted; using a private CA to sign your server certificate is the supported setup.
+
+### Certificate verification on a device
+
+Use a disposable device or emulator and a test server with a private CA. Check both instance setup and authenticated requests:
+
+- Before installing the CA, the HTTPS connection must fail.
+- After installing the CA and reopening the app, a valid server certificate must connect successfully.
+- A hostname mismatch, expired certificate, or certificate from a different untrusted CA must still fail.
+- After removing the CA and reopening the app, the connection must fail again.
+- Repeat with a production build; HTTP must remain blocked there. Publicly trusted HTTPS servers must continue to work.
 
 # Contributing
 This was never meant to be anything other than a little passion project of mine. However, if you're interested in taking this project and make it your own or add something to it, you're more than welcome to do so. Just get in touch :)
