@@ -14,6 +14,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val demoInstanceUrl = "https://api.demo.myfinbudget.com"
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
@@ -46,6 +47,7 @@ android {
             ?: "${versionMajor}.${versionMinor}.${versionPatch}"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        resValue("string", "demo_instance_url", demoInstanceUrl)
     }
 
     signingConfigs {
@@ -110,12 +112,12 @@ android {
             dimension = "env"
             applicationIdSuffix = ".dev"
             resValue("string", "app_name", "MyFin.dev")
-            resValue("string", "default_api_base_url", "https://api.demo.myfinbudget.com")
+            resValue("string", "default_api_base_url", demoInstanceUrl)
         }
         create("prod") {
             dimension = "env"
             resValue("string", "app_name", "MyFin")
-            resValue("string", "default_api_base_url", "https://api.demo.myfinbudget.com")
+            resValue("string", "default_api_base_url", demoInstanceUrl)
             signingConfig = signingConfigs.getByName("release")
         }
     }

@@ -70,6 +70,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Theme selection previews phone colors and MyFin colors and saves immediately. Android versions below 12 use the MyFin palette, with an explanation on the selection screen.
 - Instance setup accepts HTTPS origins with optional ports, defaults missing schemes to HTTPS, and rejects credentials, paths, queries, and fragments because current API routing uses the instance origin.
 - Probe the candidate address without authentication headers or saved-host rewriting. Require MyFin API metadata, preserve the entered URL on failure, and provide the setup guide both beside the input and in the connection-error dialog.
+- Offer a one-tap demo shortcut on instance setup that fills the public demo instance address. It only selects the address; the user still reviews it and confirms with the primary connect action.
 - Keep setup content scrollable with a constrained reading width and system/keyboard insets; pin the primary action below it and reset scrolling when changing steps. Restore the current step and URL across recreation; an interrupted probe can be retried.
 
 ### Inputs

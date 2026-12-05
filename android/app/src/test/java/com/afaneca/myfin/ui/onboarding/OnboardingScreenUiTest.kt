@@ -36,6 +36,25 @@ class OnboardingScreenUiTest : ComposeFlowTest() {
         }
     }
 
+    @Test fun demoShortcutFillsThePublicInstanceAndConnects() {
+        val gateway = FakeOnboarding()
+        val settings = FakeSettings()
+        val vm = own(OnboardingViewModel(SavedStateHandle(mapOf("step" to 2)),
+            CompleteOnboardingUseCase(gateway), SetUseDynamicThemeUseCase(settings), ObserveUseDynamicThemeUseCase(settings)))
+        var login = false
+        content { OnboardingScreen(goToLogin = { login = true }, viewModel = vm) }
+        compose.onNodeWithText("Connect and continue").assertIsNotEnabled()
+        compose.onNodeWithText("Use the demo instance").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction()).assertTextContains("https://api.demo.myfinbudget.com")
+        compose.runOnIdle { assertTrue(gateway.checked.isEmpty()) }
+        compose.onNodeWithText("Connect and continue").performClick()
+        compose.runOnIdle {
+            assertTrue(login)
+            assertEquals(listOf("https://api.demo.myfinbudget.com/"), gateway.checked)
+            assertEquals(gateway.checked, gateway.saved)
+        }
+    }
+
     @Test fun failedProbeOffersSetupGuideAndKeepsTheAddress() {
         val gateway = FakeOnboarding().apply { response = Result.Error(DomainError.Network) }
         val settings = FakeSettings()

@@ -281,6 +281,7 @@
     <string name="onboarding_instance_body">Introduza o endereço da sua instância da API MyFin para ligar as suas finanças.</string>
     <string name="onboarding_url_hint">Endereço HTTPS, com porta opcional.</string>
     <string name="onboarding_instance_help">Ainda não conhece o MyFin ou precisa de uma instância da API?</string>
+    <string name="onboarding_use_demo_instance">Usar a instância de demonstração</string>
     <string name="onboarding_setup_guide">Ler o guia de configuração</string>
     <string name="onboarding_connect">Ligar e continuar</string>
     <string name="onboarding_connecting">Aguarde…</string>

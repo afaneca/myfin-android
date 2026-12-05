@@ -219,15 +219,25 @@ fun OnboardingContent(
                         }
                         OnboardingContract.Step.Instance -> {
                             Heading(R.string.onboarding_instance_title, R.string.onboarding_instance_body)
-                            MFTextInput(
-                                value = state.apiUrl,
-                                onValueChange = { onEvent(OnboardingContract.Event.UrlChanged(it)) },
-                                label = stringResource(R.string.onboarding_url_label),
-                                modifier = Modifier.fillMaxWidth(), enabled = !state.isLoading,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                                placeholder = { Text("https://api.example.com") },
-                                supportingText = { Text(stringResource(R.string.onboarding_url_hint)) },
-                            )
+                            val demoInstanceUrl = stringResource(R.string.demo_instance_url)
+                            Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+                                MFTextInput(
+                                    value = state.apiUrl,
+                                    onValueChange = { onEvent(OnboardingContract.Event.UrlChanged(it)) },
+                                    label = stringResource(R.string.onboarding_url_label),
+                                    modifier = Modifier.fillMaxWidth(), enabled = !state.isLoading,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                                    placeholder = { Text("https://api.example.com") },
+                                    supportingText = { Text(stringResource(R.string.onboarding_url_hint)) },
+                                )
+                                TextButton(
+                                    onClick = { onEvent(OnboardingContract.Event.UrlChanged(demoInstanceUrl)) },
+                                    enabled = !state.isLoading,
+                                    contentPadding = PaddingValues(0.dp),
+                                ) {
+                                    Text(stringResource(R.string.onboarding_use_demo_instance))
+                                }
+                            }
                             Column(verticalArrangement = Arrangement.spacedBy(spacing.extraSmall)) {
                                 Text(
                                     stringResource(R.string.onboarding_instance_help),

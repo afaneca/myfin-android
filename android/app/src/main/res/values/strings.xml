@@ -283,6 +283,7 @@
     <string name="onboarding_instance_body">Enter the address of your MyFin API instance to connect your finances.</string>
     <string name="onboarding_url_hint">HTTPS address, with an optional port.</string>
     <string name="onboarding_instance_help">New to MyFin or need an API instance?</string>
+    <string name="onboarding_use_demo_instance">Use the demo instance</string>
     <string name="onboarding_setup_guide">Read the setup guide</string>
     <string name="onboarding_connect">Connect and continue</string>
     <string name="onboarding_connecting">Please wait…</string>
