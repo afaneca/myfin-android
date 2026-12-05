@@ -70,6 +70,11 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 
 - Use `mfOutlinedTextFieldColors()` for every `OutlinedTextField` so text inputs share the filled `surfaceContainer` background and `outlineVariant` border used by selection fields. Focus and error states keep their contextual border colors.
 
+### App color theme
+
+- Base the built-in MyFin palettes on the web app's standard themes. Use blue for primary actions, green and teal for supporting accents, white cards on a cool light canvas, and layered slate surfaces in dark mode.
+- Use the Material color roles for shared components so they also respond to Android's wallpaper-derived colors when users choose Phone colors.
+
 ### Categories and color
 
 - Category icons use the category's persisted frontend color selection. Do not derive a new color from the category name, position, or transaction data.
