@@ -5,9 +5,10 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Release stage
+        description: Release uploads to internal testing, then waits for production approval
         type: choice
-        options: [verify-auth, internal, production-review]
+        options: [release, internal, production-review, verify-auth]
+        default: release
         required: true
       release_tag:
         description: Release stages only - exact draft tag (for example 3.0.0)
@@ -16,7 +17,7 @@ on:
         description: Release stages only - unique Play version code (reuse for production review)
         type: string
       pr_number:
-        description: Optional trusted, same-repository PR targeting main (internal stage only)
+        description: Optional trusted, same-repository PR targeting main (release and internal only)
         type: string
 
 permissions:
@@ -62,7 +63,8 @@ jobs:
         run: python scripts/android_release.py verify-auth
 
   internal:
-    if: inputs.operation == 'internal' && github.ref == 'refs/heads/main'
+    name: Upload to internal testing
+    if: github.ref == 'refs/heads/main' && (inputs.operation == 'release' || inputs.operation == 'internal')
     runs-on: ubuntu-latest
     environment: play-internal
     timeout-minutes: 45
@@ -153,12 +155,18 @@ jobs:
         run: python scripts/android_release.py attach
 
   production:
-    if: inputs.operation == 'production-review' && github.ref == 'refs/heads/main'
+    name: Submit for production review
+    needs: internal
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      ((inputs.operation == 'release' && needs.internal.result == 'success') ||
+       (inputs.operation == 'production-review' && needs.internal.result == 'skipped'))
     runs-on: ubuntu-latest
     environment: play-production
     timeout-minutes: 10
     permissions:
-      contents: read
+      # GitHub requires write access to see draft releases and download their assets.
+      contents: write
       id-token: write
     env:
       GH_TOKEN: ${{ github.token }}

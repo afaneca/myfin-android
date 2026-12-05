@@ -3,6 +3,7 @@
 import json
 import re
 import os
+import subprocess
 import sys
 from pathlib import Path
 import tempfile
@@ -181,6 +182,14 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(manifest["bundleSha256"], release.digest(bundle))
             finally:
                 os.chdir(previous)
+
+    @patch.object(release, "gh")
+    @patch.object(release.Path, "mkdir")
+    def test_production_explains_manifest_download_failure(self, mkdir, gh):
+        gh.side_effect = subprocess.CalledProcessError(1, "gh")
+
+        with self.assertRaisesRegex(ValueError, r"android-release\.json for release 3\.0\.0.*version 30001"):
+            release.verify_production()
 
     @patch.object(release, "gh")
     @patch.object(release, "api")

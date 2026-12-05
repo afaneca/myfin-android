@@ -103,8 +103,9 @@ The app must already exist in Play Console. These workflows use application ID
 provides `GITHUB_TOKEN` automatically.
 
 Environments **play-internal** and **play-production** restrict release operations
-to workflows dispatched from `main`. Add required reviewers if desired; a sole
-maintainer must leave self-review enabled. Repository secrets work for both.
+to workflows dispatched from `main`. Configure a required reviewer on
+**play-production** so promotion waits for approval. Leave **Prevent self-review**
+off if the same maintainer starts and approves the run. Repository secrets work for both.
 If using environment secrets instead, put signing secrets in `play-internal`.
 If using environment variables instead of repository variables, put both Google
 variables in both environments. Environment values override repository values.
@@ -114,7 +115,8 @@ variables in both environments. Environment values override repository values.
 Once this workflow is merged into `main`, open **Actions → Android release →
 Run workflow**, choose branch **main** and operation **verify-auth**. Leave the
 release tag, version code, and PR number empty. The workflow checks both release
-environments sequentially. It authenticates, opens a temporary Play edit, reads
+environments sequentially. The production environment check also waits for approval.
+It authenticates, opens a temporary Play edit, reads
 tracks, and deletes the edit without committing. It does not upload a build or
 change release assignments. Opening an edit invalidates another active edit for
 the same service account, so avoid other Play automation using that account while
@@ -130,7 +132,8 @@ several minutes to propagate.
 
 Merge the workflow setup into `main` first. For **Actions → Android release → Run workflow**:
 
-1. Select branch **main** and operation **internal**.
+1. Select branch **main** and operation **release**. Choose **internal** to upload
+   a test build without queuing a production job.
 2. Enter the exact draft release tag created by Release Drafter, e.g. `3.0.0`.
    Rename the draft tag first if its suggested version differs from the app release.
 3. Enter a version code greater than every code already uploaded to Google Play.
@@ -160,11 +163,19 @@ Android assets removed before retrying. Never change an already published tag.
 
 ## Submit the tested build for production review
 
-Test the internal release, merge the exact PR, then dispatch from **main** with
-operation **production-review**, the same release tag and the same version code.
-Leave the PR number empty. Production promotion downloads the build manifest,
-verifies the tag and merged content, confirms that exact version is active in
-internal testing, and submits it to production without rebuilding or reuploading.
+The **release** run waits for approval after the internal upload and draft assets
+succeed. Test the build and merge the exact PR if you supplied one. In the same
+GitHub Actions run, click **Review deployments**, select **play-production**, and
+click **Approve and deploy**. The waiting run holds the Play release concurrency
+group. Cancel or reject it if you need to prepare a different version.
+
+For a build prepared with **internal**, or if the original run is no longer waiting,
+dispatch **production-review** from **main** with the same tag and version code.
+Leave the PR number empty and approve the production job in that run.
+
+Production downloads the build manifest, verifies the tag and merged content,
+confirms that exact version is active in internal testing, and submits it to
+production without rebuilding or reuploading.
 Squash/rebase merges are accepted only when the merged tree matches the tested
 source; otherwise prepare a new version from `main` and test it first.
 
