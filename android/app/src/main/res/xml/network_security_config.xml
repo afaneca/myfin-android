@@ -2,6 +2,7 @@
 <network-security-config>
     <base-config xmlns:tools="http://schemas.android.com/tools"
         cleartextTrafficPermitted="false">
+        <!-- Self-hosted instances may use a CA installed by the device owner. -->
         <trust-anchors tools:ignore="AcceptsUserCertificates">
             <certificates src="system" />
             <certificates src="user" />
