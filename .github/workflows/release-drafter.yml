@@ -34,7 +34,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          count=$(gh api "repos/$GH_REPO/releases" --paginate --jq '[.[] | select(.draft) | .assets[]? | select(.name == "android-release.json")] | length' | awk '{sum += $1} END {print sum+0}')
+          count=$(gh api "repos/$GH_REPO/releases" --paginate --jq '
+            [.[] | select(.draft) |
+              select((.target_commitish // "" | test("^[0-9a-f]{40}$")) or
+                     any(.assets[]?; .name == "android-release.json"))] | length
+          ' | awk '{sum += $1} END {print sum+0}')
           if [ "$count" -gt 0 ]; then
             echo "frozen=true" >> "$GITHUB_OUTPUT"
             echo "Preserving the prepared Android draft until it is published."

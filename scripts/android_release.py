@@ -77,11 +77,16 @@ def resolve():
         checked_commit(pr["merge_commit_sha"], fallback_sha=sha)
     else:
         sha = os.environ["GITHUB_SHA"]
-        checked_commit(sha)
-    # An existing tag must already identify this exact commit. A draft may have no tag yet.
+    # A previous attempt may have pinned the draft and tag before attaching its assets.
     refs = api("git/matching-refs/tags/" + tag)
     if any(ref["ref"] == f"refs/tags/{tag}" for ref in refs):
-        require(api(f"commits/{tag}")["sha"] == sha, "Existing release tag points to a different commit")
+        tagged_sha = api(f"commits/{tag}")["sha"]
+        if not number and tagged_sha != sha and draft["targetCommitish"] == tagged_sha:
+            require(is_on_main(tagged_sha), "Pinned release source is not on main")
+            sha = tagged_sha
+        require(tagged_sha == sha, "Existing release tag points to a different commit")
+    if not number:
+        checked_commit(sha)
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         output.write(f"sha={sha}\n")
     print(f"Validated source {sha} for draft {tag}")
@@ -128,7 +133,10 @@ def attach():
     else:
         api("git/refs", "--method", "POST", "-f", f"ref=refs/tags/{tag}",
             "-f", f"sha={manifest['sourceSha']}")
-    api(f"releases/{draft['databaseId']}", "--method", "PATCH", "-f", f"target_commitish={manifest['sourceSha']}")
+    # GitHub assigns a placeholder tag when this update omits tag_name.
+    updated = api(f"releases/{draft['databaseId']}", "--method", "PATCH",
+                  "-f", f"tag_name={tag}", "-f", f"target_commitish={manifest['sourceSha']}")
+    require(updated["draft"] and updated["tag_name"] == tag, "GitHub did not preserve the draft release tag")
     # No --clobber: a tested release is never silently replaced.
     gh("release", "upload", tag, *(str(p) for p in sorted(Path("release-assets").iterdir())))
     print(f"Attached signed APKs and provenance to draft {tag}")
