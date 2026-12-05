@@ -1,0 +1,2 @@
+fastlane/metadata/android/en-US/images/featureGraphic.png filter=lfs diff=lfs merge=lfs -text
+fastlane/metadata/android/en-US/images/*Screenshots/*.png filter=lfs diff=lfs merge=lfs -text

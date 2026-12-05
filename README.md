@@ -13,19 +13,25 @@
 - [Contributing](#contributing)
 - [CI and Android releases](docs/ANDROID_RELEASES.md)
 
-![image](/img/feature0.png)
- <p align="center">
-  <img src="/img/0.jpg" width="15%"></img>
-  <img src="/img/1.jpg" width="15%"></img>
-  <img src="/img/2.jpg" width="15%"></img>
-  <img src="/img/3.jpg" width="15%"></img>
-  <img src="/img/4.jpg" width="15%"></img>
-  <img src="/img/5.jpg" width="15%"></img>
-  <img src="/img/6.jpg" width="15%"></img>
-  <img src="/img/7.jpg" width="15%"></img>
-  <img src="/img/8.jpg" width="15%"></img>
-  <img src="/img/9.jpg" width="15%"></img>
-  <img src="/img/10.jpg" width="15%"></img> 
+![MyFin Budget logo, tagline, and dark-mode finance charts](img/featureGraphic.png)
+
+<p align="center">
+  <img src="img/01-overview-dark.png" width="23%" alt="MyFin dashboard in dark mode">
+  <img src="img/02-transactions-dark.png" width="23%" alt="Transactions in dark mode">
+  <img src="img/03-budget-detail-dark.png" width="23%" alt="Monthly budget details in dark mode">
+  <img src="img/04-stats-dark.png" width="23%" alt="Financial overview and projected balance in dark mode">
+</p>
+
+<p align="center">
+  <img src="img/05-accounts-dark.png" width="23%" alt="Account balances in dark mode">
+  <img src="img/06-add-transaction-dark.png" width="23%" alt="Add transaction form in dark mode">
+  <img src="img/07-budgets-light.png" width="23%" alt="Monthly budgets in light mode">
+  <img src="img/08-categories-light.png" width="23%" alt="Spending categories in light mode">
+</p>
+
+<p align="center">
+  <img src="img/7-inch-budget-detail-dark.png" width="35%" alt="Budget details on a 7-inch tablet in dark mode">
+  <img src="img/10-inch-stats-dark.png" width="35%" alt="Financial and spending charts on a 10-inch tablet in dark mode">
 </p>
 
 # About MyFin
