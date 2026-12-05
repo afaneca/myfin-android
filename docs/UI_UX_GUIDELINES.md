@@ -55,6 +55,10 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - For password and biometric login, report TLS handshake and peer-verification failures with the localized secure-connection message, including private CA installation guidance. Keep these errors separate from invalid credentials.
 - Document certificate installation and removal in the README; Android Settings owns certificate management.
 
+### Settings
+
+- Settings opens the privacy policy in the browser and shows third-party notices in the in-app Open source licenses activity.
+
 ### First-run setup
 
 - Keep onboarding minimal: no step counter or progress bar, a vertically centered, logo-led welcome, compact theme choices with a subtle selected surface, and plain inline setup help. Subsequent screens use a back button and small wordmark above aligned headings and inputs.

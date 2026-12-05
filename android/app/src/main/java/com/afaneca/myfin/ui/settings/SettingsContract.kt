@@ -29,6 +29,8 @@ object SettingsContract {
     sealed interface Event {
         data object Init : Event
         data object BackClicked : Event
+        data object PrivacyPolicyClicked : Event
+        data object OpenSourceLicensesClicked : Event
         data class BaseApiUrlUpdated(val input: String) : Event
         data class UseDynamicThemeUpdated(val input: Boolean) : Event
     }
@@ -39,6 +41,8 @@ object SettingsContract {
     sealed interface Effect {
         data object GoBack : Effect
         data object GoToLogin : Effect
+        data object OpenPrivacyPolicy : Effect
+        data object OpenSourceLicenses : Effect
         data object ShowInvalidUrlError : Effect
         data class ShowGenericError(@StringRes val errorMessage: Int? = null) : Effect
     }

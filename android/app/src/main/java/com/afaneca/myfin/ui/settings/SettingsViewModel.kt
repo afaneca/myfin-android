@@ -34,6 +34,14 @@ class SettingsViewModel @Inject constructor(
                 _effect.tryEmit(SettingsContract.Effect.GoBack)
             }
 
+            SettingsContract.Event.PrivacyPolicyClicked -> {
+                _effect.tryEmit(SettingsContract.Effect.OpenPrivacyPolicy)
+            }
+
+            SettingsContract.Event.OpenSourceLicensesClicked -> {
+                _effect.tryEmit(SettingsContract.Effect.OpenSourceLicenses)
+            }
+
             is SettingsContract.Event.BaseApiUrlUpdated -> {
                 val normalizedUrl = CompleteOnboardingUseCase.normalizeUrl(event.input)
                 if (normalizedUrl == null) _effect.tryEmit(SettingsContract.Effect.ShowInvalidUrlError)

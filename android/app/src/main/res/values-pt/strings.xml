@@ -28,6 +28,9 @@
     <string name="settings_use_dynamic_theme_label">Utilizar tema dinâmico</string>
     <string name="settings_use_dynamic_theme_description">Aplicar tema dinâmico de cores</string>
     <string name="settings_toolbar_title">Configurações</string>
+    <string name="settings_privacy_policy">Política de privacidade</string>
+    <string name="settings_privacy_policy_open_error">Não foi possível abrir a política de privacidade. Não há um navegador disponível.</string>
+    <string name="settings_open_source_licenses">Licenças de código aberto</string>
     <string name="error_invalid_url_format">Formato de URL inválido</string>
     <string name="stats">Estatísticas</string>
     <string name="stats_toolbar_title">Estatísticas</string>

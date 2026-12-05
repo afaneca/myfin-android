@@ -5,6 +5,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     id("jacoco")
     alias(libs.plugins.android.application)
+    alias(libs.plugins.aboutlibraries.android)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.parcelize)
@@ -152,6 +153,7 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.timber)
     implementation(libs.androidx.core.splashscreen)
+    implementation(libs.aboutlibraries.compose)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

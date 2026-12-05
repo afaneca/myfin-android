@@ -28,6 +28,9 @@
     <string name="settings_use_dynamic_theme_label">Use dynamic theme</string>
     <string name="settings_use_dynamic_theme_description">Apply dynamic color theming</string>
     <string name="settings_toolbar_title">Settings</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_privacy_policy_open_error">Couldn’t open the privacy policy. No browser is available.</string>
+    <string name="settings_open_source_licenses">Open source licenses</string>
     <string name="error_invalid_url_format">Invalid URL format</string>
     <string name="stats">Stats</string>
     <string name="stats_toolbar_title">Stats</string>

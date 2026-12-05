@@ -1,11 +1,19 @@
 package com.afaneca.myfin.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.R
@@ -17,11 +25,14 @@ fun SettingsContent(
     uiState: SettingsContract.MainState,
     onBaseApiUrlChange: (String) -> Unit,
     onDynamicThemeChange: (Boolean) -> Unit,
+    onPrivacyPolicyClick: () -> Unit,
+    onOpenSourceLicensesClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(LocalSpacing.current.medium),
     ) {
         // API URL Setting
@@ -112,6 +123,25 @@ fun SettingsContent(
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(LocalSpacing.current.medium))
+
+        val legalItemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
+        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ListItem(
+                modifier = Modifier.clickable(role = Role.Button, onClick = onPrivacyPolicyClick),
+                headlineContent = { Text(stringResource(R.string.settings_privacy_policy)) },
+                trailingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
+                colors = legalItemColors,
+            )
+            HorizontalDivider()
+            ListItem(
+                modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSourceLicensesClick),
+                headlineContent = { Text(stringResource(R.string.settings_open_source_licenses)) },
+                trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                colors = legalItemColors,
+            )
+        }
     }
 }
 
@@ -126,6 +156,8 @@ fun SettingsContentPreview() {
             ),
             onBaseApiUrlChange = {},
             onDynamicThemeChange = {},
+            onPrivacyPolicyClick = {},
+            onOpenSourceLicensesClick = {},
         )
     }
 }

@@ -1,5 +1,7 @@
 package com.afaneca.myfin.ui.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.annotation.StringRes
@@ -14,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -25,6 +28,8 @@ import com.afaneca.myfin.ui.common.MFScaffoldWithBackNav
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+
+private const val PRIVACY_POLICY_URL = "https://blog.afaneca.com/myfin-privacy-policy/"
 
 @Composable
 fun SettingsScreen(
@@ -78,6 +83,19 @@ fun SettingsScreen(
                     }
                     is SettingsContract.Effect.ShowGenericError -> showGenericError(effect.errorMessage)
                     SettingsContract.Effect.ShowInvalidUrlError -> showInvalidUrlError()
+                    SettingsContract.Effect.OpenPrivacyPolicy -> {
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, PRIVACY_POLICY_URL.toUri()))
+                        } catch (_: ActivityNotFoundException) {
+                            showGenericError(R.string.settings_privacy_policy_open_error)
+                        }
+                    }
+                    SettingsContract.Effect.OpenSourceLicenses -> {
+                        context.startActivity(
+                            Intent(context, OpenSourceLicensesActivity::class.java)
+                                .putExtra(OpenSourceLicensesActivity.EXTRA_DYNAMIC_THEME, uiState.useDynamicTheme),
+                        )
+                    }
                 }
             }
     }
@@ -94,6 +112,8 @@ fun SettingsScreen(
                 .consumeWindowInsets(padding),
             onBaseApiUrlChange = ::onBaseApiUrlChange,
             onDynamicThemeChange = ::onDynamicThemeChange,
+            onPrivacyPolicyClick = { viewModel.triggerEvent(SettingsContract.Event.PrivacyPolicyClicked) },
+            onOpenSourceLicensesClick = { viewModel.triggerEvent(SettingsContract.Event.OpenSourceLicensesClicked) },
         )
     }
 }
