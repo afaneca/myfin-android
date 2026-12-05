@@ -76,6 +76,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 ### Inputs
 
 - Use `mfOutlinedTextFieldColors()` for every `OutlinedTextField` so text inputs share the filled `surfaceContainer` background and `outlineVariant` border used by selection fields. Focus and error states keep their contextual border colors.
+- Selection fields use `labelMedium` for field labels and `bodyLarge` for values. Labels and placeholders use a muted color.
 
 ### App color theme
 
