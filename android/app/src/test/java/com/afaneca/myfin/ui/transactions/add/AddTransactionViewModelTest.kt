@@ -1,23 +1,30 @@
 package com.afaneca.myfin.ui.transactions.add
 
-import com.afaneca.myfin.domain.common.Result
-import com.afaneca.myfin.domain.error.DomainError
-import com.afaneca.myfin.domain.model.AddTransactionFormData
-import com.afaneca.myfin.domain.model.AutoCatSuggestion
-import com.afaneca.myfin.domain.model.FilteredResultsByPage
-import com.afaneca.myfin.domain.model.Transaction
+import com.afaneca.myfin.budgets.budgetTransaction
 import com.afaneca.myfin.domain.model.TransactionType
-import com.afaneca.myfin.domain.repository.TransactionGateway
 import com.afaneca.myfin.domain.usecase.AddTransactionUseCase
 import com.afaneca.myfin.domain.usecase.AutoCategorizeTransactionUseCase
 import com.afaneca.myfin.domain.usecase.GetAddTransactionFormDataUseCase
 import com.afaneca.myfin.domain.usecase.UpdateTransactionUseCase
+import com.afaneca.myfin.testing.FakeTransactions
+import com.afaneca.myfin.testing.MainDispatcherRule
+import com.afaneca.myfin.ui.transactions.add.AddTransactionContract.Event
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.math.BigDecimal
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AddTransactionViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     @Test
     fun initialFormHasNoChanges() {
@@ -27,11 +34,11 @@ class AddTransactionViewModelTest {
     @Test
     fun firstUserEditMarksFormAsChanged() {
         val events = listOf(
-            AddTransactionContract.Event.DescriptionUpdated("Lunch"),
-            AddTransactionContract.Event.AmountUpdated(BigDecimal.TEN),
-            AddTransactionContract.Event.DateUpdated(1_722_556_800),
-            AddTransactionContract.Event.IsEssentialUpdated(true),
-            AddTransactionContract.Event.TypeUpdated(TransactionType.INCOME),
+            Event.DescriptionUpdated("Lunch"),
+            Event.AmountUpdated(BigDecimal.TEN),
+            Event.DateUpdated(1_722_556_800),
+            Event.IsEssentialUpdated(true),
+            Event.TypeUpdated(TransactionType.INCOME),
         )
 
         events.forEach { event ->
@@ -42,66 +49,57 @@ class AddTransactionViewModelTest {
             assertTrue("Expected $event to mark the form as changed", viewModel.mainState.value.hasChanges)
         }
     }
-    private fun createViewModel() = AddTransactionViewModel(
-        getFormDataUseCase = GetAddTransactionFormDataUseCase(unusedGateway),
-        addTransactionUseCase = AddTransactionUseCase(unusedGateway),
-        autoCatUseCase = AutoCategorizeTransactionUseCase(unusedGateway),
-        updateTransactionUseCase = UpdateTransactionUseCase(unusedGateway),
-    )
 
-    private val unusedGateway = object : TransactionGateway {
-        override suspend fun getTransactionsListByPage(
-            page: Int,
-            pageSize: Int,
-            query: String?,
-            month: Int?,
-            year: Int?,
-        ): Result<FilteredResultsByPage<Transaction>, DomainError> = error("Not used")
+    @Test
+    fun descriptionOnlyEditKeepsArchivedCategory() = runTest {
+        val gateway = FakeTransactions()
+        val archivedCategory = gateway.form.categories.single { !it.isActive }
+        val transaction = budgetTransaction().copy(
+            categoriesCategoryId = archivedCategory.categoryId.toString(),
+            categoryName = archivedCategory.name,
+        )
+        val viewModel = createViewModel(gateway)
 
-        override suspend fun getTransactionsForCategoryInMonth(
-            month: Int,
-            year: Int,
-            categoryId: Int,
-            type: TransactionType,
-        ): Result<List<Transaction>, DomainError> = error("Not used")
+        viewModel.triggerEvent(Event.Init(transaction))
+        runCurrent()
 
-        override suspend fun getAddTransactionFormData(): Result<AddTransactionFormData, DomainError> =
-            error("Not used")
+        assertEquals(archivedCategory, viewModel.mainState.value.category)
+        assertFalse(archivedCategory in viewModel.mainState.value.availableCategories)
+        viewModel.triggerEvent(Event.DescriptionUpdated("Updated description"))
+        viewModel.triggerEvent(Event.SaveClicked)
+        runCurrent()
 
-        override suspend fun addTransaction(
-            type: TransactionType,
-            amount: BigDecimal,
-            description: String?,
-            entityId: Int?,
-            accountFromId: Int?,
-            accountToId: Int?,
-            categoryId: Int?,
-            dateTimestamp: Long,
-            isEssential: Boolean,
-        ): Result<Unit, DomainError> = error("Not used")
-
-        override suspend fun updateTransaction(
-            transactionId: Int,
-            type: TransactionType,
-            amount: BigDecimal,
-            description: String?,
-            entityId: Int?,
-            accountFromId: Int?,
-            accountToId: Int?,
-            categoryId: Int?,
-            dateTimestamp: Long,
-            isEssential: Boolean,
-        ): Result<Unit, DomainError> = throw NotImplementedError()
-
-        override suspend fun deleteTransaction(transactionId: Int): Result<Unit, DomainError> =
-            error("Not used")
-
-        override suspend fun autoCategorizeTransaction(
-            description: String,
-            amount: BigDecimal,
-            accountFromId: Int,
-            accountToId: Int,
-        ): Result<AutoCatSuggestion, DomainError> = error("Not used")
+        val write = gateway.writes.single()
+        assertEquals(transaction.transactionId, write.id)
+        assertEquals("Updated description", write.description)
+        assertEquals(archivedCategory.categoryId, write.categoryId)
     }
-}
 
+    @Test
+    fun explicitCategoryClearDoesNotRestoreArchivedCategory() = runTest {
+        val gateway = FakeTransactions()
+        val archivedCategory = gateway.form.categories.single { !it.isActive }
+        val transaction = budgetTransaction().copy(
+            categoriesCategoryId = archivedCategory.categoryId.toString(),
+            categoryName = archivedCategory.name,
+        )
+        val viewModel = createViewModel(gateway)
+
+        viewModel.triggerEvent(Event.Init(transaction))
+        runCurrent()
+
+        assertEquals(archivedCategory, viewModel.mainState.value.category)
+        viewModel.triggerEvent(Event.CategoryUpdated(null))
+        viewModel.triggerEvent(Event.SaveClicked)
+        runCurrent()
+
+        assertNull(gateway.writes.single().categoryId)
+    }
+
+    private fun createViewModel(gateway: FakeTransactions = FakeTransactions()) = AddTransactionViewModel(
+        getFormDataUseCase = GetAddTransactionFormDataUseCase(gateway),
+        addTransactionUseCase = AddTransactionUseCase(gateway),
+        autoCatUseCase = AutoCategorizeTransactionUseCase(gateway),
+        updateTransactionUseCase = UpdateTransactionUseCase(gateway),
+    )
+}

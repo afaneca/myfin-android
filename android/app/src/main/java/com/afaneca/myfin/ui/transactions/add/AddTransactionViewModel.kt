@@ -278,7 +278,6 @@ class AddTransactionViewModel @Inject constructor(
                         )
                     }
                     val availableAccounts = mainState.value.availableAccounts
-                    val availableCategories = mainState.value.availableCategories
                     val availableEntities = mainState.value.availableEntities
                     val originalTransaction = transactionBeingEdited
                     val accountFrom = originalTransaction?.accountsAccountFromId?.let { id ->
@@ -288,7 +287,7 @@ class AddTransactionViewModel @Inject constructor(
                         availableAccounts.find { it.id.toString() == id }
                     }
                     val category = originalTransaction?.categoriesCategoryId?.let { id ->
-                        availableCategories.find { it.categoryId.toString() == id }
+                        result.data.categories.find { it.categoryId.toString() == id }
                     }
                     val entity = originalTransaction?.entityId?.let { id ->
                         availableEntities.find { it.entityId.toString() == id }
