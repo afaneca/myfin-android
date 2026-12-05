@@ -33,6 +33,7 @@ object SettingsContract {
         data object OpenSourceLicensesClicked : Event
         data class BaseApiUrlUpdated(val input: String) : Event
         data class UseDynamicThemeUpdated(val input: Boolean) : Event
+        data class LanguageSelected(val language: AppLanguage) : Event
     }
 
     /**
@@ -43,6 +44,7 @@ object SettingsContract {
         data object GoToLogin : Effect
         data object OpenPrivacyPolicy : Effect
         data object OpenSourceLicenses : Effect
+        data class ApplyLanguage(val language: AppLanguage) : Effect
         data object ShowInvalidUrlError : Effect
         data class ShowGenericError(@StringRes val errorMessage: Int? = null) : Effect
     }

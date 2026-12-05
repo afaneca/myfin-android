@@ -26,7 +26,7 @@ import com.afaneca.myfin.ui.common.MFSecondaryButton
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
 import com.afaneca.myfin.ui.utils.colorGradientColors
-import com.afaneca.myfin.ui.utils.formatAsCurrency
+import com.afaneca.myfin.ui.utils.formatLocalizedCurrency
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -72,7 +72,7 @@ fun BudgetCategoryDetailsContent(
                 verticalArrangement = Arrangement.spacedBy(spacing.small),
             ) {
                 PlannedAmountMetric(
-                    value = state.originalPlannedAmount.formatAsCurrency(
+                    value = state.originalPlannedAmount.formatLocalizedCurrency(
                         currency,
                         SigningBehaviour.NEGATIVE_ONLY,
                     ),
@@ -81,7 +81,7 @@ fun BudgetCategoryDetailsContent(
                 )
                 CategoryMetric(
                     label = stringResource(R.string.budget_category_current_amount),
-                    value = state.currentAmount.formatAsCurrency(
+                    value = state.currentAmount.formatLocalizedCurrency(
                         currency,
                         SigningBehaviour.NEGATIVE_ONLY,
                     ),

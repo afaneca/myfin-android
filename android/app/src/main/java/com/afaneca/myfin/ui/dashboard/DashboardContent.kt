@@ -57,9 +57,9 @@ import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.FormattedCurrency
 import com.afaneca.myfin.ui.utils.SigningBehaviour
-import com.afaneca.myfin.ui.utils.formatAsCurrency
-import com.afaneca.myfin.ui.utils.formatAsCurrencyParts
-import com.afaneca.myfin.ui.utils.toDisplayDate
+import com.afaneca.myfin.ui.utils.formatLocalizedCurrency
+import com.afaneca.myfin.ui.utils.formatLocalizedCurrencyParts
+import com.afaneca.myfin.ui.utils.toLocalizedDisplayDate
 import java.math.BigDecimal
 
 @androidx.compose.material3.ExperimentalMaterial3Api
@@ -267,7 +267,7 @@ private fun BalanceHeroCard(
                 )
             }
             CurrencyAmount(
-                value = digest.netWorth.formatAsCurrencyParts(digest.currency),
+                value = digest.netWorth.formatLocalizedCurrencyParts(digest.currency),
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
@@ -366,7 +366,7 @@ private fun BalanceMetricCard(
                 )
             }
             CurrencyAmount(
-                value = value.formatAsCurrencyParts(currency),
+                value = value.formatLocalizedCurrencyParts(currency),
                 style = MaterialTheme.typography.titleLarge,
             )
         }
@@ -488,7 +488,7 @@ private fun RecentTransactionRow(
     val subtitle = listOfNotNull(
         transaction.categoryName?.takeIf { it.isNotBlank() },
         transaction.entityName?.takeIf { it.isNotBlank() },
-        transaction.dateTimestamp.toDisplayDate("dd MMM"),
+        transaction.dateTimestamp.toLocalizedDisplayDate("dd MMM"),
     ).joinToString(" · ")
 
     Row(
@@ -536,7 +536,7 @@ private fun RecentTransactionRow(
         }
         Spacer(modifier = Modifier.width(LocalSpacing.current.small))
         Text(
-            text = transaction.amount.formatAsCurrency(
+            text = transaction.amount.formatLocalizedCurrency(
                 currency = transaction.currency ?: currency,
                 signingBehaviour = signingBehaviour,
             ),

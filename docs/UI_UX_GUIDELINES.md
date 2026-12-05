@@ -57,6 +57,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 
 ### Settings
 
+- Offer System default, English, and Português in the app language picker. Share the preference with Android's app language settings on Android 13 and later, and refresh the current screen in place when it changes.
 - Settings opens the privacy policy in the browser and shows third-party notices in the in-app Open source licenses activity.
 
 ### First-run setup

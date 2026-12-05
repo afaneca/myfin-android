@@ -28,6 +28,10 @@
     <string name="settings_use_dynamic_theme_label">Use dynamic theme</string>
     <string name="settings_use_dynamic_theme_description">Apply dynamic color theming</string>
     <string name="settings_toolbar_title">Settings</string>
+    <string name="settings_language_label">App language</string>
+    <string name="settings_language_system_default">System default</string>
+    <string name="settings_language_english" translatable="false">English</string>
+    <string name="settings_language_portuguese" translatable="false">Português</string>
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_privacy_policy_open_error">Couldn’t open the privacy policy. No browser is available.</string>
     <string name="settings_open_source_licenses">Open source licenses</string>

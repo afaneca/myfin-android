@@ -53,8 +53,9 @@ import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
-import com.afaneca.myfin.ui.utils.formatAsCurrency
-import com.afaneca.myfin.ui.utils.toDisplayDate
+import com.afaneca.myfin.ui.utils.formatLocalizedCurrency
+import com.afaneca.myfin.ui.utils.toLocalDayKey
+import com.afaneca.myfin.ui.utils.toLocalizedDisplayDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -141,7 +142,7 @@ fun TransactionListContent(
                         state = listState,
                     ) {
                         groupedList.forEach { (date, transactionList) ->
-                            stickyHeader(contentType = String) {
+                            stickyHeader(key = "date-$date", contentType = String) {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -155,7 +156,7 @@ fun TransactionListContent(
                                                 horizontal = LocalSpacing.current.default,
                                             ),
                                         style = MaterialTheme.typography.labelMedium,
-                                        text = date,
+                                        text = transactionList.first().dateTimestamp.toLocalizedDisplayDate(),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
@@ -364,7 +365,7 @@ private fun AmountValue(
         ) {
             Text(
                 style = MaterialTheme.typography.labelLarge,
-                text = amount.formatAsCurrency(
+                text = amount.formatLocalizedCurrency(
                     currency = transaction.currency,
                     signingBehaviour = signingBehaviour,
                 ),
@@ -469,7 +470,7 @@ fun TransactionListPreview() {
                         isEssential = false,
                         currency = "EUR",
                     ),
-                ).groupBy { it.dateTimestamp.toDisplayDate() },
+                ).groupBy { it.dateTimestamp.toLocalDayKey() },
             ),
             modifier = Modifier,
             onQueryUpdated = {},

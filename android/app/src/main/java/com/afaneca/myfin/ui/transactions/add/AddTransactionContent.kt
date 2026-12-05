@@ -72,7 +72,7 @@ import com.afaneca.myfin.ui.common.MFSecondaryButton
 import com.afaneca.myfin.ui.common.MFSwitchCard
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.theme.LocalSpacing
-import com.afaneca.myfin.ui.utils.toDisplayDate
+import com.afaneca.myfin.ui.utils.toLocalizedDisplayDate
 import java.math.BigDecimal
 import kotlinx.coroutines.launch
 
@@ -445,14 +445,14 @@ private fun TransactionDateInput(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = selectedDate?.toDisplayDate().orEmpty(),
+                    text = selectedDate?.toLocalizedDisplayDate().orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 selectedDate?.let { date ->
                     Text(
-                        text = date.toDisplayDate("EEEE"),
+                        text = date.toLocalizedDisplayDate("EEEE"),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

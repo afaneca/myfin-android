@@ -42,6 +42,10 @@ class SettingsViewModel @Inject constructor(
                 _effect.tryEmit(SettingsContract.Effect.OpenSourceLicenses)
             }
 
+            is SettingsContract.Event.LanguageSelected -> {
+                _effect.tryEmit(SettingsContract.Effect.ApplyLanguage(event.language))
+            }
+
             is SettingsContract.Event.BaseApiUrlUpdated -> {
                 val normalizedUrl = CompleteOnboardingUseCase.normalizeUrl(event.input)
                 if (normalizedUrl == null) _effect.tryEmit(SettingsContract.Effect.ShowInvalidUrlError)

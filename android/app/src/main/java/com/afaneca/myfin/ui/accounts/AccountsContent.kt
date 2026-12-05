@@ -57,7 +57,7 @@ import com.afaneca.myfin.ui.common.mfOutlinedTextFieldColors
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
-import com.afaneca.myfin.ui.utils.formatAsCurrency
+import com.afaneca.myfin.ui.utils.formatLocalizedCurrency
 
 private data class AccountTypeOption(
     val type: AccountType,
@@ -310,7 +310,7 @@ private fun AccountListItem(
                     )
                 }
                 Text(
-                    text = account.balance.formatAsCurrency(
+                    text = account.balance.formatLocalizedCurrency(
                         currency = currency,
                         signingBehaviour = SigningBehaviour.NEGATIVE_ONLY,
                     ),

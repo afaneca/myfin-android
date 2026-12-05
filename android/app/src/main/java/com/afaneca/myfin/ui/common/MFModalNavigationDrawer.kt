@@ -57,7 +57,7 @@ import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.BalanceDigest
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.utils.FormattedCurrency
-import com.afaneca.myfin.ui.utils.formatAsCurrencyParts
+import com.afaneca.myfin.ui.utils.formatLocalizedCurrencyParts
 import java.math.BigDecimal
 
 @Composable
@@ -244,7 +244,7 @@ private fun DrawerSummaryGrid(
                         .fillMaxHeight(),
                     icon = R.drawable.account_balance_wallet_24,
                     label = stringResource(R.string.net_worth),
-                    value = netWorth.formatAsCurrencyParts(currency),
+                    value = netWorth.formatLocalizedCurrencyParts(currency),
                     onClick = onNetWorthClicked,
                 )
                 Box(
@@ -259,7 +259,7 @@ private fun DrawerSummaryGrid(
                         .fillMaxHeight(),
                     icon = R.drawable.business_24,
                     label = stringResource(R.string.operating_funds_short),
-                    value = opFunds.formatAsCurrencyParts(currency),
+                    value = opFunds.formatLocalizedCurrencyParts(currency),
                     onClick = onOpFundsClicked,
                 )
             }
@@ -278,7 +278,7 @@ private fun DrawerSummaryGrid(
                         .fillMaxHeight(),
                     icon = R.drawable.auto_awesome_24,
                     label = stringResource(R.string.investing),
-                    value = investing.formatAsCurrencyParts(currency),
+                    value = investing.formatLocalizedCurrencyParts(currency),
                     onClick = onInvestingClicked,
                 )
                 Box(
@@ -293,7 +293,7 @@ private fun DrawerSummaryGrid(
                         .fillMaxHeight(),
                     icon = R.drawable.sell_24,
                     label = stringResource(R.string.debt),
-                    value = debt.formatAsCurrencyParts(currency),
+                    value = debt.formatLocalizedCurrencyParts(currency),
                     onClick = onDebtClicked,
                 )
             }

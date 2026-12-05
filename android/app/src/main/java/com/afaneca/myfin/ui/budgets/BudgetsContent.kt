@@ -49,11 +49,11 @@ import com.afaneca.myfin.domain.model.Budget
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
-import com.afaneca.myfin.ui.utils.formatAsCurrency
+import com.afaneca.myfin.ui.utils.formatLocalizedCurrency
 import java.math.BigDecimal
 import java.text.DateFormatSymbols
 import java.util.Calendar
-import java.util.Locale
+import com.afaneca.myfin.ui.utils.appLocale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -259,7 +259,7 @@ private fun BudgetCard(
                     )
                 }
                 Text(
-                    text = budget.balance.formatAsCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
+                    text = budget.balance.formatLocalizedCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = accent,
@@ -317,7 +317,7 @@ private fun BudgetCard(
                         text = stringResource(
                             R.string.budget_progress,
                             progressPercent,
-                            budget.income.formatAsCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
+                            budget.income.formatLocalizedCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant,
@@ -367,7 +367,7 @@ private fun BudgetAmount(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = amount.formatAsCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
+            text = amount.formatLocalizedCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -391,8 +391,9 @@ private fun EmptyBudgetsView(query: String, modifier: Modifier = Modifier) {
 private fun Budget.isCurrent(currentMonth: Pair<Int, Int>): Boolean =
     month == currentMonth.first && year == currentMonth.second
 
+@Composable
 private fun Budget.monthLabel(): String =
-    DateFormatSymbols(Locale.getDefault()).shortMonths
+    DateFormatSymbols(appLocale()).shortMonths
         .getOrNull(month - 1)
         ?.uppercase()
         ?: month.toString()

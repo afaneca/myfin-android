@@ -50,11 +50,11 @@ import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.colorGradientColors
 import com.afaneca.myfin.ui.utils.SigningBehaviour
-import com.afaneca.myfin.ui.utils.formatAsCurrency
+import com.afaneca.myfin.ui.utils.formatLocalizedCurrency
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DateFormatSymbols
-import java.util.Locale
+import com.afaneca.myfin.ui.utils.appLocale
 import kotlin.math.roundToInt
 
 @Composable
@@ -307,7 +307,7 @@ private fun SummaryAmount(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = amount.formatAsCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
+            text = amount.formatLocalizedCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = color,
@@ -686,7 +686,7 @@ private fun BudgetCategoryRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = current.formatAsCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
+                    text = current.formatLocalizedCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
@@ -712,7 +712,7 @@ private fun BudgetCategoryRow(
                 Text(
                     text = stringResource(
                         R.string.budget_details_category_limit,
-                        planned.formatAsCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
+                        planned.formatLocalizedCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
@@ -820,11 +820,13 @@ private fun BudgetDetails.currentBalance(): BigDecimal = currentIncome() - curre
 
 private fun BudgetDetails.plannedBalance(): BigDecimal = plannedIncome() - plannedExpenses()
 
+@Composable
 private fun BigDecimal.formatAsBudgetCurrency(currency: String): String =
-    formatAsCurrency(currency, SigningBehaviour.NEGATIVE_ONLY).replace("- ", "-")
+    formatLocalizedCurrency(currency, SigningBehaviour.NEGATIVE_ONLY).replace("- ", "-")
 
+@Composable
 private fun BudgetDetails.monthLabel(): String =
-    DateFormatSymbols(Locale.getDefault()).shortMonths
+    DateFormatSymbols(appLocale()).shortMonths
         .getOrNull(month - 1)
         ?.uppercase()
         ?: month.toString()

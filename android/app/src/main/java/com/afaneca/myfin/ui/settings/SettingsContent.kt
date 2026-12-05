@@ -3,6 +3,8 @@ package com.afaneca.myfin.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -23,8 +25,10 @@ import com.afaneca.myfin.ui.theme.LocalSpacing
 @Composable
 fun SettingsContent(
     uiState: SettingsContract.MainState,
+    language: AppLanguage,
     onBaseApiUrlChange: (String) -> Unit,
     onDynamicThemeChange: (Boolean) -> Unit,
+    onLanguageSelected: (AppLanguage) -> Unit,
     onPrivacyPolicyClick: () -> Unit,
     onOpenSourceLicensesClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -126,6 +130,10 @@ fun SettingsContent(
 
         Spacer(modifier = Modifier.height(LocalSpacing.current.medium))
 
+        LanguageSetting(language, onLanguageSelected)
+
+        Spacer(modifier = Modifier.height(LocalSpacing.current.medium))
+
         val legalItemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
         ElevatedCard(modifier = Modifier.fillMaxWidth()) {
             ListItem(
@@ -145,6 +153,48 @@ fun SettingsContent(
     }
 }
 
+@Composable
+private fun LanguageSetting(language: AppLanguage, onLanguageSelected: (AppLanguage) -> Unit) {
+    var showPicker by remember { mutableStateOf(false) }
+    val title = stringResource(R.string.settings_language_label)
+
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        ListItem(
+            modifier = Modifier.clickable(role = Role.Button) { showPicker = true },
+            headlineContent = { Text(title) },
+            supportingContent = { Text(stringResource(language.label)) },
+            trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+    }
+
+    if (showPicker) {
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            title = { Text(title) },
+            text = {
+                Column(Modifier.selectableGroup()) {
+                    AppLanguage.entries.forEach { option ->
+                        val selected = option == language
+                        ListItem(
+                            modifier = Modifier.selectable(selected = selected, role = Role.RadioButton) {
+                                showPicker = false
+                                if (!selected) onLanguageSelected(option)
+                            },
+                            headlineContent = { Text(stringResource(option.label)) },
+                            leadingContent = { RadioButton(selected = selected, onClick = null) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 fun SettingsContentPreview() {
@@ -154,8 +204,10 @@ fun SettingsContentPreview() {
                 baseApiUrl = "https://api.example.com",
                 useDynamicTheme = true,
             ),
+            language = AppLanguage.SystemDefault,
             onBaseApiUrlChange = {},
             onDynamicThemeChange = {},
+            onLanguageSelected = {},
             onPrivacyPolicyClick = {},
             onOpenSourceLicensesClick = {},
         )

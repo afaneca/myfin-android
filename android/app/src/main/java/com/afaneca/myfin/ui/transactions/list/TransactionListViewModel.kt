@@ -8,7 +8,7 @@ import com.afaneca.myfin.domain.usecase.DeleteTransactionUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.afaneca.myfin.ui.common.EffectMutableSharedFlow
 import com.afaneca.myfin.ui.transactions.list.TransactionListContract.Effect.*
-import com.afaneca.myfin.ui.utils.toDisplayDate
+import com.afaneca.myfin.ui.utils.toLocalDayKey
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.SharingStarted
@@ -36,7 +36,7 @@ class TransactionListViewModel @Inject constructor(
         .map { state ->
             state.copy(
                 groupedItems = state.items?.groupBy { transaction ->
-                    transaction.dateTimestamp.toDisplayDate("dd MMM yyyy")
+                    transaction.dateTimestamp.toLocalDayKey()
                 },
             )
         }

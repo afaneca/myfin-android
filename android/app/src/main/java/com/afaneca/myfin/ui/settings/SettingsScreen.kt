@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.annotation.StringRes
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHost
@@ -12,13 +13,18 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.os.LocaleListCompat
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
@@ -37,8 +43,10 @@ fun SettingsScreen(
     goToLogin: () -> Unit,
 ) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.mainState.collectAsStateWithLifecycle()
+    var language by remember { mutableStateOf(AppLanguage.current()) }
     val snackbarHostState = remember { SnackbarHostState() }
     val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
@@ -72,6 +80,9 @@ fun SettingsScreen(
         viewModel.triggerEvent(SettingsContract.Event.Init)
     }
 
+    LaunchedEffect(configuration) { language = AppLanguage.current() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { language = AppLanguage.current() }
+
     LaunchedEffect(lifecycleOwner) {
         viewModel.effect
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
@@ -83,6 +94,13 @@ fun SettingsScreen(
                     }
                     is SettingsContract.Effect.ShowGenericError -> showGenericError(effect.errorMessage)
                     SettingsContract.Effect.ShowInvalidUrlError -> showInvalidUrlError()
+                    is SettingsContract.Effect.ApplyLanguage -> {
+                        AppCompatDelegate.setApplicationLocales(
+                            LocaleListCompat.forLanguageTags(effect.language.languageTag),
+                        )
+                        language = AppLanguage.current()
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                    }
                     SettingsContract.Effect.OpenPrivacyPolicy -> {
                         try {
                             context.startActivity(Intent(Intent.ACTION_VIEW, PRIVACY_POLICY_URL.toUri()))
@@ -107,11 +125,13 @@ fun SettingsScreen(
     ) { padding ->
         SettingsContent(
             uiState = uiState,
+            language = language,
             modifier = Modifier
                 .padding(padding)
                 .consumeWindowInsets(padding),
             onBaseApiUrlChange = ::onBaseApiUrlChange,
             onDynamicThemeChange = ::onDynamicThemeChange,
+            onLanguageSelected = { viewModel.triggerEvent(SettingsContract.Event.LanguageSelected(it)) },
             onPrivacyPolicyClick = { viewModel.triggerEvent(SettingsContract.Event.PrivacyPolicyClicked) },
             onOpenSourceLicensesClick = { viewModel.triggerEvent(SettingsContract.Event.OpenSourceLicensesClicked) },
         )

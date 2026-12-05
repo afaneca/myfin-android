@@ -54,7 +54,7 @@ import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
 import com.afaneca.myfin.ui.utils.colorGradientColors
-import com.afaneca.myfin.ui.utils.formatAsCurrency
+import com.afaneca.myfin.ui.utils.formatLocalizedCurrency
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -358,14 +358,14 @@ private fun BudgetCategoryCard(
                 Spacer(modifier = Modifier.width(spacing.small))
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = current.formatAsCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
+                        text = current.formatLocalizedCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
                         text = stringResource(
                             R.string.budget_details_category_limit,
-                            planned.formatAsCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
+                            planned.formatLocalizedCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,

@@ -44,8 +44,8 @@ import com.afaneca.myfin.ui.common.MFSecondaryButton
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
-import com.afaneca.myfin.ui.utils.formatAsCurrency
-import com.afaneca.myfin.ui.utils.toDisplayDate
+import com.afaneca.myfin.ui.utils.formatLocalizedCurrency
+import com.afaneca.myfin.ui.utils.toLocalizedDisplayDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -220,7 +220,7 @@ private fun Header(transaction: Transaction) {
                 )
             ) {
                 Text(
-                    text = amount.formatAsCurrency(transaction.currency, signingBehaviour),
+                    text = amount.formatLocalizedCurrency(transaction.currency, signingBehaviour),
                     style = MaterialTheme.typography.displaySmall,
                     color = amountContentColor
                 )
@@ -236,7 +236,7 @@ private fun Header(transaction: Transaction) {
         )
         Spacer(modifier = Modifier.height(LocalSpacing.current.small))
         Text(
-            text = transaction.dateTimestamp.toLong().toDisplayDate(),
+            text = transaction.dateTimestamp.toLong().toLocalizedDisplayDate(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

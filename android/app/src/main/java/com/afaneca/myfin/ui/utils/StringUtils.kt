@@ -1,5 +1,8 @@
 package com.afaneca.myfin.ui.utils
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.os.ConfigurationCompat
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -22,8 +25,9 @@ data class FormattedCurrency(
 fun BigDecimal.formatAsCurrency(
     currency: String? = "EUR",
     signingBehaviour: SigningBehaviour = SigningBehaviour.NEGATIVE_ONLY,
+    locale: Locale = Locale.getDefault(),
 ): String {
-    val formattedAmount = currencyNumberFormat(currency).format(this.abs())
+    val formattedAmount = currencyNumberFormat(currency, locale).format(this.abs())
 
     return when (signingBehaviour) {
         SigningBehaviour.ALL -> when {
@@ -45,8 +49,9 @@ fun BigDecimal.formatAsCurrency(
 fun BigDecimal.formatAsCurrencyParts(
     currency: String? = "EUR",
     signingBehaviour: SigningBehaviour = SigningBehaviour.NEGATIVE_ONLY,
+    locale: Locale = Locale.getDefault(),
 ): FormattedCurrency {
-    val iterator = currencyNumberFormat(currency).formatToCharacterIterator(this.abs())
+    val iterator = currencyNumberFormat(currency, locale).formatToCharacterIterator(this.abs())
     val formattedAmount = StringBuilder()
     val currencyRanges = mutableListOf<IntRange>()
     var index = iterator.beginIndex
@@ -90,8 +95,8 @@ fun BigDecimal.formatAsCurrencyParts(
     )
 }
 
-private fun currencyNumberFormat(currency: String?): NumberFormat =
-    NumberFormat.getCurrencyInstance().apply {
+private fun currencyNumberFormat(currency: String?, locale: Locale): NumberFormat =
+    NumberFormat.getCurrencyInstance(locale).apply {
         minimumIntegerDigits = 1
         maximumFractionDigits = 2
         val mappedCurrency = try {
@@ -106,8 +111,28 @@ private fun currencyNumberFormat(currency: String?): NumberFormat =
 fun Long.toDisplayDate(
     dateFormat: String = "dd MMM yyyy",
     timeZone: TimeZone = TimeZone.getDefault(),
+    locale: Locale = Locale.getDefault(),
 ): String {
-    val formatter = SimpleDateFormat(dateFormat, Locale.getDefault())
+    val formatter = SimpleDateFormat(dateFormat, locale)
     formatter.timeZone = timeZone
     return formatter.format(Date(this * 1000))
 }
+
+@Composable
+fun appLocale(): Locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+
+@Composable
+fun BigDecimal.formatLocalizedCurrency(
+    currency: String?,
+    signingBehaviour: SigningBehaviour = SigningBehaviour.NEGATIVE_ONLY,
+): String = formatAsCurrency(currency, signingBehaviour, appLocale())
+
+@Composable
+fun BigDecimal.formatLocalizedCurrencyParts(currency: String?): FormattedCurrency =
+    formatAsCurrencyParts(currency, locale = appLocale())
+
+@Composable
+fun Long.toLocalizedDisplayDate(dateFormat: String = "dd MMM yyyy"): String =
+    toDisplayDate(dateFormat, locale = appLocale())
+
+fun Long.toLocalDayKey(): String = toDisplayDate("yyyy-MM-dd", locale = Locale.ROOT)

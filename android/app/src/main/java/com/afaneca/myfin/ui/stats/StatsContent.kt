@@ -64,11 +64,11 @@ import com.afaneca.myfin.ui.common.MFHorizontalScrollRow
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
-import com.afaneca.myfin.ui.utils.formatAsCurrency
+import com.afaneca.myfin.ui.utils.formatLocalizedCurrency
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DateFormatSymbols
-import java.util.Locale
+import com.afaneca.myfin.ui.utils.appLocale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -254,7 +254,7 @@ private fun StatsHeroCard(
                 }
             }
             Text(
-                text = netWorth.formatAsCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
+                text = netWorth.formatLocalizedCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
                 color = colors.onPrimaryContainer,
@@ -380,7 +380,7 @@ private fun StatsSpendingPulse(
                 }
                 selectedItem?.let {
                     Text(
-                        text = it.expense.formatAsCurrency(currency),
+                        text = it.expense.formatLocalizedCurrency(currency),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.error,
@@ -465,7 +465,7 @@ private fun StatsDrivers(
             Column(verticalArrangement = Arrangement.spacedBy(spacing.extraSmall)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(item.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(item.expense.formatAsCurrency(currency), style = MaterialTheme.typography.labelLarge)
+                    Text(item.expense.formatLocalizedCurrency(currency), style = MaterialTheme.typography.labelLarge)
                 }
                 StatsBar(
                     progress = item.expense.divide(maximum, 4, RoundingMode.HALF_UP).toFloat(),
@@ -630,7 +630,7 @@ private fun StatsExpandedChartDialog(
                             ) {
                                 Text(data.labels.getOrNull(index).orEmpty(), style = MaterialTheme.typography.labelMedium)
                                 Text(
-                                    data.values[index].formatAsCurrency(currency),
+                                    data.values[index].formatLocalizedCurrency(currency),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -709,8 +709,9 @@ private fun StatsDimension.labelRes() = when (this) {
     StatsDimension.TAG -> R.string.stats_tags
 }
 
+@Composable
 private fun monthLabel(month: Int, year: Int): String {
-    val name = DateFormatSymbols(Locale.getDefault()).shortMonths.getOrNull(month - 1).orEmpty()
+    val name = DateFormatSymbols(appLocale()).shortMonths.getOrNull(month - 1).orEmpty()
     return "$name ${year.toString().takeLast(2)}"
 }
 
