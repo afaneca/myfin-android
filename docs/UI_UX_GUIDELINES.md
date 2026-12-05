@@ -32,6 +32,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Budget category transaction lists keep navigation-bar spacing in the scrollable content padding and use the selected category icon when the transaction payload does not include one.
 - Keep contextual actions visible only when they are valid for the current state. For example, an open budget shows Close budget and a closed budget shows Reopen budget.
 - Clear input focus and hide the soft keyboard when the navigation drawer opens.
+- Selecting Stats in the navigation drawer returns to the Stats overview, even if another screen was opened from Stats.
 - Automatically focus the name field when opening the single-field entity editor.
 - Disable the initiating action while its request is in progress. Keep the current content visible and show the existing generic error snackbar if the request fails.
 - Disable form submit actions until all required fields are valid, while keeping ViewModel validation as a final guard.

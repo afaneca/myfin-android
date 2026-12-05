@@ -372,7 +372,7 @@ class MainActivity : AppCompatActivity() {
                                     icon = R.drawable.trending_up_24,
                                     selected = navigationState.currentRoute == AppRoute.Stats,
                                     onClick = {
-                                        navigator.navigate(AppRoute.Stats)
+                                        navigator.navigateToTopLevelRoot(AppRoute.Stats)
                                         scope.launch { drawerState.close() }
                                     },
                                 )

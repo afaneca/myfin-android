@@ -36,6 +36,14 @@ class Navigator(val state: NavigationState) {
         }
     }
 
+    fun navigateToTopLevelRoot(route: NavKey) {
+        val stack = state.backStacks.getValue(route)
+        if (stack.size > 1) {
+            stack.subList(1, stack.size).clear()
+        }
+        navigate(route)
+    }
+
     /**
      * Tries to go back in the backstack. If it can't (already at the start route), it returns false.
      * Returns true otherwise.
