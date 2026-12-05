@@ -153,12 +153,14 @@ draft. It leaves the draft unpublished and preserves Release Drafter's notes.
 The APK size depends on the current app's native dependencies; no fixed size
 reduction is guaranteed. The Play AAB remains independent of standalone APK splits.
 
-Treat a prepared draft/tag as frozen. Release Drafter pauses updates while a draft
-has `android-release.json`, preserving its version and notes until publication.
+Treat a pinned draft/tag as frozen. Release Drafter pauses updates when a draft
+targets an exact commit or has `android-release.json`, preserving its version and
+notes until publication.
 It resumes on its next normal event after publication. Further code changes require a new
 draft/tag and Play version code. If upload succeeds but attaching assets fails,
-rerun the failed job against the same source; an existing Play bundle is reused
-only when its SHA-256 matches. A partially attached draft needs its incomplete
+retry using the same draft tag and version code. The workflow can reuse a pinned
+draft source that is on main, even if main has advanced. It reuses an existing
+Play bundle only when its SHA-256 matches. A partially attached draft needs its incomplete
 Android assets removed before retrying. Never change an already published tag.
 
 ## Submit the tested build for production review
