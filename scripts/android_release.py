@@ -141,7 +141,11 @@ def is_on_main(sha):
 def verify_production():
     tag, code = inputs()
     Path("release-assets").mkdir(exist_ok=True)
-    gh("release", "download", tag, "--pattern", MANIFEST, "--dir", "release-assets")
+    try:
+        gh("release", "download", tag, "--pattern", MANIFEST, "--dir", "release-assets")
+    except subprocess.CalledProcessError as error:
+        raise ValueError(f"Could not download {MANIFEST} for release {tag}. "
+                         f"Check the exact tag and confirm the internal stage succeeded for version {code}.") from error
     manifest = json.loads((Path("release-assets") / MANIFEST).read_text())
     require(manifest["packageName"] == PACKAGE and manifest["tag"] == tag and manifest["versionCode"] == code,
             "Requested version must match the prepared internal release")
