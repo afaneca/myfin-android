@@ -20,7 +20,7 @@ class OnboardingScreenUiTest : ComposeFlowTest() {
             SetUseDynamicThemeUseCase(settings), ObserveUseDynamicThemeUseCase(settings)))
         var login = false
         content { OnboardingScreen(goToLogin = { login = true }, viewModel = vm) }
-        compose.onNodeWithText("Welcome to MyFin Budget").assertIsDisplayed()
+        compose.onNodeWithText("Welcome to\nMyFin Budget").assertIsDisplayed()
         compose.onNodeWithText("Get started").performClick()
         compose.onNodeWithText("Follow phone colors").performScrollTo().performClick()
         compose.onNodeWithText("Continue").performClick()

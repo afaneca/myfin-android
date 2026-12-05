@@ -58,6 +58,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 ### First-run setup
 
 - Keep onboarding minimal: no step counter or progress bar, a vertically centered, logo-led welcome, compact theme choices with a subtle selected surface, and plain inline setup help. Subsequent screens use a back button and small wordmark above aligned headings and inputs.
+- The welcome step reveals the wordmark, then its headline and supporting copy, and finally the primary action with short fade, rise, and scale motion. Reserve layout space during the reveal so content does not jump, and show the settled state in previews.
 
 - First launch shows Welcome → color theme → API instance. Persist completion only after the public instance metadata request succeeds and the URL is saved; future launches and logout return to login without repeating setup.
 - Theme selection previews phone colors and MyFin colors and saves immediately. Android versions below 12 use the MyFin palette, with an explanation on the selection screen.

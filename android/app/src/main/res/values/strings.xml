@@ -261,8 +261,8 @@
     <string name="entity_delete_message">Delete “%1$s”? This cannot be undone.</string>
     <string name="entity_remove_action">Remove entity</string>
 
-    <string name="onboarding_welcome_title">Welcome to MyFin Budget</string>
-    <string name="onboarding_welcome_body">Your money, with a little more clarity.</string>
+    <string name="onboarding_welcome_title">Welcome to\nMyFin Budget</string>
+    <string name="onboarding_welcome_body">The personal finances platform that’ll help you budget, keep track of your income\u2060/\u2060spending and forecast your financial future.</string>
     <string name="onboarding_get_started">Get started</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_theme_title">Make it yours</string>

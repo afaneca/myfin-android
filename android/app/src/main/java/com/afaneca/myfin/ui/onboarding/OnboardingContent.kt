@@ -1,6 +1,12 @@
 package com.afaneca.myfin.ui.onboarding
 
 import android.os.Build
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -13,11 +19,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -34,6 +46,11 @@ import com.afaneca.myfin.ui.common.MFPrimaryButton
 import com.afaneca.myfin.ui.common.MFTextInput
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.theme.LocalSpacing
+import kotlinx.coroutines.delay
+
+private const val WELCOME_STAGE_LOGO = 1
+private const val WELCOME_STAGE_TEXT = 2
+private const val WELCOME_STAGE_ACTION = 3
 
 @Composable
 fun OnboardingContent(
@@ -46,6 +63,74 @@ fun OnboardingContent(
     val scrollState = rememberScrollState()
     val isWelcome = state.step == OnboardingContract.Step.Welcome
     LaunchedEffect(state.step) { scrollState.scrollTo(0) }
+
+    val inPreview = LocalInspectionMode.current
+    var welcomeStage by rememberSaveable {
+        mutableStateOf(if (inPreview) WELCOME_STAGE_ACTION else 0)
+    }
+    LaunchedEffect(Unit) {
+        if (inPreview) return@LaunchedEffect
+        if (welcomeStage < WELCOME_STAGE_LOGO) welcomeStage = WELCOME_STAGE_LOGO
+        delay(420)
+        if (welcomeStage < WELCOME_STAGE_TEXT) welcomeStage = WELCOME_STAGE_TEXT
+        delay(560)
+        if (welcomeStage < WELCOME_STAGE_ACTION) welcomeStage = WELCOME_STAGE_ACTION
+    }
+
+    val logoVisible = welcomeStage >= WELCOME_STAGE_LOGO
+    val textVisible = welcomeStage >= WELCOME_STAGE_TEXT
+    val actionVisible = !isWelcome || welcomeStage >= WELCOME_STAGE_ACTION
+
+    val logoAlpha by animateFloatAsState(
+        targetValue = if (logoVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        label = "welcomeLogoAlpha",
+    )
+    val logoScale by animateFloatAsState(
+        targetValue = if (logoVisible) 1f else 0.72f,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow),
+        label = "welcomeLogoScale",
+    )
+    val logoOffset by animateDpAsState(
+        targetValue = if (logoVisible) 0.dp else 18.dp,
+        animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing),
+        label = "welcomeLogoOffset",
+    )
+    val titleAlpha by animateFloatAsState(
+        targetValue = if (textVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 460, easing = FastOutSlowInEasing),
+        label = "welcomeTitleAlpha",
+    )
+    val titleOffset by animateDpAsState(
+        targetValue = if (textVisible) 0.dp else 20.dp,
+        animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing),
+        label = "welcomeTitleOffset",
+    )
+    val subtitleAlpha by animateFloatAsState(
+        targetValue = if (textVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 460, delayMillis = 70, easing = FastOutSlowInEasing),
+        label = "welcomeSubtitleAlpha",
+    )
+    val subtitleOffset by animateDpAsState(
+        targetValue = if (textVisible) 0.dp else 20.dp,
+        animationSpec = tween(durationMillis = 560, delayMillis = 70, easing = FastOutSlowInEasing),
+        label = "welcomeSubtitleOffset",
+    )
+    val actionAlpha by animateFloatAsState(
+        targetValue = if (actionVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        label = "welcomeActionAlpha",
+    )
+    val actionScale by animateFloatAsState(
+        targetValue = if (actionVisible) 1f else 0.94f,
+        animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing),
+        label = "welcomeActionScale",
+    )
+    val actionOffset by animateDpAsState(
+        targetValue = if (actionVisible) 0.dp else 14.dp,
+        animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+        label = "welcomeActionOffset",
+    )
 
     Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -76,19 +161,34 @@ fun OnboardingContent(
                 ) {
                     when (state.step) {
                         OnboardingContract.Step.Welcome -> {
-                            Brand(Modifier.align(Alignment.CenterHorizontally).width(180.dp).height(88.dp))
+                            Brand(
+                                Modifier.align(Alignment.CenterHorizontally).width(180.dp).height(88.dp)
+                                    .graphicsLayer {
+                                        alpha = logoAlpha
+                                        scaleX = logoScale
+                                        scaleY = logoScale
+                                        translationY = logoOffset.toPx()
+                                    },
+                            )
                             Spacer(Modifier.height(spacing.larger2))
                             Text(
                                 stringResource(R.string.onboarding_welcome_title),
-                                Modifier.fillMaxWidth(),
+                                Modifier.fillMaxWidth().graphicsLayer {
+                                    alpha = titleAlpha
+                                    translationY = titleOffset.toPx()
+                                },
                                 style = MaterialTheme.typography.headlineLarge,
                                 textAlign = TextAlign.Center,
                             )
                             Spacer(Modifier.height(spacing.medium))
                             Text(
                                 stringResource(R.string.onboarding_welcome_body),
-                                Modifier.align(Alignment.CenterHorizontally).widthIn(max = 260.dp),
-                                style = MaterialTheme.typography.bodyLarge,
+                                Modifier.align(Alignment.CenterHorizontally).widthIn(max = 320.dp)
+                                    .graphicsLayer {
+                                        alpha = subtitleAlpha
+                                        translationY = subtitleOffset.toPx()
+                                    },
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                             )
@@ -143,17 +243,26 @@ fun OnboardingContent(
                 }
             }
             Spacer(Modifier.height(spacing.medium))
-            key(state.step) {
-                MFPrimaryButton(
-                    text = stringResource(when {
-                        state.isLoading -> R.string.onboarding_connecting
-                        isWelcome -> R.string.onboarding_get_started
-                        state.step == OnboardingContract.Step.Instance -> R.string.onboarding_connect
-                        else -> R.string.onboarding_continue
-                    }),
-                    isEnabled = state.canContinue,
-                    onClick = { onEvent(OnboardingContract.Event.Continue) },
-                )
+            Box(
+                Modifier.fillMaxWidth().graphicsLayer {
+                    alpha = actionAlpha
+                    scaleX = actionScale
+                    scaleY = actionScale
+                    translationY = actionOffset.toPx()
+                },
+            ) {
+                key(state.step) {
+                    MFPrimaryButton(
+                        text = stringResource(when {
+                            state.isLoading -> R.string.onboarding_connecting
+                            isWelcome -> R.string.onboarding_get_started
+                            state.step == OnboardingContract.Step.Instance -> R.string.onboarding_connect
+                            else -> R.string.onboarding_continue
+                        }),
+                        isEnabled = state.canContinue && actionVisible,
+                        onClick = { onEvent(OnboardingContract.Event.Continue) },
+                    )
+                }
             }
         }
     }
