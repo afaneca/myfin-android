@@ -24,7 +24,7 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace = "com.afaneca.myfin"
     compileSdk {
-        version = release(36)
+        version = release(37)
     }
 
     dependenciesInfo {
@@ -40,7 +40,7 @@ android {
     defaultConfig {
         applicationId = "com.afaneca.myfin"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
         versionCode = providers.gradleProperty("releaseVersionCode").orNull?.toInt()
             ?: (versionMajor * 10000 + versionMinor * 1000 + versionPatch * 100 + versionBuild)
         versionName = providers.gradleProperty("releaseVersionName").orNull

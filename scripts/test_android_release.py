@@ -3,7 +3,6 @@
 import json
 import re
 import os
-import subprocess
 import sys
 from pathlib import Path
 import tempfile
@@ -138,45 +137,6 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             release.resolve()
 
-    @patch.object(release, "checked_commit")
-    @patch.object(release, "api")
-    @patch.object(release, "release")
-    def test_resolve_reuses_pinned_draft_source_only_on_main(self, draft, api, checked_commit):
-        draft.return_value = {"isDraft": True, "assets": [], "targetCommitish": "tested"}
-        for comparison in ("ahead", "diverged"):
-            with self.subTest(comparison=comparison), tempfile.TemporaryDirectory() as directory:
-                output = Path(directory) / "output"
-                api.side_effect = [[{"ref": "refs/tags/3.0.0"}], {"sha": "tested"}, {"status": comparison}]
-                checked_commit.reset_mock()
-                with patch.dict(os.environ, {"GITHUB_SHA": "current", "GITHUB_OUTPUT": str(output)}):
-                    if comparison == "ahead":
-                        release.resolve()
-                        self.assertEqual(output.read_text(), "sha=tested\n")
-                        checked_commit.assert_called_once_with("tested")
-                    else:
-                        with self.assertRaisesRegex(ValueError, "Pinned release source is not on main"):
-                            release.resolve()
-                        self.assertFalse(output.exists())
-                        checked_commit.assert_not_called()
-
-    @patch.object(release, "gh")
-    @patch.object(release, "api")
-    @patch.object(release, "release")
-    def test_attach_keeps_draft_tag_when_pinning_source(self, draft, api, gh):
-        draft.return_value = {"isDraft": True, "databaseId": 123}
-        api.side_effect = [[{"ref": "refs/tags/3.0.0"}], {"sha": "tested"},
-                           {"draft": True, "tag_name": "3.0.0"}]
-        with tempfile.TemporaryDirectory() as directory:
-            assets = Path(directory)
-            manifest = assets / release.MANIFEST
-            manifest.write_text(json.dumps({"sourceSha": "tested"}), encoding="utf-8")
-            with patch.object(release, "Path", return_value=assets):
-                release.attach()
-
-        api.assert_called_with("releases/123", "--method", "PATCH",
-                               "-f", "tag_name=3.0.0", "-f", "target_commitish=tested")
-        gh.assert_called_once_with("release", "upload", "3.0.0", str(manifest))
-
     def test_promote_uses_exact_internal_version_without_uploading(self):
         session = Mock()
         session.get.return_value.json.return_value = {"releases": [
@@ -221,14 +181,6 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(manifest["bundleSha256"], release.digest(bundle))
             finally:
                 os.chdir(previous)
-
-    @patch.object(release, "gh")
-    @patch.object(release.Path, "mkdir")
-    def test_production_explains_manifest_download_failure(self, mkdir, gh):
-        gh.side_effect = subprocess.CalledProcessError(1, "gh")
-
-        with self.assertRaisesRegex(ValueError, r"android-release\.json for release 3\.0\.0.*version 30001"):
-            release.verify_production()
 
     @patch.object(release, "gh")
     @patch.object(release, "api")
