@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Settings -->
-    <string name="settings_annual_planning_label">Planeamento anual</string>
+    <string name="settings_annual_planning_label">Planeador anual</string>
     <string name="settings_annual_planning_strapline">Margens anuais para categorias com gastos irregulares</string>
     <string name="settings_annual_planning_description">Dá às categorias escolhidas uma margem anual além dos orçamentos mensais. O que fica por gastar nos meses terminados continua disponível e os excessos descontam-se. O Acumulado do ano passa a mostrar quanto está disponível até dezembro e se o gasto está acima do previsto. Desligado, tudo isto fica escondido; as margens definidas são guardadas.</string>
 
@@ -214,7 +214,7 @@
     </plurals>
 
     <!-- Yearly plan blocks -->
-    <string name="budget_year_plan_no_planned_categories">O planeamento anual está ligado, mas nenhuma categoria tem ainda margem anual para este ano.</string>
+    <string name="budget_year_plan_no_planned_categories">O Planeador anual está ligado, mas nenhuma categoria tem ainda margem anual para este ano.</string>
     <string name="budget_year_plan_other_planned_title">Com margem anual</string>
     <string name="budget_year_plan_unplanned_title">Restantes categorias</string>
     <string name="budget_year_plan_unplanned_description">Sem margem anual: mostram o gasto do ano face ao orçamentado até agora.</string>

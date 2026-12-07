@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Settings -->
-    <string name="settings_annual_planning_label">Annual planning</string>
+    <string name="settings_annual_planning_label">Year planner</string>
     <string name="settings_annual_planning_strapline">Yearly margins for categories with irregular spending</string>
     <string name="settings_annual_planning_description">Gives the categories you choose a yearly margin on top of their monthly plans. Money left unspent in finished months stays available and overspending eats into it. Year to date then shows how much is available until December and whether spending is above what the plan expected. Turning this off hides all of it; the margins you set are kept.</string>
 
@@ -206,7 +206,7 @@
     </plurals>
 
     <!-- Yearly plan blocks -->
-    <string name="budget_year_plan_no_planned_categories">Annual planning is on, but no category has a yearly margin for this year yet.</string>
+    <string name="budget_year_plan_no_planned_categories">The Year planner is on, but no category has a yearly margin for this year yet.</string>
     <string name="budget_year_plan_other_planned_title">With a yearly margin</string>
     <string name="budget_year_plan_unplanned_title">Other categories</string>
     <string name="budget_year_plan_unplanned_description">No yearly margin: they show this year’s spending against what was budgeted so far.</string>

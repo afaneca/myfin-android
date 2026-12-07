@@ -60,7 +60,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 
 - Offer System default, English, and Português in the app language picker. Share the preference with Android's app language settings on Android 13 and later, and refresh the current screen in place when it changes.
 - Settings opens the privacy policy in the browser and shows third-party notices in the in-app Open source licenses activity.
-- The Annual planning switch shows only when signed in to an instance that reports the flag. Its longer explanation stays behind a show/hide action so the card stays compact.
+- The Year planner switch shows only when signed in to an instance that reports the flag. Its longer explanation stays behind a show/hide action so the card stays compact.
 
 ### First-run setup
 
@@ -93,7 +93,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Transaction rows use a neutral `CategoryIconBadge` with a primary-tinted icon because transaction-list responses provide the category icon key but not category color data. Missing or unknown keys use the generic category icon.
 - Budget-details category rows use the server-provided icon key with the existing persisted color gradient; missing or unknown keys use the generic category icon.
 
-### Year to date and annual planning
+### Year to date and the Year planner
 
 - Year to date opens from the calendar action in the Budgets toolbar, the yearly card on the budgets list and the year section of a budget category. It follows the web app's grouping: favorite categories as large cards, then other categories with a yearly margin, the left-budget months, and the remaining categories.
 - The screen opens with one summary card in the accent color (`primary` / `onPrimary`): the year switcher, what left the budget this year (tapping it scrolls to the left-budget month strip) and counts of categories on plan, needing attention and without a margin. The "Plan the year" editor and the screen description live in the toolbar as icon actions.
@@ -105,7 +105,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Never wrap a component that contains `BoxWithConstraints`, a lazy list or another subcomposing layout in an intrinsic size (`IntrinsicSize.Min`/`Max`); it crashes at runtime. Draw decorations with `drawBehind` instead.
 - Favorite categories are stored per device, per instance and user, and are not cleared on logout.
 - Mobile replaces hover tooltips with tap-to-open dialogs: month cells, alert badges and stat tiles open a `DetailDialog` with one value per line.
-- Annual planning information is optional on budget screens. When annual planning is off, or the instance doesn't support it, budget screens show nothing extra and no error.
+- Year planner information is optional on budget screens. When the Year planner is off, or the instance doesn't support it, budget screens show nothing extra and no error, and the Year to date button is hidden too. The feature is called "Year planner" (pt "Planeador anual") in every user-facing text.
 - Monthly budgets never change from yearly margins or leftover destinations; editors say so and save only the yearly configuration. A version conflict reloads the latest configuration and keeps the editor open with an explanation.
 - Yearly margins, what happens to each month's surplus and manual balance moves are edited in the "Plan the year" screen (`YearPlanScreen`, its own Nav3 route so it gets the app transitions and predictive back), mirroring the web dialog: a list of the categories in the plan (with totals on top and the other categories as add chips) and the detail of one category at a time. The detail has two numbered steps: the margin for the year, shown as an account that adds up to what is available, and what happens to the surplus (stays, leaves the budget, or part is sent elsewhere). Going from the list to a category detail slides in, and back (button or predictive gesture) slides it out to the list before leaving the screen.
 - The margin row shows the amount with an edit pencil on its left, so amounts stay right-aligned. The pencil opens a menu with "Change amount" and "Move to another category"; moves are listed in the account until saved and can be undone.
