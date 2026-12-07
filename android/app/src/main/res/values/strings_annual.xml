@@ -132,6 +132,9 @@
     <string name="budget_year_planner_list_empty">No categories in the plan yet. Pick one below.</string>
     <string name="budget_year_planner_list_add">Add %1$s to the plan</string>
     <string name="budget_year_planner_item_available">Available %1$s</string>
+    <string name="budget_year_planner_surplus_destination">Destination</string>
+    <string name="budget_year_planner_item_over">Over by %1$s</string>
+    <string name="budget_year_planner_account_over">%1$s more than the year’s plan allows has already been spent.</string>
     <string name="budget_year_planner_item_margin">Margin %1$s</string>
     <string name="budget_year_planner_item_no_margin">No margin</string>
     <string name="budget_year_planner_item_keeps">surplus stays</string>
@@ -148,7 +151,6 @@
     </plurals>
     <string name="budget_year_planner_detail_year_budget">Monthly budgets for %1$d: %2$s</string>
     <string name="budget_year_planner_detail_remove">Remove from the plan</string>
-    <string name="budget_year_planner_detail_back">Back to the list</string>
     <string name="budget_year_planner_account_title">Margin for the year</string>
     <string name="budget_year_planner_account_margin">Margin set</string>
     <string name="budget_year_planner_account_margin_for">Yearly margin for %1$s</string>

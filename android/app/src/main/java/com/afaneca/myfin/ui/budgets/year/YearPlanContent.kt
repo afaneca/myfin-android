@@ -1,6 +1,13 @@
 package com.afaneca.myfin.ui.budgets.year
 
 import android.text.format.DateFormat
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -11,18 +18,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
@@ -31,10 +33,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.SubdirectoryArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -56,6 +57,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,31 +69,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.afaneca.myfin.R
-import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.EditorCategory
-import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.EditorError
-import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.Event
-import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.MoveDraft
-import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.PlanDraft
-import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.PlanEditor
-import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.PlanError
-import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.SurplusMode
-import com.afaneca.myfin.ui.common.ColorGradientIcon
-import com.afaneca.myfin.ui.common.MFBottomSheet
+import com.afaneca.myfin.ui.budgets.year.YearPlanContract.EditorCategory
+import com.afaneca.myfin.ui.budgets.year.YearPlanContract.EditorError
+import com.afaneca.myfin.ui.budgets.year.YearPlanContract.Event
+import com.afaneca.myfin.ui.budgets.year.YearPlanContract.MoveDraft
+import com.afaneca.myfin.ui.budgets.year.YearPlanContract.PlanDraft
+import com.afaneca.myfin.ui.budgets.year.YearPlanContract.PlanEditor
+import com.afaneca.myfin.ui.budgets.year.YearPlanContract.PlanError
+import com.afaneca.myfin.ui.budgets.year.YearPlanContract.SurplusMode
 import com.afaneca.myfin.ui.common.MFPrimaryButton
+import com.afaneca.myfin.ui.common.MFSelectionField
 import com.afaneca.myfin.ui.common.categoryIconForKey
 import com.afaneca.myfin.ui.common.mfOutlinedTextFieldColors
 import com.afaneca.myfin.ui.theme.LocalSpacing
@@ -100,55 +105,83 @@ import java.math.BigDecimal
 import java.text.SimpleDateFormat
 import java.util.Currency
 import java.util.Date
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.launch
 
 private val PlanCardShape = RoundedCornerShape(28.dp)
 private val PlanRowShape = RoundedCornerShape(20.dp)
 
 /**
- * The "Plan the year" editor: which categories have a yearly margin, what happens to each one's surplus and the
- * balance moved by hand. Full screen, with the list of categories and the detail of one at a time.
+ * The "Plan the year" screen content: which categories have a yearly margin, what happens to each one's surplus and
+ * the balance moved by hand. Shows the list of categories or the detail of one; back from the detail follows the
+ * predictive back gesture.
  */
 @Composable
-fun YearPlanEditor(year: Int, editor: PlanEditor, currency: String, onEvent: (Event) -> Unit) {
-    val selected = editor.selected
-    val onBack = { onEvent(if (selected != null) Event.PlanBackClicked else Event.PlanDismissed) }
-    var showHelp by rememberSaveable { mutableStateOf(false) }
-    Dialog(
-        onDismissRequest = onBack,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            MFBottomSheet(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)),
-                title = stringResource(R.string.budget_year_planner_title, year),
-                onDismissClicked = { onEvent(Event.PlanDismissed) },
-                trailingContent = {
-                    IconButton(onClick = { showHelp = !showHelp }) {
-                        Icon(
-                            Icons.Outlined.Info,
-                            contentDescription = stringResource(R.string.budget_year_planner_help),
-                            tint = if (showHelp) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-            ) {
+fun YearPlanContent(
+    uiState: YearPlanContract.MainState,
+    currency: String,
+    showHelp: Boolean,
+    onEvent: (Event) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val editor = uiState.editor
+    Column(modifier = modifier.fillMaxSize()) {
+        when {
+            editor != null -> {
                 Box(modifier = Modifier.weight(1f)) {
-                    if (selected != null) {
-                        CategoryPlanDetail(
-                            year = year,
-                            category = selected,
-                            editor = editor,
-                            currency = currency,
-                            onEvent = onEvent,
-                        )
-                    } else {
-                        PlanList(year = year, editor = editor, currency = currency, showHelp = showHelp, onEvent = onEvent)
-                    }
+                    PlanPanes(year = uiState.year, editor = editor, currency = currency, showHelp = showHelp, onEvent = onEvent)
                 }
                 PlanFooter(editor = editor, onEvent = onEvent)
             }
+            uiState.hasLoadFailed -> Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(LocalSpacing.current.medium),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PlanMessage(stringResource(R.string.error_generic), isError = true)
+                TextButton(onClick = { onEvent(Event.Retry) }) { Text(stringResource(R.string.annual_retry)) }
+            }
+        }
+    }
+}
+
+/** The list, or one category's detail. The detail slides away as the back gesture progresses. */
+@Composable
+private fun PlanPanes(year: Int, editor: PlanEditor, currency: String, showHelp: Boolean, onEvent: (Event) -> Unit) {
+    val selectedId = editor.selectedId
+    val transitionState = remember { SeekableTransitionState(selectedId) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(selectedId) {
+        if (transitionState.targetState != selectedId || transitionState.currentState != selectedId) {
+            transitionState.animateTo(selectedId)
+        }
+    }
+    PredictiveBackHandler(enabled = selectedId != null) { progress ->
+        try {
+            progress.collect { event -> transitionState.seekTo(event.progress, targetState = null) }
+            onEvent(Event.BackClicked)
+        } catch (cancelled: CancellationException) {
+            scope.launch { transitionState.animateTo(selectedId) }
+            throw cancelled
+        }
+    }
+    val transition = rememberTransition(transitionState, label = "year-plan-pane")
+    transition.AnimatedContent(
+        transitionSpec = {
+            if (targetState != null) {
+                slideInHorizontally(initialOffsetX = { it }) togetherWith slideOutHorizontally(targetOffsetX = { -it / 4 })
+            } else {
+                slideInHorizontally(initialOffsetX = { -it / 4 }) togetherWith slideOutHorizontally(targetOffsetX = { it })
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) { id ->
+        val category = editor.category(id)
+        if (category != null) {
+            CategoryPlanDetail(year = year, category = category, editor = editor, currency = currency, onEvent = onEvent)
+        } else {
+            PlanList(year = year, editor = editor, currency = currency, showHelp = showHelp, onEvent = onEvent)
         }
     }
 }
@@ -177,7 +210,7 @@ private fun PlanFooter(editor: PlanEditor, onEvent: (Event) -> Unit) {
         MFPrimaryButton(
             text = stringResource(R.string.save),
             isEnabled = !editor.isSaving && withErrors == 0,
-            onClick = { onEvent(Event.PlanSaveClicked) },
+            onClick = { onEvent(Event.SaveClicked) },
         )
     }
 }
@@ -217,7 +250,7 @@ private fun PlanList(year: Int, editor: PlanEditor, currency: String, showHelp: 
                 category = category,
                 subtitle = listSubtitle(editor, category.id, currency),
                 hasErrors = editor.errors(category.id).isNotEmpty(),
-                onClick = { onEvent(Event.PlanCategorySelected(category.id)) },
+                onClick = { onEvent(Event.CategorySelected(category.id)) },
             )
         }
         item(key = "out-of-plan") {
@@ -226,8 +259,8 @@ private fun PlanList(year: Int, editor: PlanEditor, currency: String, showHelp: 
                 Overline(stringResource(R.string.budget_year_planner_list_out_of_plan), editor.outOfPlanCount)
                 YearSearchField(
                     query = editor.query,
-                    onQueryChanged = { onEvent(Event.PlanQueryUpdated(it)) },
-                    onClear = { onEvent(Event.PlanQueryUpdated("")) },
+                    onQueryChanged = { onEvent(Event.QueryUpdated(it)) },
+                    onClear = { onEvent(Event.QueryUpdated("")) },
                 )
                 val outOfPlan = editor.outOfPlan
                 if (outOfPlan.isEmpty()) {
@@ -238,7 +271,7 @@ private fun PlanList(year: Int, editor: PlanEditor, currency: String, showHelp: 
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         outOfPlan.forEach { category ->
-                            AddCategoryChip(category = category, onClick = { onEvent(Event.PlanCategoryAdded(category.id)) })
+                            AddCategoryChip(category = category, onClick = { onEvent(Event.CategoryAdded(category.id)) })
                         }
                     }
                 }
@@ -311,8 +344,9 @@ private fun PlanStats(editor: PlanEditor, currency: String) {
                 label = stringResource(R.string.budget_year_planner_stats_in_plan),
                 value = pluralStringResource(R.plurals.budget_year_planner_categories, planned, planned),
                 caption = editor.availableTotal?.let {
-                    stringResource(R.string.budget_year_planner_stats_available_total, it.money(currency))
+                    stringResource(R.string.budget_year_planner_stats_available_total, signedMoney(it, currency))
                 },
+                captionColor = if ((editor.availableTotal?.signum() ?: 0) < 0) AnnualColors.error else null,
             )
             StatDivider()
             StatBlock(
@@ -329,12 +363,22 @@ private fun PlanStats(editor: PlanEditor, currency: String) {
 }
 
 @Composable
-private fun StatBlock(label: String, value: String, caption: String? = null, extra: @Composable () -> Unit = {}) {
+private fun StatBlock(
+    label: String,
+    value: String,
+    caption: String? = null,
+    captionColor: Color? = null,
+    extra: @Composable () -> Unit = {},
+) {
     Column {
         Text(text = label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(text = value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         caption?.let {
-            Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = captionColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         extra()
     }
@@ -346,15 +390,19 @@ private fun StatDivider() {
 }
 
 @Composable
-private fun listSubtitle(editor: PlanEditor, id: Int, currency: String): String {
+private fun listSubtitle(editor: PlanEditor, id: Int, currency: String): AnnotatedString {
     val draft = editor.draft(id)
-    val parts = mutableListOf<String>()
-    parts += when {
+    val available = editor.available(id)
+    val first = when {
         !draft.isInPlan -> stringResource(R.string.budget_year_planner_item_no_margin)
+        editor.accounts.containsKey(id) && available.signum() < 0 ->
+            stringResource(R.string.budget_year_planner_item_over, available.abs().money(currency))
         editor.accounts.containsKey(id) ->
-            stringResource(R.string.budget_year_planner_item_available, editor.available(id).money(currency))
+            stringResource(R.string.budget_year_planner_item_available, available.money(currency))
         else -> stringResource(R.string.budget_year_planner_item_margin, draft.marginValue.money(currency))
     }
+    val isOver = draft.isInPlan && editor.accounts.containsKey(id) && available.signum() < 0
+    val parts = mutableListOf<String>()
     val incoming = editor.incomingSources(id)
     parts += when (draft.surplusMode) {
         SurplusMode.KEEP -> when {
@@ -368,20 +416,31 @@ private fun listSubtitle(editor: PlanEditor, id: Int, currency: String): String 
         }
         SurplusMode.LEAVE -> stringResource(R.string.budget_year_planner_item_leaves)
         SurplusMode.SPLIT -> {
-            val first = draft.routes.first()
-            val destination = editor.category(first.destinationId)
+            val firstRoute = draft.routes.first()
+            val destination = editor.category(firstRoute.destinationId)
             if (draft.routes.size == 1 && destination != null) {
-                stringResource(R.string.budget_year_planner_item_sends, first.percentValue ?: 0, destination.name)
+                stringResource(R.string.budget_year_planner_item_sends, firstRoute.percentValue ?: 0, destination.name)
             } else {
                 pluralStringResource(R.plurals.budget_year_planner_item_sends_many, draft.routes.size, draft.routes.size)
             }
         }
     }
-    return parts.joinToString(", ")
+    val errorColor = AnnualColors.error
+    return buildAnnotatedString {
+        if (isOver) {
+            withStyle(SpanStyle(color = errorColor, fontWeight = FontWeight.SemiBold)) { append(first) }
+        } else {
+            append(first)
+        }
+        parts.forEach {
+            append(", ")
+            append(it)
+        }
+    }
 }
 
 @Composable
-private fun PlanListRow(category: EditorCategory, subtitle: String, hasErrors: Boolean, onClick: () -> Unit) {
+private fun PlanListRow(category: EditorCategory, subtitle: AnnotatedString, hasErrors: Boolean, onClick: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = PlanRowShape,
@@ -456,13 +515,7 @@ private fun CategoryPlanDetail(
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
         item(key = "header") {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconButton(onClick = { onEvent(Event.PlanBackClicked) }) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.budget_year_planner_detail_back),
-                    )
-                }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CategoryIcon(category, size = 40)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -483,7 +536,7 @@ private fun CategoryPlanDetail(
             }
         }
         item(key = "remove") {
-            TextButton(onClick = { onEvent(Event.PlanCategoryRemoved(id)) }) {
+            TextButton(onClick = { onEvent(Event.CategoryRemoved(id)) }) {
                 Text(
                     text = stringResource(R.string.budget_year_planner_detail_remove),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -499,7 +552,7 @@ private fun CategoryPlanDetail(
         item(key = "surplus") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StepTitle(step = 2, text = stringResource(R.string.budget_year_planner_surplus_title))
-                SurplusOptions(mode = draft.surplusMode, onSelected = { onEvent(Event.PlanSurplusModeSelected(id, it)) })
+                SurplusOptions(mode = draft.surplusMode, onSelected = { onEvent(Event.SurplusModeSelected(id, it)) })
                 if (draft.surplusMode == SurplusMode.SPLIT) {
                     SplitCard(category = category, editor = editor, draft = draft, onEvent = onEvent)
                 }
@@ -554,7 +607,7 @@ private fun AccountCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedButton(onClick = {
-                    onEvent(Event.PlanMarginAdded(id))
+                    onEvent(Event.MarginAdded(id))
                     isEditingMargin = true
                 }) {
                     Text(stringResource(R.string.budget_year_planner_account_set_margin))
@@ -570,7 +623,7 @@ private fun AccountCard(
                 if (isEditingMargin || !draft.isMarginValid) {
                     OutlinedTextField(
                         value = draft.margin,
-                        onValueChange = { onEvent(Event.PlanMarginUpdated(id, it)) },
+                        onValueChange = { onEvent(Event.MarginUpdated(id, it)) },
                         modifier = Modifier.width(150.dp),
                         singleLine = true,
                         isError = !draft.isMarginValid,
@@ -662,10 +715,17 @@ private fun AccountCard(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = available.money(currency),
+                    text = signedMoney(available, currency),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = if (available.signum() < 0) AnnualColors.error else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            if (available.signum() < 0) {
+                Text(
+                    text = stringResource(R.string.budget_year_planner_account_over, available.abs().money(currency)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AnnualColors.error,
                 )
             }
             if (account == null) {
@@ -685,7 +745,7 @@ private fun AccountCard(
             currency = currency,
             onDismiss = { isMoveOpen = false },
             onMove = { destinationId, amount ->
-                onEvent(Event.PlanMoveAdded(id, destinationId, amount))
+                onEvent(Event.MoveAdded(id, destinationId, amount))
                 isMoveOpen = false
             },
         )
@@ -774,7 +834,7 @@ private fun MoveRow(move: MoveDraft, categoryId: Int, editor: PlanEditor, curren
             }
         }
         if (isOut) {
-            IconButton(onClick = { onEvent(Event.PlanMoveUndone(move.key)) }, modifier = Modifier.size(32.dp)) {
+            IconButton(onClick = { onEvent(Event.MoveUndone(move.key)) }, modifier = Modifier.size(32.dp)) {
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = stringResource(R.string.budget_year_planner_account_undo_move),
@@ -909,16 +969,17 @@ private fun SplitCard(category: EditorCategory, editor: PlanEditor, draft: PlanD
                         modifier = Modifier.size(20.dp),
                     )
                     CategoryPicker(
+                        label = stringResource(R.string.budget_year_planner_surplus_destination),
                         selected = editor.category(route.destinationId),
                         placeholder = pickDestination,
                         options = destinations,
-                        onSelected = { onEvent(Event.PlanRouteDestinationUpdated(id, route.key, it.id)) },
+                        onSelected = { onEvent(Event.RouteDestinationUpdated(id, route.key, it.id)) },
                         modifier = Modifier.weight(1f),
                     )
                     val percentDescription = stringResource(R.string.budget_year_planner_surplus_percent_for, category.name)
                     OutlinedTextField(
                         value = route.percent,
-                        onValueChange = { onEvent(Event.PlanRoutePercentUpdated(id, route.key, it)) },
+                        onValueChange = { onEvent(Event.RoutePercentUpdated(id, route.key, it)) },
                         modifier = Modifier
                             .width(84.dp)
                             .semantics { contentDescription = percentDescription },
@@ -930,7 +991,7 @@ private fun SplitCard(category: EditorCategory, editor: PlanEditor, draft: PlanD
                         shape = MaterialTheme.shapes.medium,
                         colors = mfOutlinedTextFieldColors(),
                     )
-                    IconButton(onClick = { onEvent(Event.PlanRouteRemoved(id, route.key)) }, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = { onEvent(Event.RouteRemoved(id, route.key)) }, modifier = Modifier.size(36.dp)) {
                         Icon(
                             Icons.Filled.Close,
                             contentDescription = stringResource(R.string.budget_year_planner_surplus_remove),
@@ -939,7 +1000,7 @@ private fun SplitCard(category: EditorCategory, editor: PlanEditor, draft: PlanD
                     }
                 }
             }
-            TextButton(onClick = { onEvent(Event.PlanRouteAdded(id)) }, enabled = total < 100) {
+            TextButton(onClick = { onEvent(Event.RouteAdded(id)) }, enabled = total < 100) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(stringResource(R.string.budget_year_planner_surplus_add))
@@ -955,12 +1016,12 @@ private fun SplitCard(category: EditorCategory, editor: PlanEditor, draft: PlanD
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     SegmentedButton(
                         selected = keepsRest,
-                        onClick = { onEvent(Event.PlanRestSelected(id, keeps = true)) },
+                        onClick = { onEvent(Event.RestSelected(id, keeps = true)) },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                     ) { Text(stringResource(R.string.budget_year_planner_surplus_keep), maxLines = 2) }
                     SegmentedButton(
                         selected = !keepsRest,
-                        onClick = { onEvent(Event.PlanRestSelected(id, keeps = false)) },
+                        onClick = { onEvent(Event.RestSelected(id, keeps = false)) },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                     ) { Text(stringResource(R.string.budget_year_planner_surplus_leave), maxLines = 2) }
                 }
@@ -983,14 +1044,17 @@ private fun MoveDialog(
     var amount by rememberSaveable { mutableStateOf("") }
     var hasDestination by rememberSaveable { mutableStateOf(false) }
     var destinationId by rememberSaveable { mutableStateOf<Int?>(null) }
-    val value = if (BudgetYearContract.isMoneyText(amount)) BudgetYearContract.parseMoney(amount) else null
+    val value = if (YearPlanContract.isMoneyText(amount)) YearPlanContract.parseMoney(amount) else null
     val isAmountValid = amount.isNotBlank() && value != null && value.signum() > 0 && value <= available
     val outOfBudget = stringResource(R.string.budget_year_planner_move_out_of_budget)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Column {
-                Text(stringResource(R.string.budget_year_planner_move_title, category.name))
+                Text(
+                    text = stringResource(R.string.budget_year_planner_move_title, category.name),
+                    style = MaterialTheme.typography.titleLarge,
+                )
                 Text(
                     text = stringResource(R.string.budget_year_planner_move_available, available.money(currency)),
                     style = MaterialTheme.typography.bodyMedium,
@@ -1017,26 +1081,16 @@ private fun MoveDialog(
                     shape = MaterialTheme.shapes.medium,
                     colors = mfOutlinedTextFieldColors(),
                 )
-                Text(
-                    text = stringResource(R.string.budget_year_planner_move_destination),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                val outOfBudgetOption = remember(outOfBudget) { EditorCategory(OUT_OF_BUDGET_ID, outOfBudget, null, null) }
                 CategoryPicker(
-                    selected = destinations.firstOrNull { it.id == destinationId },
-                    placeholder = if (hasDestination) outOfBudget else stringResource(R.string.budget_year_planner_surplus_pick_destination),
-                    isPlaceholderSelected = hasDestination,
-                    options = destinations,
-                    extraOption = outOfBudget,
-                    onExtraSelected = {
-                        hasDestination = true
-                        destinationId = null
-                    },
+                    label = stringResource(R.string.budget_year_planner_move_destination),
+                    selected = if (hasDestination) destinationId?.let { id -> destinations.firstOrNull { it.id == id } } ?: outOfBudgetOption else null,
+                    placeholder = stringResource(R.string.budget_year_planner_surplus_pick_destination),
+                    options = listOf(outOfBudgetOption) + destinations,
                     onSelected = {
                         hasDestination = true
-                        destinationId = it.id
+                        destinationId = it.id.takeIf { id -> id != OUT_OF_BUDGET_ID }
                     },
-                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
@@ -1052,81 +1106,66 @@ private fun MoveDialog(
     )
 }
 
-/** A dropdown of categories, with an optional first option that is not a category. */
+private const val OUT_OF_BUDGET_ID = -1
+
+/** Picks one category in the app's searchable selection sheet. */
 @Composable
 private fun CategoryPicker(
+    label: String,
     selected: EditorCategory?,
     placeholder: String,
     options: List<EditorCategory>,
     onSelected: (EditorCategory) -> Unit,
     modifier: Modifier = Modifier,
-    isPlaceholderSelected: Boolean = false,
-    extraOption: String? = null,
-    onExtraSelected: () -> Unit = {},
 ) {
-    var isExpanded by remember { mutableStateOf(false) }
-    val hasValue = selected != null || isPlaceholderSelected
-    Box(modifier = modifier) {
-        OutlinedButton(
-            onClick = { isExpanded = true },
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp),
-            shape = MaterialTheme.shapes.medium,
-            border = BorderStroke(
-                1.dp,
-                if (hasValue) MaterialTheme.colorScheme.outlineVariant else AnnualColors.error.copy(alpha = 0.6f),
-            ),
-            contentPadding = PaddingValues(horizontal = 10.dp),
-        ) {
-            selected?.let {
-                CategoryIcon(it, size = 22)
-                Spacer(modifier = Modifier.width(6.dp))
-            }
-            Text(
-                text = selected?.name ?: placeholder,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = if (hasValue) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        DropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }) {
-            extraOption?.let {
-                DropdownMenuItem(
-                    text = { Text(it) },
-                    onClick = {
-                        isExpanded = false
-                        onExtraSelected()
-                    },
-                )
-            }
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option.name) },
-                    leadingIcon = { CategoryIcon(option, size = 24) },
-                    onClick = {
-                        isExpanded = false
-                        onSelected(option)
-                    },
-                )
-            }
-        }
-    }
+    MFSelectionField(
+        label = label,
+        placeholder = placeholder,
+        items = options,
+        selectedItems = listOfNotNull(selected),
+        itemLabel = { it.name },
+        onSelectionChange = { selection -> selection.firstOrNull()?.let(onSelected) },
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        itemLeadingContent = { CategoryIcon(it, size = 36) },
+    )
 }
 /*endregion*/
 
 /*region Small blocks*/
 
+/** A category's colored circle with its icon scaled to the circle, legible at any size. */
 @Composable
 private fun CategoryIcon(category: EditorCategory, size: Int) {
-    ColorGradientIcon(
-        colorGradient = category.colorGradient,
-        icon = categoryIconForKey(category.iconKey),
-        contentDescription = null,
-        modifier = Modifier.size(size.dp),
-    )
+    val isOutOfBudget = category.id == OUT_OF_BUDGET_ID
+    val gradient = colorGradientColors(category.colorGradient)
+    val hasGradient = !isOutOfBudget && !gradient.isTransparent
+    Box(
+        modifier = Modifier
+            .size(size.dp)
+            .clip(CircleShape)
+            .background(
+                if (hasGradient) {
+                    Brush.linearGradient(listOf(gradient.start, gradient.end))
+                } else {
+                    Brush.linearGradient(
+                        listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primaryContainer),
+                    )
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = if (isOutOfBudget) Icons.AutoMirrored.Filled.Logout else categoryIconForKey(category.iconKey),
+            contentDescription = null,
+            tint = when {
+                !hasGradient -> MaterialTheme.colorScheme.onPrimaryContainer
+                gradient.start.luminance() < 0.62f -> Color.White
+                else -> Color.Black
+            },
+            modifier = Modifier.size((size * 0.56f).dp),
+        )
+    }
 }
 
 @Composable
@@ -1138,6 +1177,11 @@ private fun categoryBrush(category: EditorCategory?, fallback: Color): Brush {
         Brush.linearGradient(listOf(gradient.start, gradient.end))
     }
 }
+
+/** Money with a typographic minus glued to the amount, so a negative value can't be read as positive. */
+@Composable
+private fun signedMoney(value: BigDecimal, currency: String): String =
+    if (value.signum() < 0) "−" + value.abs().money(currency) else value.money(currency)
 
 @Composable
 private fun currencySymbol(currency: String): String {

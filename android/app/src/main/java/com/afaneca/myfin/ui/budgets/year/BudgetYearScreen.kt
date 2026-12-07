@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
@@ -38,6 +39,7 @@ fun BudgetYearScreen(
     year: Int,
     currency: String,
     goBack: () -> Unit,
+    goToYearPlan: (Int) -> Unit,
     viewModel: BudgetYearViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -50,8 +52,10 @@ fun BudgetYearScreen(
         snackbarHostState.showSnackbar(message = context.getString(message), duration = SnackbarDuration.Short)
     }
 
-    LaunchedEffect(year) {
+    // On every return, so the year reflects what was just planned.
+    LifecycleResumeEffect(year) {
         viewModel.triggerEvent(Event.Init(year))
+        onPauseOrDispose { }
     }
 
     LaunchedEffect(lifecycleOwner) {
@@ -59,6 +63,7 @@ fun BudgetYearScreen(
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
             .collect { effect ->
                 when (effect) {
+                    is BudgetYearContract.Effect.GoToYearPlan -> goToYearPlan(effect.year)
                     is BudgetYearContract.Effect.ShowGenericError -> {
                         showSnackbar(effect.errorMessage ?: R.string.error_generic)
                     }
@@ -103,14 +108,6 @@ fun BudgetYearScreen(
                 confirmButton = {
                     TextButton(onClick = { showAbout = false }) { Text(stringResource(R.string.annual_close)) }
                 },
-            )
-        }
-        uiState.planEditor?.let { editor ->
-            YearPlanEditor(
-                year = uiState.year,
-                editor = editor,
-                currency = currency,
-                onEvent = viewModel::triggerEvent,
             )
         }
     }

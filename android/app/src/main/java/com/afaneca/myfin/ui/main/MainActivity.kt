@@ -43,6 +43,7 @@ import com.afaneca.myfin.domain.model.TransactionType
 import com.afaneca.myfin.domain.model.AccountType
 import com.afaneca.myfin.ui.common.nav.BottomSheetSceneStrategy
 import com.afaneca.myfin.ui.budgets.year.BudgetYearScreen
+import com.afaneca.myfin.ui.budgets.year.YearPlanScreen
 import com.afaneca.myfin.ui.common.MFLoadingOverlay
 import com.afaneca.myfin.ui.common.MFNavigationDrawerItem
 import com.afaneca.myfin.ui.common.MFModalNavigationDrawer
@@ -123,6 +124,9 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data class BudgetYear(val year: Int) : AppRoute
+
+    @Serializable
+    data class YearPlan(val year: Int) : AppRoute
 
     @Serializable
     data class BudgetCategories(
@@ -433,6 +437,7 @@ class MainActivity : AppCompatActivity() {
                                     goToBudgets = { navigator.navigate(AppRoute.Budgets) },
                                     goToBudgetDetails = { budgetId -> navigator.navigate(AppRoute.BudgetDetails(budgetId)) },
                                     goToBudgetYear = { year -> navigator.navigate(AppRoute.BudgetYear(year)) },
+                                    goToYearPlan = { year -> navigator.navigate(AppRoute.YearPlan(year)) },
                                     goToAddTransaction = { navigator.navigate(AppRoute.AddTransaction) },
                                     goToBudgetCategories = { budgetId, showExpenses, categoryId, filter ->
                                         navigator.navigate(
@@ -537,6 +542,7 @@ class MainActivity : AppCompatActivity() {
         goToBudgets: () -> Unit,
         goToBudgetDetails: (Int) -> Unit,
         goToBudgetYear: (Int) -> Unit,
+        goToYearPlan: (Int) -> Unit,
         goToBudgetCategories: (Int, Boolean, Int?, BudgetCategoryFilter) -> Unit,
         goToCategoryTransactions: (Int, Int, Int, String, String?, Boolean) -> Unit,
         currency: String,
@@ -578,6 +584,14 @@ class MainActivity : AppCompatActivity() {
         }
         entry<AppRoute.BudgetYear> { key ->
             BudgetYearScreen(
+                year = key.year,
+                currency = currency,
+                goBack = goBack,
+                goToYearPlan = goToYearPlan,
+            )
+        }
+        entry<AppRoute.YearPlan> { key ->
+            YearPlanScreen(
                 year = key.year,
                 currency = currency,
                 goBack = goBack,

@@ -78,7 +78,7 @@
     <string name="stats_money_snapshot">Resumo financeiro</string>
     <string name="stats_accounts_count">%1$d contas</string>
     <string name="stats_monthly_summary">Orçamento deste mês</string>
-    <string name="stats_year_to_date">Acumulado do ano · %1$d</string>
+    <string name="stats_year_to_date">Acumulado de %1$d</string>
     <string name="stats_net_cash_flow">Fluxo de caixa líquido</string>
     <string name="stats_monthly_pulse">Pulso mensal</string>
     <string name="stats_income">Receitas</string>

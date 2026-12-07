@@ -107,8 +107,10 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Mobile replaces hover tooltips with tap-to-open dialogs: month cells, alert badges and stat tiles open a `DetailDialog` with one value per line.
 - Annual planning information is optional on budget screens. When annual planning is off, or the instance doesn't support it, budget screens show nothing extra and no error.
 - Monthly budgets never change from yearly margins or leftover destinations; editors say so and save only the yearly configuration. A version conflict reloads the latest configuration and keeps the editor open with an explanation.
-- Yearly margins, what happens to each month's surplus and manual balance moves are edited in one full-screen "Plan the year" editor (`YearPlanEditor`), mirroring the web dialog: a list of the categories in the plan (with totals on top and the other categories as add chips) and the detail of one category at a time. The detail has two numbered steps: the margin for the year, shown as an account that adds up to what is available, and what happens to the surplus (stays, leaves the budget, or part is sent elsewhere).
+- Yearly margins, what happens to each month's surplus and manual balance moves are edited in the "Plan the year" screen (`YearPlanScreen`, its own Nav3 route so it gets the app transitions and predictive back), mirroring the web dialog: a list of the categories in the plan (with totals on top and the other categories as add chips) and the detail of one category at a time. The detail has two numbered steps: the margin for the year, shown as an account that adds up to what is available, and what happens to the surplus (stays, leaves the budget, or part is sent elsewhere). Going from the list to a category detail slides in, and back (button or predictive gesture) slides it out to the list before leaving the screen.
 - The margin row shows the amount with an edit pencil on its left, so amounts stay right-aligned. The pencil opens a menu with "Change amount" and "Move to another category"; moves are listed in the account until saved and can be undone.
+- Negative amounts are written with a minus sign joined to the number (−765,59 €) and shown in the error colour, with words that say what happened ("Over by 765,59 €") where a positive amount would read "available".
+- Category pickers use `MFSelectionField` (the searchable bottom sheet) with the category icon at full size, not a dropdown menu.
 - In Portuguese, money a month did not spend is "excedente", never "sobras". Don't use "·" as a separator in any text.
 
 ## Reusable Compose components
@@ -135,7 +137,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 | `LeftBudgetSection` | `ui/budgets/year/AnnualPlanComponents.kt` | Money that left the budget in each closed month, as a month strip |
 | `BudgetAnnualCard` | `ui/budgets/year/BudgetAnnualCard.kt` | Yearly plan summary tiles at the top of the budgets list |
 | `AnnualRowBadge`, `AnnualRowDetails` | `ui/budgets/year/BudgetRowAnnualComponents.kt` | Alert badge on a budget category row and the year section of a budget category |
-| `YearPlanEditor` | `ui/budgets/year/YearPlanEditor.kt` | The full-screen "Plan the year" editor: margins, surplus destinations and balance moves of a year |
+| `YearPlanContent` | `ui/budgets/year/YearPlanContent.kt` | The full-screen "Plan the year" editor: margins, surplus destinations and balance moves of a year |
 
 Before creating a new component, check this list and the `ui/common` package for an existing pattern. Extend a shared component when the behavior is genuinely common; keep feature-specific layout in the feature's Content composable.
 
