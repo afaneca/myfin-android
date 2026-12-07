@@ -76,7 +76,6 @@
 
     <!-- Year to date screen -->
     <string name="budget_year_title">Acumulado do ano</string>
-    <string name="budget_year_strapline">Planeado vs gasto por categoria desde janeiro</string>
     <string name="budget_year_description">Compara, para cada categoria, o que os orçamentos mensais planearam com o que foi realmente gasto, de janeiro até ao mês atual. Serve sobretudo para categorias com gastos irregulares: um mês com uma despesa grande não quer dizer que a categoria esteja fora do plano se o ano, no seu conjunto, ainda estiver dentro. Marque com estrela as categorias que acompanha para as ter no topo, com mais detalhe.</string>
     <string name="budget_year_plan_description">Para cada categoria com margem anual: quanto ainda há para gastar este ano sem sair do plano. As outras mostram o gasto do ano face ao orçamentado.</string>
     <string name="budget_year_nothing_to_date">Este ano ainda não começou, por isso ainda não há gastos. Só são mostrados os valores planeados.</string>
@@ -97,7 +96,7 @@
     <string name="budget_year_no_matches">Nenhuma categoria corresponde à pesquisa.</string>
     <string name="budget_year_add_favorite">Adicionar aos favoritos</string>
     <string name="budget_year_remove_favorite">Remover dos favoritos</string>
-    <string name="budget_year_favorites_hint">Marque uma categoria com estrela para a fixar no topo com uma vista detalhada. Os favoritos ficam guardados neste dispositivo.</string>
+    <string name="budget_year_favorites_hint">Mantenha premida uma categoria para a juntar aos favoritos, fixada no topo com mais detalhe. Os favoritos ficam guardados neste dispositivo.</string>
     <string name="budget_year_status_none">Nada planeado nem gasto</string>
     <string name="budget_year_status_on_plan">Dentro do planeado</string>
     <string name="budget_year_status_under">%1$s abaixo do planeado</string>
@@ -122,12 +121,7 @@
 
     <!-- Yearly plan blocks -->
     <string name="budget_year_plan_no_planned_categories">O planeamento anual está ligado, mas nenhuma categoria tem ainda margem anual para este ano.</string>
-    <plurals name="budget_year_plan_attention_title">
-        <item quantity="one">%1$d categoria precisa de atenção:</item>
-        <item quantity="many">%1$d categorias precisam de atenção:</item>
-        <item quantity="other">%1$d categorias precisam de atenção:</item>
-    </plurals>
-    <string name="budget_year_plan_other_planned_title">Outras categorias com margem anual</string>
+    <string name="budget_year_plan_other_planned_title">Com margem anual</string>
     <string name="budget_year_plan_unplanned_title">Restantes categorias</string>
     <string name="budget_year_plan_unplanned_description">Sem margem anual: mostram o gasto do ano face ao orçamentado até agora.</string>
     <string name="budget_year_plan_remaining_label">Disponível até dezembro</string>
@@ -142,9 +136,6 @@
         <item quantity="many">Cerca de %1$s/mês nos %2$d meses que faltam, contando com %3$s.</item>
         <item quantity="other">Cerca de %1$s/mês nos %2$d meses que faltam, contando com %3$s.</item>
     </plurals>
-    <string name="budget_year_plan_per_month_short">(≈ %1$s/mês)</string>
-    <string name="budget_year_plan_remaining_short">%1$s disponíveis até dezembro</string>
-    <string name="budget_year_plan_remaining_short_year_ended">Sobrou %1$s no fim do ano</string>
     <string name="budget_year_plan_pace_sentence">Gasto até agora: %1$s. Para esta altura do ano, o plano previa cerca de %2$s.</string>
     <string name="budget_year_plan_ahead_of_plan">São %1$s acima do previsto.</string>
     <string name="budget_year_plan_behind_plan">São %1$s abaixo do previsto.</string>
@@ -152,9 +143,8 @@
     <string name="budget_year_plan_pace_green">Dentro do plano</string>
     <string name="budget_year_plan_pace_amber">A gastar depressa</string>
     <string name="budget_year_plan_pace_red">Sem folga</string>
-    <string name="budget_year_plan_months_title">O que cada mês deixou (orçamento menos o gasto)</string>
+    <string name="budget_year_plan_months_title">Sobras de cada mês</string>
     <string name="budget_year_plan_months_to_spend">por gastar</string>
-    <string name="budget_year_plan_months_future_hint">Os meses a cinzento ainda não chegaram e mostram o orçamento. ≈ quer dizer que o mês ainda não tem orçamento e se usou o último. Toque num mês para ver o detalhe.</string>
     <string name="budget_year_plan_breakdown_title">Como chegámos aos %1$s</string>
     <string name="budget_year_plan_breakdown_budgets">Orçamentos de janeiro a dezembro</string>
     <string name="budget_year_plan_breakdown_margin">Margem anual</string>
@@ -171,7 +161,6 @@
     <string name="budget_year_plan_bar_total">Orçamentos + margem: %1$s</string>
     <string name="budget_year_plan_flow_received_from">Recebido de:</string>
     <string name="budget_year_plan_flow_sent_to">Enviado para:</string>
-    <string name="budget_year_plan_flow_months_hint">Na grelha dos meses, ↗ marca o que foi enviado e ↙ o que foi recebido nesse mês.</string>
 
     <!-- Leftover destinations -->
     <string name="budget_year_routes_open">Destino das sobras</string>
@@ -202,4 +191,27 @@
     <string name="budget_year_month_estimate_note">Ainda sem orçamento: conta o último orçamento.</string>
     <string name="budget_year_month_no_budget_note">Sem orçamento: não conta para o ano.</string>
     <string name="budget_year_month_not_closed_note">Mês ainda não fechado ou sem orçamento.</string>
+
+    <!-- Year to date, redesigned layout -->
+    <string name="budget_year_favorites_title">Favoritas</string>
+    <string name="budget_year_about">Sobre este ecrã</string>
+    <string name="budget_year_hero_left">saiu do orçamento este ano</string>
+    <string name="budget_year_hero_month_by_month">Ver mês a mês</string>
+    <string name="budget_year_hero_spent">gasto este ano, de %1$s planeados</string>
+    <string name="budget_year_hero_on_pace">no ritmo</string>
+    <string name="budget_year_hero_attention">atenção</string>
+    <string name="budget_year_hero_no_margin">sem margem</string>
+    <string name="budget_year_meter_spent">%1$s gasto</string>
+    <string name="budget_year_meter_cap">de %1$s com margem</string>
+    <string name="budget_year_row_until_december">até dez.</string>
+    <string name="budget_year_row_year_end">no fim do ano</string>
+    <string name="budget_year_row_per_month">≈ %1$s/mês</string>
+    <string name="budget_year_row_spent_of">%1$s de %2$s</string>
+    <string name="budget_year_row_show_favorite">Mostrar o botão de favorito</string>
+    <string name="budget_year_chip_under">Abaixo</string>
+    <string name="budget_year_chip_on_plan">No plano</string>
+    <string name="budget_year_chip_no_plan">Sem plano</string>
+    <string name="budget_year_chip_over">+%1$d%%</string>
+    <string name="budget_year_colors_title">O que significam as cores</string>
+    <string name="annual_left_budget_short">Sobras das categorias sem margem, menos o que gastaram a mais.</string>
 </resources>

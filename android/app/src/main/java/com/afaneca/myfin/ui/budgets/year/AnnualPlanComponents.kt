@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
@@ -31,7 +33,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,15 +43,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.afaneca.myfin.R
@@ -73,6 +84,7 @@ import java.math.RoundingMode
 import java.text.DateFormatSymbols
 import java.text.NumberFormat
 import java.util.Currency
+import kotlin.math.roundToInt
 
 /*region Colors and formatting*/
 
@@ -246,13 +258,12 @@ fun ValueRow(
 fun AnnualChip(label: String, color: Color, modifier: Modifier = Modifier, showIcon: Boolean = false) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(8.dp),
-        color = color.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(50),
+        color = color.copy(alpha = 0.16f),
         contentColor = color,
-        border = BorderStroke(1.dp, color.copy(alpha = 0.35f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showIcon) {
@@ -351,7 +362,7 @@ fun MonthStrip(months: List<YearSummaryMonth>, lastMonthToDate: Int, modifier: M
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(12.dp)
+                    .height(6.dp)
                     .clip(RoundedCornerShape(3.dp))
                     .background(background)
                     .then(
@@ -509,34 +520,42 @@ private fun LegendItem(label: String, swatch: @Composable () -> Unit) {
 
 /*region Yearly plan blocks*/
 
-private enum class MonthTone { GOOD, BAD, EVEN, CURRENT, FUTURE, NONE }
+enum class MonthTone { GOOD, BAD, EVEN, CURRENT, FUTURE, NONE }
 
-private data class MonthCell(
+/** One month in a month strip: its value, an optional caption, and the details shown when it is tapped. */
+data class MonthTileModel(
     val month: Int,
     val label: String,
     val value: String,
     val caption: String?,
     val tone: MonthTone,
+    /** Signed amount drawn as a small bar above or below the axis; null draws no bar. */
+    val amount: BigDecimal?,
     val detail: DetailContent,
 )
 
+private val MonthTileWidth = 68.dp
+private val MonthTileGap = 8.dp
+private val MonthTileShape = RoundedCornerShape(18.dp)
+
 @Composable
-private fun monthCells(
+private fun monthTiles(
     plan: AnnualPlanCategory,
     currentMonth: Int,
     categoryNames: Map<Int, String>,
     currency: String,
-): List<MonthCell> = plan.months.map { month ->
+): List<MonthTileModel> = plan.months.map { month ->
     val label = monthShortName(month.month)
     val fullName = monthFullName(month.month)
     val result = month.planned - month.actual
     when {
-        month.month == currentMonth -> MonthCell(
+        month.month == currentMonth -> MonthTileModel(
             month = month.month,
             label = label,
-            value = result.wholeMoney(currency, signed = result.signum() < 0),
+            value = result.wholeMoney(currency),
             caption = if (result.signum() < 0) null else stringResource(R.string.budget_year_plan_months_to_spend),
             tone = if (result.signum() < 0) MonthTone.BAD else MonthTone.CURRENT,
+            amount = result,
             detail = DetailContent(
                 title = stringResource(R.string.budget_year_month_current, fullName),
                 rows = listOf(
@@ -556,12 +575,13 @@ private fun monthCells(
 
         !month.isClosed -> {
             val prefix = if (month.isEstimate) "≈ " else ""
-            MonthCell(
+            MonthTileModel(
                 month = month.month,
                 label = label,
                 value = prefix + month.planned.wholeMoney(currency),
                 caption = null,
                 tone = MonthTone.FUTURE,
+                amount = null,
                 detail = DetailContent(
                     title = fullName,
                     rows = listOf(
@@ -575,19 +595,20 @@ private fun monthCells(
             )
         }
 
-        !month.hasBudget -> MonthCell(
+        !month.hasBudget -> MonthTileModel(
             month = month.month,
             label = label,
             value = "—",
             caption = null,
             tone = MonthTone.NONE,
+            amount = null,
             detail = DetailContent(
                 title = fullName,
                 note = stringResource(R.string.budget_year_month_no_budget_note),
             ),
         )
 
-        else -> MonthCell(
+        else -> MonthTileModel(
             month = month.month,
             label = label,
             value = result.wholeMoney(currency, signed = true),
@@ -600,6 +621,7 @@ private fun monthCells(
                 result.signum() < 0 -> MonthTone.BAD
                 else -> MonthTone.EVEN
             },
+            amount = result,
             detail = DetailContent(
                 title = fullName,
                 rows = buildList {
@@ -640,7 +662,128 @@ private fun monthCells(
     }
 }
 
-/** Twelve cells: what each closed month left or overspent, what is left this month, and the budgets to come. */
+/**
+ * Months as tiles in a row that scrolls sideways, opened on [focusIndex] (kept at the end of the visible area so
+ * the months before it show). [edgePadding] lets the row run to the edges of its card while lining up with it.
+ */
+@Composable
+fun MonthStripScroller(
+    tiles: List<MonthTileModel>,
+    focusIndex: Int,
+    modifier: Modifier = Modifier,
+    edgePadding: Dp = 0.dp,
+    onTileClick: (MonthTileModel) -> Unit,
+) {
+    val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    var viewportWidth by remember { mutableIntStateOf(0) }
+    val maxAmount = tiles.mapNotNull { it.amount?.abs() }.fold(BigDecimal("0.01")) { acc, value -> acc.max(value) }
+    LaunchedEffect(focusIndex, viewportWidth, tiles.size) {
+        if (viewportWidth == 0 || focusIndex !in tiles.indices) return@LaunchedEffect
+        val target = with(density) {
+            edgePadding.toPx() + (focusIndex + 1) * MonthTileWidth.toPx() + focusIndex * MonthTileGap.toPx() +
+                edgePadding.toPx() - viewportWidth
+        }
+        scrollState.scrollTo(target.roundToInt().coerceIn(0, scrollState.maxValue))
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .onSizeChanged { viewportWidth = it.width }
+            .horizontalScroll(scrollState)
+            .padding(horizontal = edgePadding),
+        horizontalArrangement = Arrangement.spacedBy(MonthTileGap),
+    ) {
+        tiles.forEach { tile -> MonthTile(tile = tile, maxAmount = maxAmount, onClick = { onTileClick(tile) }) }
+    }
+}
+
+@Composable
+private fun MonthTile(tile: MonthTileModel, maxAmount: BigDecimal, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val content = when (tile.tone) {
+        MonthTone.GOOD -> AnnualColors.success
+        MonthTone.BAD -> AnnualColors.error
+        MonthTone.EVEN -> AnnualColors.info
+        MonthTone.CURRENT -> colors.primary
+        MonthTone.FUTURE -> colors.onSurfaceVariant
+        MonthTone.NONE -> colors.onSurfaceVariant.copy(alpha = 0.6f)
+    }
+    val background = when (tile.tone) {
+        MonthTone.GOOD, MonthTone.BAD, MonthTone.EVEN -> content.copy(alpha = 0.10f)
+        MonthTone.CURRENT -> colors.primary.copy(alpha = 0.12f)
+        MonthTone.FUTURE -> colors.onSurface.copy(alpha = 0.05f)
+        MonthTone.NONE -> Color.Transparent
+    }
+    val border = when (tile.tone) {
+        MonthTone.CURRENT -> BorderStroke(1.5.dp, colors.primary)
+        MonthTone.NONE -> BorderStroke(1.dp, colors.outlineVariant)
+        else -> null
+    }
+    val axis = colors.outlineVariant
+    val share = tile.amount?.abs()?.divide(maxAmount, 4, RoundingMode.HALF_UP)?.toFloat()?.coerceIn(0f, 1f)
+    val isPositive = (tile.amount?.signum() ?: 0) >= 0
+    Column(
+        modifier = Modifier
+            .width(MonthTileWidth)
+            .height(116.dp)
+            .clip(MonthTileShape)
+            .background(background)
+            .then(if (border != null) Modifier.border(border, MonthTileShape) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = tile.label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (tile.tone == MonthTone.CURRENT) FontWeight.Bold else FontWeight.Medium,
+            color = if (tile.tone == MonthTone.CURRENT) colors.onSurface else colors.onSurfaceVariant,
+        )
+        Box(
+            modifier = Modifier
+                .width(10.dp)
+                .height(36.dp)
+                .drawBehind {
+                    val middle = size.height / 2
+                    drawRect(color = axis, topLeft = Offset(-size.width / 2, middle), size = Size(size.width * 2, 1.dp.toPx()))
+                    if (share != null) {
+                        val barHeight = (middle * share).coerceAtLeast(2.dp.toPx())
+                        drawRoundRect(
+                            color = content,
+                            topLeft = Offset(0f, if (isPositive) middle - barHeight else middle),
+                            size = Size(size.width, barHeight),
+                            cornerRadius = CornerRadius(3.dp.toPx()),
+                        )
+                    }
+                },
+        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = tile.value,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (tile.tone == MonthTone.FUTURE) FontWeight.Normal else FontWeight.Bold,
+                color = content,
+                maxLines = 1,
+                softWrap = false,
+            )
+            tile.caption?.let {
+                Text(
+                    text = it,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    color = content.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    softWrap = false,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+/** What each closed month left or overspent, what is left this month, and the budgets to come, as a month strip. */
 @Composable
 fun MonthResults(
     plan: AnnualPlanCategory,
@@ -648,69 +791,20 @@ fun MonthResults(
     categoryNames: Map<Int, String>,
     currency: String,
     modifier: Modifier = Modifier,
+    edgePadding: Dp = 0.dp,
 ) {
-    val cells = monthCells(plan, currentMonth, categoryNames, currency)
+    val tiles = monthTiles(plan, currentMonth, categoryNames, currency)
     var detail by remember { mutableStateOf<DetailContent?>(null) }
-    val colors = MaterialTheme.colorScheme
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val focusIndex = tiles.indexOfFirst { it.month == currentMonth }.takeIf { it >= 0 }
+        ?: tiles.indexOfLast { it.tone != MonthTone.FUTURE }.coerceAtLeast(0)
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(R.string.budget_year_plan_months_title),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = edgePadding),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        cells.chunked(4).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                row.forEach { cell ->
-                    val (background, content, border) = when (cell.tone) {
-                        MonthTone.GOOD -> Triple(AnnualColors.success.copy(alpha = 0.14f), AnnualColors.success, null)
-                        MonthTone.BAD -> Triple(AnnualColors.error.copy(alpha = 0.14f), AnnualColors.error, null)
-                        MonthTone.EVEN -> Triple(AnnualColors.info.copy(alpha = 0.14f), AnnualColors.info, null)
-                        MonthTone.CURRENT -> Triple(Color.Transparent, colors.onSurface, colors.onSurface)
-                        MonthTone.NONE -> Triple(Color.Transparent, colors.onSurfaceVariant, colors.outlineVariant)
-                        MonthTone.FUTURE -> Triple(colors.onSurface.copy(alpha = 0.06f), colors.onSurfaceVariant, null)
-                    }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(background)
-                            .then(
-                                if (border != null) {
-                                    Modifier.border(
-                                        if (cell.tone == MonthTone.CURRENT) 2.dp else 1.dp,
-                                        border,
-                                        RoundedCornerShape(8.dp),
-                                    )
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .clickable(role = Role.Button) { detail = cell.detail }
-                            .padding(vertical = 6.dp, horizontal = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(text = cell.label, fontSize = 11.sp, color = content)
-                        Text(
-                            text = cell.value,
-                            fontSize = 13.sp,
-                            fontWeight = if (cell.tone == MonthTone.FUTURE) FontWeight.Normal else FontWeight.Bold,
-                            color = content,
-                            maxLines = 1,
-                        )
-                        cell.caption?.let {
-                            Text(text = it, fontSize = 10.sp, color = content, maxLines = 1, textAlign = TextAlign.Center)
-                        }
-                    }
-                }
-            }
-        }
-        if (currentMonth in 1..11) {
-            Text(
-                text = stringResource(R.string.budget_year_plan_months_future_hint),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant,
-            )
-        }
+        MonthStripScroller(tiles = tiles, focusIndex = focusIndex, edgePadding = edgePadding) { detail = it.detail }
     }
     detail?.let { DetailDialog(it) { detail = null } }
 }
@@ -784,9 +878,65 @@ fun YearProgressBar(plan: AnnualPlanCategory, remaining: BigDecimal, currency: S
     }
 }
 
+/**
+ * A single bar of spending against the year (budgets plus margin), with a tick where the plan expected spending to
+ * be by today, and the two amounts under it.
+ */
+@Composable
+fun YearMeter(plan: AnnualPlanCategory, remaining: BigDecimal, currency: String, modifier: Modifier = Modifier) {
+    val total = plan.spentYtd + remaining
+    val scale = total.max(plan.spentYtd).max(BigDecimal("0.01"))
+    val spentShare = plan.spentYtd.divide(scale, 4, RoundingMode.HALF_UP).toFloat().coerceIn(0f, 1f)
+    val expectedShare = plan.expectedToDate.divide(scale, 4, RoundingMode.HALF_UP).toFloat().coerceIn(0f, 1f)
+    val fill = if (plan.pace == AnnualPlanPace.NONE) AnnualColors.info else paceColor(plan.pace)
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val tick = MaterialTheme.colorScheme.onSurface
+    val showExpected = plan.pace != AnnualPlanPace.NONE
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(12.dp)
+                .drawBehind {
+                    val radius = CornerRadius(size.height / 2)
+                    drawRoundRect(color = track, cornerRadius = radius)
+                    if (spentShare > 0f) {
+                        drawRoundRect(
+                            color = fill,
+                            size = Size((size.width * spentShare).coerceAtLeast(size.height), size.height),
+                            cornerRadius = radius,
+                        )
+                    }
+                    if (showExpected) {
+                        val x = size.width * expectedShare
+                        drawRoundRect(
+                            color = tick,
+                            topLeft = Offset(x - 1.dp.toPx(), -3.dp.toPx()),
+                            size = Size(2.dp.toPx(), size.height + 6.dp.toPx()),
+                            cornerRadius = CornerRadius(1.dp.toPx()),
+                        )
+                    }
+                },
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                text = stringResource(R.string.budget_year_meter_spent, plan.spentYtd.money(currency)),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.budget_year_meter_cap, total.money(currency)),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+            )
+        }
+    }
+}
+
 /** Where this category's leftovers went, and what it received from others. */
 @Composable
-private fun MoneyFlow(plan: AnnualPlanCategory, categoryNames: Map<Int, String>, currency: String) {
+private fun MoneyFlow(plan: AnnualPlanCategory, categoryNames: Map<Int, String>, currency: String, modifier: Modifier) {
     @Composable
     fun list(items: List<CategoryAmount>) = items.filter { it.amount.signum() > 0 }
         .map { "${categoryName(categoryNames, it.categoryId)} ${it.amount.money(currency)}" }
@@ -795,18 +945,13 @@ private fun MoneyFlow(plan: AnnualPlanCategory, categoryNames: Map<Int, String>,
     val received = list(plan.receivedFrom)
     val sent = list(plan.routedTo)
     if (received.isEmpty() && sent.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (received.isNotEmpty()) {
-            LabeledLine(stringResource(R.string.budget_year_plan_flow_received_from), received)
+            LabeledLine("↙ " + stringResource(R.string.budget_year_plan_flow_received_from), received)
         }
         if (sent.isNotEmpty()) {
-            LabeledLine(stringResource(R.string.budget_year_plan_flow_sent_to), sent)
+            LabeledLine("↗ " + stringResource(R.string.budget_year_plan_flow_sent_to), sent)
         }
-        Text(
-            text = stringResource(R.string.budget_year_plan_flow_months_hint),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -820,13 +965,19 @@ private fun LabeledLine(label: String, value: String) {
             append(" ")
             append(value)
         },
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.bodySmall,
     )
 }
 
 /** How the amount left for the year adds up, and how much of it is above the normal budgets. */
 @Composable
-private fun RemainingBreakdown(plan: AnnualPlanCategory, currentMonth: Int, remaining: BigDecimal, currency: String) {
+private fun RemainingBreakdown(
+    plan: AnnualPlanCategory,
+    currentMonth: Int,
+    remaining: BigDecimal,
+    currency: String,
+    horizontalPadding: Dp,
+) {
     var expanded by rememberSaveable(plan.id) { mutableStateOf(false) }
     val normalAhead = remaining - plan.freeNow
 
@@ -834,12 +985,12 @@ private fun RemainingBreakdown(plan: AnnualPlanCategory, currentMonth: Int, rema
     fun signed(value: BigDecimal) = (if (value.signum() < 0) "− " else "+ ") + value.abs().money(currency)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(role = Role.Button) { expanded = !expanded }
-                .padding(vertical = 10.dp),
+                .padding(horizontal = horizontalPadding, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -857,7 +1008,10 @@ private fun RemainingBreakdown(plan: AnnualPlanCategory, currentMonth: Int, rema
             )
         }
         AnimatedVisibility(visible = expanded) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier.padding(start = horizontalPadding, end = horizontalPadding, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 ValueRow(stringResource(R.string.budget_year_plan_breakdown_budgets), plan.plannedYear().money(currency))
                 ValueRow(stringResource(R.string.budget_year_plan_breakdown_margin), signed(plan.margin))
                 if (plan.received.signum() > 0) {
@@ -937,8 +1091,8 @@ fun RemainingHeadline(plan: AnnualPlanCategory, currentMonth: Int, currency: Str
         )
         Text(
             text = remaining.money(currency),
-            style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
+            style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,
+            fontWeight = if (compact) FontWeight.Bold else FontWeight.ExtraBold,
             color = if (remaining.signum() < 0) AnnualColors.error else MaterialTheme.colorScheme.onSurface,
         )
         perMonthText(plan, currentMonth, currency)?.let {
@@ -951,7 +1105,47 @@ fun RemainingHeadline(plan: AnnualPlanCategory, currentMonth: Int, currency: Str
     }
 }
 
-/** Detailed block for a category with a yearly margin. */
+/** The pace of a category with a yearly margin, explained: what was spent against what the plan expected by now. */
+@Composable
+fun paceDetail(plan: AnnualPlanCategory, currency: String): DetailContent? {
+    val label = paceLabel(plan.pace) ?: return null
+    val difference = plan.spentYtd - plan.expectedToDate
+    val note = buildString {
+        append(
+            stringResource(
+                R.string.budget_year_plan_pace_sentence,
+                plan.spentYtd.money(currency),
+                plan.expectedToDate.money(currency),
+            ),
+        )
+        append(" ")
+        append(
+            if (difference.signum() > 0) {
+                stringResource(R.string.budget_year_plan_ahead_of_plan, difference.money(currency))
+            } else {
+                stringResource(R.string.budget_year_plan_behind_plan, difference.negate().money(currency))
+            },
+        )
+        if (plan.pace == AnnualPlanPace.RED) {
+            append(" ")
+            append(stringResource(R.string.budget_year_plan_no_slack_hint))
+        }
+    }
+    return DetailContent(title = label, note = note)
+}
+
+@Composable
+fun paceLabel(pace: AnnualPlanPace): String? = when (pace) {
+    AnnualPlanPace.GREEN -> stringResource(R.string.budget_year_plan_pace_green)
+    AnnualPlanPace.AMBER -> stringResource(R.string.budget_year_plan_pace_amber)
+    AnnualPlanPace.RED -> stringResource(R.string.budget_year_plan_pace_red)
+    AnnualPlanPace.NONE -> null
+}
+
+/**
+ * Detailed block for a category with a yearly margin: the amount left, one bar, the month strip, transfers and how
+ * the amount adds up. The month strip runs edge to edge; everything else is inset by [horizontalPadding].
+ */
 @Composable
 fun PlanDetails(
     plan: AnnualPlanCategory,
@@ -959,85 +1153,35 @@ fun PlanDetails(
     categoryNames: Map<Int, String>,
     currency: String,
     modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 0.dp,
+    showHeadline: Boolean = true,
 ) {
     val remaining = plan.remainingForYear(currentMonth)
-    val paceDifference = plan.spentYtd - plan.expectedToDate
-    val color = paceColor(plan.pace)
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.medium)) {
-        RemainingHeadline(plan, currentMonth, currency)
-        YearProgressBar(plan = plan, remaining = remaining, currency = currency)
-        if (plan.pace != AnnualPlanPace.NONE) {
-            val sentence = buildString {
-                append(
-                    stringResource(
-                        R.string.budget_year_plan_pace_sentence,
-                        plan.spentYtd.money(currency),
-                        plan.expectedToDate.money(currency),
-                    ),
-                )
-                append(" ")
-                append(
-                    if (paceDifference.signum() > 0) {
-                        stringResource(R.string.budget_year_plan_ahead_of_plan, paceDifference.money(currency))
-                    } else {
-                        stringResource(R.string.budget_year_plan_behind_plan, paceDifference.negate().money(currency))
-                    },
-                )
-                if (plan.pace == AnnualPlanPace.RED) {
-                    append(" ")
-                    append(stringResource(R.string.budget_year_plan_no_slack_hint))
-                }
-            }
-            Text(
-                text = sentence,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(color.copy(alpha = 0.08f))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = color,
-            )
+    val inset = Modifier.padding(horizontal = horizontalPadding)
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(modifier = inset, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (showHeadline) RemainingHeadline(plan, currentMonth, currency)
+            YearMeter(plan = plan, remaining = remaining, currency = currency)
         }
-        MonthResults(plan = plan, currentMonth = currentMonth, categoryNames = categoryNames, currency = currency)
-        MoneyFlow(plan = plan, categoryNames = categoryNames, currency = currency)
-        RemainingBreakdown(plan = plan, currentMonth = currentMonth, remaining = remaining, currency = currency)
-    }
-}
-
-/** One-line summary for a category with a yearly margin in a list. */
-@Composable
-fun PlanSummary(plan: AnnualPlanCategory, currentMonth: Int, currency: String, modifier: Modifier = Modifier) {
-    val remaining = plan.remainingForYear(currentMonth)
-    val perMonth = plan.perMonth(currentMonth)
-    FlowRow(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        PaceChip(plan.pace)
-        Text(
-            text = stringResource(
-                if (plan.monthsLeft() > 0) R.string.budget_year_plan_remaining_short
-                else R.string.budget_year_plan_remaining_short_year_ended,
-                remaining.money(currency),
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = if (remaining.signum() < 0) AnnualColors.error else MaterialTheme.colorScheme.onSurface,
+        MonthResults(
+            plan = plan,
+            currentMonth = currentMonth,
+            categoryNames = categoryNames,
+            currency = currency,
+            edgePadding = horizontalPadding,
         )
-        if (perMonth.signum() > 0) {
-            Text(
-                text = stringResource(R.string.budget_year_plan_per_month_short, perMonth.money(currency)),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        MoneyFlow(plan = plan, categoryNames = categoryNames, currency = currency, modifier = inset)
+        RemainingBreakdown(
+            plan = plan,
+            currentMonth = currentMonth,
+            remaining = remaining,
+            currency = currency,
+            horizontalPadding = horizontalPadding,
+        )
     }
 }
 
-/** Money that left the budget in each closed month, with the categories it came from. */
+/** Money that left the budget in each closed month, with the categories it came from, as a month strip. */
 @Composable
 fun LeftBudgetSection(
     total: BigDecimal,
@@ -1053,90 +1197,71 @@ fun LeftBudgetSection(
     val colors = MaterialTheme.colorScheme
     val totalLabel = stringResource(R.string.annual_total)
     val notClosedNote = stringResource(R.string.budget_year_month_not_closed_note)
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = colors.surfaceContainerLow,
-        border = BorderStroke(1.dp, colors.outlineVariant),
-    ) {
-        Column(modifier = Modifier.padding(LocalSpacing.current.medium), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (showHeader) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.annual_left_budget_title, year),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = total.money(currency),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = if (total.signum() < 0) AnnualColors.error else colors.onSurface,
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.annual_left_budget_description),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-            val cells = (1..12).map { month ->
-                val entry = byMonth[month]
-                Triple(month, entry, monthFullName(month))
-            }
-            val entryRows = cells.associate { (month, entry, _) ->
-                month to entry?.categories?.map {
-                    DetailRow(categoryName(categoryNames, it.categoryId), it.amount.money(currency))
-                }
-            }
-            val totals = cells.associate { (month, entry, _) -> month to entry?.amount?.money(currency) }
-            val shortNames = (1..12).associateWith { monthShortName(it) }
-            val values = cells.associate { (month, entry, _) ->
-                month to (entry?.amount?.wholeMoney(currency, signed = entry.amount.signum() < 0) ?: "—")
-            }
-            cells.chunked(4).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    row.forEach { (month, entry, fullName) ->
-                        val amount = entry?.amount ?: BigDecimal.ZERO
-                        val background = when {
-                            entry != null && amount.signum() > 0 -> AnnualColors.success.copy(alpha = 0.14f)
-                            entry != null && amount.signum() < 0 -> AnnualColors.error.copy(alpha = 0.14f)
-                            else -> colors.onSurface.copy(alpha = 0.04f)
-                        }
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(background)
-                                .clickable(role = Role.Button) {
-                                    detail = if (entry != null) {
-                                        DetailContent(
-                                            title = fullName,
-                                            rows = entryRows[month].orEmpty() +
-                                                DetailRow(totalLabel, totals[month].orEmpty(), isStrong = true),
-                                        )
-                                    } else {
-                                        DetailContent(title = fullName, note = notClosedNote)
-                                    }
-                                }
-                                .padding(vertical = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(text = shortNames[month].orEmpty(), fontSize = 11.sp)
-                            Text(
-                                text = values[month].orEmpty(),
-                                fontSize = 12.sp,
-                                fontWeight = if (entry != null) FontWeight.Bold else FontWeight.Normal,
-                                color = if (entry != null) colors.onSurface else colors.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Clip,
-                            )
-                        }
+    val tiles = (1..12).map { month ->
+        val entry = byMonth[month]
+        val fullName = monthFullName(month)
+        if (entry != null) {
+            MonthTileModel(
+                month = month,
+                label = monthShortName(month),
+                value = entry.amount.wholeMoney(currency, signed = true),
+                caption = null,
+                tone = when {
+                    entry.amount.signum() > 0 -> MonthTone.GOOD
+                    entry.amount.signum() < 0 -> MonthTone.BAD
+                    else -> MonthTone.EVEN
+                },
+                amount = entry.amount,
+                detail = DetailContent(
+                    title = fullName,
+                    rows = entry.categories.map {
+                        DetailRow(categoryName(categoryNames, it.categoryId), it.amount.money(currency))
+                    } + DetailRow(totalLabel, entry.amount.money(currency), isStrong = true),
+                ),
+            )
+        } else {
+            MonthTileModel(
+                month = month,
+                label = monthShortName(month),
+                value = "—",
+                caption = null,
+                tone = MonthTone.NONE,
+                amount = null,
+                detail = DetailContent(title = fullName, note = notClosedNote),
+            )
+        }
+    }
+    val focusIndex = tiles.indexOfLast { it.amount != null }.coerceAtLeast(0)
+    if (showHeader) {
+        val edge = 20.dp
+        Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = colors.surfaceContainerLow) {
+            Column(modifier = Modifier.padding(vertical = edge), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(modifier = Modifier.padding(horizontal = edge), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.annual_left_budget_title, year),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = total.money(currency),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (total.signum() < 0) AnnualColors.error else AnnualColors.success,
+                        )
                     }
+                    Text(
+                        text = stringResource(R.string.annual_left_budget_short),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
                 }
+                MonthStripScroller(tiles = tiles, focusIndex = focusIndex, edgePadding = edge) { detail = it.detail }
             }
         }
+    } else {
+        MonthStripScroller(tiles = tiles, focusIndex = focusIndex, modifier = modifier) { detail = it.detail }
     }
     detail?.let { DetailDialog(it) { detail = null } }
 }

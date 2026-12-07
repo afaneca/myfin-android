@@ -3,13 +3,25 @@ package com.afaneca.myfin.ui.budgets.year
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallSplit
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -33,6 +45,7 @@ fun BudgetYearScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.mainState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
 
     suspend fun showSnackbar(@StringRes message: Int) {
         snackbarHostState.showSnackbar(message = context.getString(message), duration = SnackbarDuration.Short)
@@ -58,6 +71,22 @@ fun BudgetYearScreen(
         title = stringResource(R.string.budget_year_title),
         onNavigationIconClicked = goBack,
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        actions = {
+            IconButton(onClick = { showAbout = true }) {
+                Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.budget_year_about))
+            }
+            if (uiState.plan != null) {
+                IconButton(onClick = { viewModel.triggerEvent(Event.MarginsClicked) }) {
+                    Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.budget_year_margins_open))
+                }
+                IconButton(onClick = { viewModel.triggerEvent(Event.RoutesClicked) }) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.CallSplit,
+                        contentDescription = stringResource(R.string.budget_year_routes_open),
+                    )
+                }
+            }
+        },
     ) { padding ->
         BudgetYearContent(
             uiState = uiState,
@@ -67,6 +96,22 @@ fun BudgetYearScreen(
                 .padding(padding)
                 .consumeWindowInsets(padding),
         )
+        if (showAbout) {
+            AlertDialog(
+                onDismissRequest = { showAbout = false },
+                title = { Text(stringResource(R.string.budget_year_title)) },
+                text = {
+                    Text(
+                        stringResource(
+                            if (uiState.plan != null) R.string.budget_year_plan_description else R.string.budget_year_description,
+                        ),
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { showAbout = false }) { Text(stringResource(R.string.annual_close)) }
+                },
+            )
+        }
         uiState.marginsEditor?.let { editor ->
             AnnualMarginsSheet(
                 year = uiState.year,

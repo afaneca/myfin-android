@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.afaneca.myfin.domain.model.AnnualPlanCategory
 import com.afaneca.myfin.domain.model.AnnualPlanConfig
 import com.afaneca.myfin.domain.model.AnnualPlanDetails
+import com.afaneca.myfin.domain.model.AnnualPlanPace
 import com.afaneca.myfin.domain.model.BudgetYearSummary
 import com.afaneca.myfin.domain.model.YearSummaryCategory
 import com.afaneca.myfin.domain.model.YearSummaryMonth
@@ -245,4 +246,101 @@ fun buildYearSections(
         others = others.filter { it.plan == null },
         hasCategories = all.isNotEmpty(),
     )
+}
+
+/** How many categories are on pace, need attention, or have no yearly margin, for the summary at the top. */
+data class YearPaceCounts(val onPace: Int, val attention: Int, val withoutMargin: Int)
+
+/** One entry of the Year to date list, in display order. Building it up front lets the screen scroll to an entry. */
+sealed interface YearEntry {
+    val key: String
+
+    data class Hero(val counts: YearPaceCounts?) : YearEntry {
+        override val key = "hero"
+    }
+
+    data object LoadFailed : YearEntry {
+        override val key = "error"
+    }
+
+    data object NothingToDate : YearEntry {
+        override val key = "nothing-to-date"
+    }
+
+    data object NoPlannedCategories : YearEntry {
+        override val key = "no-planned"
+    }
+
+    data object Stats : YearEntry {
+        override val key = "stats"
+    }
+
+    data object Search : YearEntry {
+        override val key = "search"
+    }
+
+    data object NoData : YearEntry {
+        override val key = "no-data"
+    }
+
+    data object NoMatches : YearEntry {
+        override val key = "no-matches"
+    }
+
+    data object FavoritesTitle : YearEntry {
+        override val key = "favorites-title"
+    }
+
+    data class Favorite(val item: YearCategoryItem) : YearEntry {
+        override val key = "favorite-${item.category.id}"
+    }
+
+    data object FavoritesHint : YearEntry {
+        override val key = "favorites-hint"
+    }
+
+    data class PlannedGroup(val items: List<YearCategoryItem>) : YearEntry {
+        override val key = "planned"
+    }
+
+    data object LeftBudget : YearEntry {
+        override val key = "left-budget"
+    }
+
+    data class OthersGroup(val items: List<YearCategoryItem>) : YearEntry {
+        override val key = "others"
+    }
+}
+
+fun buildYearEntries(state: BudgetYearContract.MainState): List<YearEntry> = buildList {
+    val summary = state.summary
+    val plan = state.plan
+    val counts = plan?.let {
+        val plannedIds = it.categories.map { category -> category.id }.toSet()
+        YearPaceCounts(
+            onPace = it.categories.count { category -> category.pace == AnnualPlanPace.GREEN },
+            attention = it.categories.count { category ->
+                category.pace == AnnualPlanPace.AMBER || category.pace == AnnualPlanPace.RED
+            },
+            withoutMargin = summary?.categories.orEmpty().count { category -> category.id !in plannedIds },
+        )
+    }
+    add(YearEntry.Hero(counts))
+    if (state.hasLoadFailed) add(YearEntry.LoadFailed)
+    if (summary == null) return@buildList
+    val sections = state.sections
+    if (summary.lastMonthToDate == 0) add(YearEntry.NothingToDate)
+    if (plan != null && plan.categories.isEmpty()) add(YearEntry.NoPlannedCategories)
+    if (plan == null) add(YearEntry.Stats)
+    if (sections.hasCategories) add(YearEntry.Search) else add(YearEntry.NoData)
+    if (sections.hasCategories && !sections.hasMatches) add(YearEntry.NoMatches)
+    if (sections.favorites.isNotEmpty()) {
+        add(YearEntry.FavoritesTitle)
+        sections.favorites.forEach { add(YearEntry.Favorite(it)) }
+    } else if (sections.hasCategories && state.query.isBlank()) {
+        add(YearEntry.FavoritesHint)
+    }
+    if (sections.plannedOthers.isNotEmpty()) add(YearEntry.PlannedGroup(sections.plannedOthers))
+    if (plan != null && plan.leftBudgetMonths.isNotEmpty() && state.query.isBlank()) add(YearEntry.LeftBudget)
+    if (sections.others.isNotEmpty()) add(YearEntry.OthersGroup(sections.others))
 }

@@ -95,8 +95,14 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 
 ### Year to date and annual planning
 
-- Year to date opens from the calendar action in the Budgets toolbar, the yearly card on the budgets list and the year section of a budget category. It follows the web app's grouping: favorite categories as large cards, then other categories with a yearly margin, the left-budget months, and the remaining categories as expandable rows.
-- Spending against plan uses five statuses: under plan (success), on plan within 2% (primary), over plan (warning), more than 25% over (error) and nothing planned or spent (muted). Always show the legend next to colored month cells. Yearly pace uses green, amber and red with the same roles.
+- Year to date opens from the calendar action in the Budgets toolbar, the yearly card on the budgets list and the year section of a budget category. It follows the web app's grouping: favorite categories as large cards, then other categories with a yearly margin, the left-budget months, and the remaining categories.
+- The screen opens with one summary card in the accent color (`primary` / `onPrimary`): the year switcher, what left the budget this year (tapping it scrolls to the left-budget month strip) and counts of categories on plan, needing attention and without a margin. Yearly margins, leftover destinations and the screen description live in the toolbar as icon actions.
+- Cards are tonal: `surfaceContainerLow` with 28 dp corners and no outline. Don't add colored side stripes to cards; show status with a short tonal pill (`AnnualChip`) next to the name instead.
+- Keep text short. A category's state is a pill plus one figure; longer explanations (pace sentence, color legend, screen description) open in a dialog from the pill or an info button.
+- Months are shown as a sideways strip of tiles (`MonthStripScroller`) that runs edge to edge inside its card and opens on the current month, or the last closed one. Each tile shows a small bar above or below its axis for what the month left or overspent, and opens its details on tap.
+- Categories that aren't favorites are compact rows grouped in one card. A tap opens the row's details; a long press shows its favorite button, so the star doesn't take space on every row.
+- Spending against plan uses five statuses: under plan (success), on plan within 2% (primary), over plan (warning), more than 25% over (error) and nothing planned or spent (muted). The legend sits behind the info button of the categories without a margin. Yearly pace uses green, amber and red with the same roles.
+- Never wrap a component that contains `BoxWithConstraints`, a lazy list or another subcomposing layout in an intrinsic size (`IntrinsicSize.Min`/`Max`); it crashes at runtime. Draw decorations with `drawBehind` instead.
 - Favorite categories are stored per device, per instance and user, and are not cleared on logout.
 - Mobile replaces hover tooltips with tap-to-open dialogs: month cells, alert badges and stat tiles open a `DetailDialog` with one value per line.
 - Annual planning information is optional on budget screens. When annual planning is off, or the instance doesn't support it, budget screens show nothing extra and no error.
@@ -121,8 +127,9 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 | `AnnualColors`, `statusColor`, `paceColor` | `ui/budgets/year/AnnualPlanComponents.kt` | Spend status and yearly pace colors shared by every yearly view |
 | `DetailDialog` | `ui/budgets/year/AnnualPlanComponents.kt` | Tap-to-open breakdown of label/value lines, used instead of hover tooltips |
 | `SpendLegend`, `MonthStrip`, `MonthBars`, `SpendProgressBar` | `ui/budgets/year/AnnualPlanComponents.kt` | Year-to-date spending against plan, per month and in total |
-| `PlanDetails`, `PlanSummary`, `MonthResults`, `YearProgressBar`, `PaceChip` | `ui/budgets/year/AnnualPlanComponents.kt` | A category's yearly margin: what is available until December, pace and month results |
-| `LeftBudgetSection` | `ui/budgets/year/AnnualPlanComponents.kt` | Money that left the budget in each closed month |
+| `MonthStripScroller`, `MonthTileModel` | `ui/budgets/year/AnnualPlanComponents.kt` | Sideways, edge-to-edge strip of month tiles opened on the current month |
+| `PlanDetails`, `MonthResults`, `YearMeter`, `YearProgressBar`, `PaceChip`, `AnnualChip` | `ui/budgets/year/AnnualPlanComponents.kt` | A category's yearly margin: what is available until December, pace and month results; `AnnualChip` is the tonal status pill |
+| `LeftBudgetSection` | `ui/budgets/year/AnnualPlanComponents.kt` | Money that left the budget in each closed month, as a month strip |
 | `BudgetAnnualCard` | `ui/budgets/year/BudgetAnnualCard.kt` | Yearly plan summary tiles at the top of the budgets list |
 | `AnnualRowBadge`, `AnnualRowDetails` | `ui/budgets/year/BudgetRowAnnualComponents.kt` | Alert badge on a budget category row and the year section of a budget category |
 
