@@ -2,7 +2,6 @@ package com.afaneca.myfin.ui.budgets.year
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,8 +10,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,7 +50,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -486,31 +485,31 @@ private fun FavoriteCategoryCard(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .fillMaxHeight()
-                    .background(accent),
-            )
-            Column(modifier = Modifier.padding(LocalSpacing.current.medium)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CategoryIcon(category, 36)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = category.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    item.plan?.let { PaceChip(it.pace) }
-                    FavoriteButton(isFavorite = item.isFavorite, onToggle = onToggleFavorite)
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                CategoryDetails(item, lastMonthToDate, currentMonth, categoryNames, currency)
+        // The accent stripe is drawn rather than laid out: the details hold BoxWithConstraints, which
+        // cannot answer the intrinsic measurements a stretched sibling would need.
+        val spacing = LocalSpacing.current.medium
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind { drawRect(color = accent, size = Size(4.dp.toPx(), size.height)) }
+                .padding(start = spacing + 4.dp, top = spacing, end = spacing, bottom = spacing),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CategoryIcon(category, 36)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = category.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                item.plan?.let { PaceChip(it.pace) }
+                FavoriteButton(isFavorite = item.isFavorite, onToggle = onToggleFavorite)
             }
+            Spacer(modifier = Modifier.height(8.dp))
+            CategoryDetails(item, lastMonthToDate, currentMonth, categoryNames, currency)
         }
     }
 }
