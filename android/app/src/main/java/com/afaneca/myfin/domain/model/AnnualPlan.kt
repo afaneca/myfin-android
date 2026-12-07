@@ -78,6 +78,34 @@ data class AnnualPlanCategory(
     val receivedFrom: List<CategoryAmount>,
     val routedTo: List<CategoryAmount>,
     val months: List<AnnualPlanMonth>,
+    /** When false, the part of a surplus that is not sent elsewhere leaves the budget. */
+    val keepsSurplus: Boolean = true,
+    val account: AnnualPlanAccount? = null,
+)
+
+/**
+ * How the money free in a category adds up:
+ * freeNow = margin + keptSurplus - overspent + received + moves + thisMonthRemaining.
+ */
+data class AnnualPlanAccount(
+    val margin: BigDecimal,
+    val keptSurplus: BigDecimal,
+    val overspent: BigDecimal,
+    val leftBudget: BigDecimal,
+    val received: BigDecimal,
+    val routedOut: BigDecimal,
+    val moves: List<AnnualPlanAccountMove>,
+    val thisMonthRemaining: BigDecimal,
+    val freeNow: BigDecimal,
+)
+
+/** A manual move seen from one category: positive when money came in, negative when it went out. */
+data class AnnualPlanAccountMove(
+    val id: Long,
+    /** The other category, or null when the money left the budget. */
+    val categoryId: Int?,
+    val amount: BigDecimal,
+    val movedTimestamp: Long,
 )
 
 /** Money that left the budget in a closed month, per category without a yearly margin. */
@@ -105,6 +133,8 @@ data class AnnualPlanDetails(
     val categories: List<AnnualPlanCategory>,
     val leftBudgetTotal: BigDecimal,
     val leftBudgetMonths: List<LeftBudgetMonth>,
+    /** Part of [leftBudgetTotal] that was moved out of the budget by hand. */
+    val leftBudgetMoved: BigDecimal = BigDecimal.ZERO,
     val totalFreeNow: BigDecimal,
     val categoriesToWatch: Int,
     val totalRouted: BigDecimal,
@@ -113,6 +143,17 @@ data class AnnualPlanDetails(
 data class AnnualPlanMargin(
     val categoryId: Int,
     val margin: BigDecimal,
+    /** When false, the part of a surplus that is not sent elsewhere leaves the budget. */
+    val keepsSurplus: Boolean = true,
+)
+
+/** Balance moved by hand from one category to another, or out of the budget when [destinationCategoryId] is null. */
+data class AnnualPlanMove(
+    val id: Long? = null,
+    val sourceCategoryId: Int,
+    val destinationCategoryId: Int?,
+    val amount: BigDecimal,
+    val movedTimestamp: Long? = null,
 )
 
 data class AnnualPlanRoute(
@@ -121,7 +162,7 @@ data class AnnualPlanRoute(
     val percent: Int,
 )
 
-/** Yearly margins and leftover destinations configured for a year. */
+/** Yearly margins, surplus destinations and manual moves configured for a year. */
 data class AnnualPlanConfig(
     val year: Int,
     val version: Int,
@@ -129,4 +170,5 @@ data class AnnualPlanConfig(
     val inheritedFromYear: Int?,
     val margins: List<AnnualPlanMargin>,
     val routes: List<AnnualPlanRoute>,
+    val moves: List<AnnualPlanMove> = emptyList(),
 )

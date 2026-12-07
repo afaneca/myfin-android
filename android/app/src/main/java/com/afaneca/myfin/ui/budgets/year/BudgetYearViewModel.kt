@@ -3,8 +3,10 @@ package com.afaneca.myfin.ui.budgets.year
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.model.AnnualPlanCategory
 import com.afaneca.myfin.domain.model.AnnualPlanConfig
 import com.afaneca.myfin.domain.model.AnnualPlanMargin
+import com.afaneca.myfin.domain.model.AnnualPlanMove
 import com.afaneca.myfin.domain.model.AnnualPlanRoute
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanConfigUseCase
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanOverviewUseCase
@@ -17,10 +19,11 @@ import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.EditorCategory
 import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.EditorError
 import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.Event
 import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.MainState
-import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.MarginDraft
-import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.MarginsEditor
+import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.MoveDraft
+import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.PlanDraft
+import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.PlanEditor
 import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.RouteDraft
-import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.RoutesEditor
+import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.SurplusMode
 import com.afaneca.myfin.ui.common.EffectMutableSharedFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
@@ -71,41 +74,86 @@ class BudgetYearViewModel @Inject constructor(
                 _mainState.update { it.copy(favoriteIds = favorites) }
             }
 
-            Event.MarginsClicked -> openEditor(isMargins = true)
-            is Event.MarginsQueryUpdated -> updateMargins { it.copy(query = event.query) }
-            is Event.MarginToggled -> updateMargins { editor ->
-                val current = editor.drafts[event.categoryId] ?: MarginDraft(isEnabled = false, margin = "0")
-                editor.copy(drafts = editor.drafts + (event.categoryId to current.copy(isEnabled = event.isEnabled)))
+            Event.PlanClicked -> openPlan()
+            Event.PlanDismissed -> _mainState.update { it.copy(planEditor = null) }
+            is Event.PlanQueryUpdated -> updatePlan { it.copy(query = event.query) }
+            is Event.PlanCategorySelected -> updatePlan { it.select(event.categoryId) }
+            Event.PlanBackClicked -> updatePlan { it.copy(selectedId = null) }
+            is Event.PlanCategoryAdded -> updatePlan { editor ->
+                editor.withDraft(event.categoryId) { it.copy(isInPlan = true, keepsSurplus = true) }
+                    .select(event.categoryId)
             }
-            is Event.MarginUpdated -> updateMargins { editor ->
-                val current = editor.drafts[event.categoryId] ?: MarginDraft(isEnabled = true, margin = "0")
-                editor.copy(drafts = editor.drafts + (event.categoryId to current.copy(margin = event.margin)))
+            is Event.PlanCategoryRemoved -> updatePlan { it.remove(event.categoryId) }
+            is Event.PlanMarginUpdated -> updatePlan { editor ->
+                editor.withDraft(event.categoryId) { it.copy(margin = event.margin) }
             }
-            Event.MarginsSaveClicked -> saveMargins()
-            Event.MarginsDismissed -> _mainState.update { it.copy(marginsEditor = null) }
-
-            Event.RoutesClicked -> openEditor(isMargins = false)
-            is Event.RoutesQueryUpdated -> updateRoutes { it.copy(query = event.query) }
-            is Event.RouteAdded -> updateRoutes { editor ->
-                val keeps = (100 - editor.totalPercent(event.sourceId)).coerceAtLeast(1)
-                val route = RouteDraft(key = nextRouteKey++, destinationId = null, percent = keeps.toString())
-                editor.withRoutes(event.sourceId) { it + route }
+            is Event.PlanMarginAdded -> updatePlan { editor ->
+                editor.withDraft(event.categoryId) { it.copy(isInPlan = true, margin = "0") }
             }
-            is Event.RouteRemoved -> updateRoutes { editor ->
-                editor.withRoutes(event.sourceId) { routes -> routes.filterNot { it.key == event.key } }
-            }
-            is Event.RouteDestinationUpdated -> updateRoutes { editor ->
-                editor.withRoutes(event.sourceId) { routes ->
-                    routes.map { if (it.key == event.key) it.copy(destinationId = event.destinationId) else it }
+            is Event.PlanSurplusModeSelected -> updatePlan { editor ->
+                editor.withDraft(event.categoryId) { draft ->
+                    when (event.mode) {
+                        SurplusMode.SPLIT -> draft.copy(
+                            routes = draft.routes.ifEmpty {
+                                listOf(RouteDraft(key = nextRouteKey++, destinationId = null, percent = "50"))
+                            },
+                        )
+                        SurplusMode.KEEP -> draft.withAccount().copy(routes = emptyList(), keepsSurplus = true)
+                        SurplusMode.LEAVE -> draft.copy(routes = emptyList(), keepsSurplus = false)
+                    }
                 }
             }
-            is Event.RoutePercentUpdated -> updateRoutes { editor ->
-                editor.withRoutes(event.sourceId) { routes ->
-                    routes.map { if (it.key == event.key) it.copy(percent = event.percent) else it }
+            is Event.PlanRestSelected -> updatePlan { editor ->
+                editor.withDraft(event.categoryId) { draft ->
+                    if (event.keeps) draft.withAccount().copy(keepsSurplus = true) else draft.copy(keepsSurplus = false)
                 }
             }
-            Event.RoutesSaveClicked -> saveRoutes()
-            Event.RoutesDismissed -> _mainState.update { it.copy(routesEditor = null) }
+            is Event.PlanRouteAdded -> updatePlan { editor ->
+                editor.withDraft(event.categoryId) { draft ->
+                    val route = RouteDraft(
+                        key = nextRouteKey++,
+                        destinationId = null,
+                        percent = draft.restPercent.coerceAtLeast(1).toString(),
+                    )
+                    draft.copy(routes = draft.routes + route)
+                }
+            }
+            is Event.PlanRouteRemoved -> updatePlan { editor ->
+                editor.withDraft(event.categoryId) { draft ->
+                    draft.copy(routes = draft.routes.filterNot { it.key == event.key })
+                }
+            }
+            is Event.PlanRouteDestinationUpdated -> updatePlan { editor ->
+                editor.withDraft(event.categoryId) { draft ->
+                    draft.copy(
+                        routes = draft.routes.map {
+                            if (it.key == event.key) it.copy(destinationId = event.destinationId) else it
+                        },
+                    )
+                }.joinPlan(event.destinationId)
+            }
+            is Event.PlanRoutePercentUpdated -> updatePlan { editor ->
+                editor.withDraft(event.categoryId) { draft ->
+                    draft.copy(routes = draft.routes.map { if (it.key == event.key) it.copy(percent = event.percent) else it })
+                }
+            }
+            is Event.PlanMoveAdded -> updatePlan { editor ->
+                val amount = event.amount.setScale(2, RoundingMode.HALF_UP)
+                val isValid = amount.signum() > 0 && amount <= editor.available(event.categoryId) &&
+                    event.destinationId != event.categoryId
+                if (!isValid) return@updatePlan editor
+                val move = AnnualPlanMove(
+                    sourceCategoryId = event.categoryId,
+                    destinationCategoryId = event.destinationId,
+                    amount = amount,
+                )
+                val joined = event.destinationId?.let { editor.joinPlan(it) } ?: editor
+                joined.copy(moves = joined.moves + MoveDraft(nextRouteKey++, move))
+            }
+            is Event.PlanMoveUndone -> updatePlan { editor ->
+                editor.copy(moves = editor.moves.filterNot { it.key == event.key })
+            }
+            Event.PlanSaveClicked -> savePlan()
         }
     }
 
@@ -154,9 +202,9 @@ class BudgetYearViewModel @Inject constructor(
         }
     }
 
-    /*region Editors*/
+    /*region Plan the year*/
 
-    private fun openEditor(isMargins: Boolean) = viewModelScope.launch {
+    private fun openPlan() = viewModelScope.launch {
         val year = mainState.value.year
         _mainState.update { it.copy(isLoading = true) }
         val config = async { getAnnualPlanConfigUseCase(year) }
@@ -178,114 +226,133 @@ class BudgetYearViewModel @Inject constructor(
                     iconKey = it.iconKey,
                 )
             }
+            .sortedBy { it.name.lowercase() }
+        val state = mainState.value
         _mainState.update {
-            if (isMargins) {
-                it.copy(marginsEditor = marginsEditor(configResult.data, editorCategories))
-            } else {
-                it.copy(routesEditor = routesEditor(configResult.data, editorCategories))
-            }
+            it.copy(
+                planEditor = planEditor(
+                    config = configResult.data,
+                    categories = editorCategories,
+                    accounts = state.plan?.categories.orEmpty().associateBy { category -> category.id },
+                    availableTotal = state.plan?.totalFreeNow,
+                    yearBudgets = state.summary?.categories.orEmpty()
+                        .associate { category -> category.id to category.plannedYear },
+                ),
+            )
         }
     }
 
-    private fun marginsEditor(config: AnnualPlanConfig, categories: List<EditorCategory>) = MarginsEditor(
-        config = config,
-        categories = categories,
-        drafts = config.margins.associate {
-            it.categoryId to MarginDraft(isEnabled = true, margin = it.margin.toPlainString())
-        },
-    )
-
-    private fun routesEditor(config: AnnualPlanConfig, categories: List<EditorCategory>) = RoutesEditor(
-        config = config,
-        categories = categories,
-        drafts = config.routes.groupBy { it.sourceCategoryId }.mapValues { (_, routes) ->
-            routes.map { RouteDraft(key = nextRouteKey++, destinationId = it.destinationCategoryId, percent = it.percent.toString()) }
-        },
-    )
-
-    private fun updateMargins(transform: (MarginsEditor) -> MarginsEditor) =
-        _mainState.update { state -> state.copy(marginsEditor = state.marginsEditor?.let(transform)) }
-
-    private fun updateRoutes(transform: (RoutesEditor) -> RoutesEditor) =
-        _mainState.update { state -> state.copy(routesEditor = state.routesEditor?.let(transform)) }
-
-    private fun RoutesEditor.withRoutes(sourceId: Int, transform: (List<RouteDraft>) -> List<RouteDraft>) =
-        copy(drafts = drafts + (sourceId to transform(drafts[sourceId].orEmpty())))
-
-    private fun saveMargins() {
-        val editor = mainState.value.marginsEditor ?: return
-        if (editor.isSaving) return
-        if (editor.hasInvalidMargins) {
-            updateMargins { it.copy(error = EditorError.INVALID) }
-            return
-        }
-        val margins = editor.drafts
-            .filterValues { it.isEnabled }
-            .map { (categoryId, draft) ->
-                AnnualPlanMargin(
-                    categoryId = categoryId,
-                    margin = BigDecimal(draft.margin.trim().ifEmpty { "0" }.replace(',', '.'))
-                        .setScale(2, RoundingMode.HALF_UP),
-                )
-            }
-        save(
-            params = SaveAnnualPlanConfigUseCase.Params.Margins(editor.config, margins),
-            setSaving = { isSaving, error -> updateMargins { it.copy(isSaving = isSaving, error = error) } },
-            onConflict = { config -> updateMargins { marginsEditor(config, it.categories).copy(error = EditorError.CONFLICT, query = it.query) } },
-            onSaved = { _mainState.update { it.copy(marginsEditor = null) } },
+    private fun planEditor(
+        config: AnnualPlanConfig,
+        categories: List<EditorCategory>,
+        accounts: Map<Int, AnnualPlanCategory>,
+        availableTotal: BigDecimal?,
+        yearBudgets: Map<Int, BigDecimal>,
+    ): PlanEditor {
+        val drafts = draftsFromConfig(config)
+        return PlanEditor(
+            config = config,
+            categories = categories,
+            accounts = accounts,
+            availableTotal = availableTotal,
+            yearBudgets = yearBudgets,
+            savedDrafts = drafts,
+            savedMoveIds = config.moves.mapNotNull { it.id }.toSet(),
+            drafts = drafts,
+            moves = config.moves.map { MoveDraft(nextRouteKey++, it) },
         )
     }
 
-    private fun saveRoutes() {
-        val editor = mainState.value.routesEditor ?: return
+    private fun draftsFromConfig(config: AnnualPlanConfig): Map<Int, PlanDraft> {
+        val drafts = config.margins.associate {
+            it.categoryId to PlanDraft(
+                isInPlan = true,
+                margin = it.margin.stripTrailingZeros().toPlainString(),
+                keepsSurplus = it.keepsSurplus,
+            )
+        }.toMutableMap()
+        config.routes.groupBy { it.sourceCategoryId }.forEach { (source, routes) ->
+            val draft = drafts[source] ?: PlanDraft(keepsSurplus = false)
+            drafts[source] = draft.copy(
+                routes = routes.map {
+                    RouteDraft(key = nextRouteKey++, destinationId = it.destinationCategoryId, percent = it.percent.toString())
+                },
+            )
+        }
+        return drafts
+    }
+
+    private fun updatePlan(transform: (PlanEditor) -> PlanEditor) =
+        _mainState.update { state -> state.copy(planEditor = state.planEditor?.let(transform)) }
+
+    private fun PlanEditor.withDraft(id: Int, transform: (PlanDraft) -> PlanDraft) =
+        copy(drafts = drafts + (id to transform(draft(id))))
+
+    private fun PlanEditor.select(id: Int) = copy(pinnedIds = pinnedIds + id, selectedId = id)
+
+    /** A category that receives money needs a yearly account to hold it. */
+    private fun PlanEditor.joinPlan(id: Int) =
+        if (draft(id).isInPlan) this else withDraft(id) { it.withAccount().copy(keepsSurplus = true) }
+
+    private fun PlanDraft.withAccount() = if (isInPlan) this else copy(isInPlan = true, margin = "0")
+
+    /** Takes the category out of the plan, with the surplus sent to it and the moves it took part in. */
+    private fun PlanEditor.remove(id: Int) = copy(
+        drafts = drafts.mapValues { (otherId, draft) ->
+            if (otherId == id) PlanDraft() else draft.copy(routes = draft.routes.filterNot { it.destinationId == id })
+        },
+        moves = moves.filterNot { it.involves(id) },
+        pinnedIds = pinnedIds - id,
+        selectedId = null,
+    )
+
+    private fun savePlan() {
+        val editor = mainState.value.planEditor ?: return
         if (editor.isSaving) return
-        if (editor.hasErrors) {
-            updateRoutes { it.copy(error = EditorError.INVALID) }
+        if (editor.categoriesWithErrors > 0) {
+            updatePlan { it.copy(error = EditorError.INVALID) }
             return
         }
         val eligibleIds = editor.categories.map { it.id }.toSet()
+        val margins = editor.drafts
+            .filter { (id, draft) -> draft.isInPlan && id in eligibleIds }
+            .map { (id, draft) -> AnnualPlanMargin(id, draft.marginValue, draft.keepsSurplus) }
+        val plannedIds = margins.map { it.categoryId }.toSet()
         val routes = editor.drafts
             .filterKeys { it in eligibleIds }
-            .flatMap { (sourceId, drafts) ->
-                drafts.map {
-                    AnnualPlanRoute(
-                        sourceCategoryId = sourceId,
-                        destinationCategoryId = requireNotNull(it.destinationId),
-                        percent = requireNotNull(it.percentValue),
-                    )
+            .flatMap { (sourceId, draft) ->
+                draft.routes
+                    .filter { it.destinationId in plannedIds }
+                    .map { AnnualPlanRoute(sourceId, requireNotNull(it.destinationId), requireNotNull(it.percentValue)) }
+            }
+        val moves = editor.moves
+            .map { it.move }
+            .filter { it.sourceCategoryId in plannedIds && (it.destinationCategoryId?.let { id -> id in plannedIds } ?: true) }
+        viewModelScope.launch {
+            updatePlan { it.copy(isSaving = true, error = null) }
+            val params = SaveAnnualPlanConfigUseCase.Params(editor.config, margins, routes, moves)
+            when (val result = saveAnnualPlanConfigUseCase(params)) {
+                is Result.Success -> {
+                    _mainState.update { it.copy(planEditor = null) }
+                    load(isRefresh = true)
                 }
-            }
-        save(
-            params = SaveAnnualPlanConfigUseCase.Params.Routes(editor.config, routes),
-            setSaving = { isSaving, error -> updateRoutes { it.copy(isSaving = isSaving, error = error) } },
-            onConflict = { config -> updateRoutes { routesEditor(config, it.categories).copy(error = EditorError.CONFLICT, query = it.query) } },
-            onSaved = { _mainState.update { it.copy(routesEditor = null) } },
-        )
-    }
 
-    private fun save(
-        params: SaveAnnualPlanConfigUseCase.Params,
-        setSaving: (Boolean, EditorError?) -> Unit,
-        onConflict: (AnnualPlanConfig) -> Unit,
-        onSaved: () -> Unit,
-    ) = viewModelScope.launch {
-        setSaving(true, null)
-        when (val result = saveAnnualPlanConfigUseCase(params)) {
-            is Result.Success -> {
-                onSaved()
-                load(isRefresh = true)
-            }
-
-            is Result.Error -> when (result.error) {
-                SaveAnnualPlanConfigUseCase.FeatureError.Conflict -> {
-                    when (val latest = getAnnualPlanConfigUseCase(params.config.year)) {
-                        is Result.Success -> onConflict(latest.data)
-                        is Result.Error -> setSaving(false, EditorError.CONFLICT)
+                is Result.Error -> when (result.error) {
+                    SaveAnnualPlanConfigUseCase.FeatureError.Conflict -> {
+                        when (val latest = getAnnualPlanConfigUseCase(editor.config.year)) {
+                            is Result.Success -> updatePlan {
+                                planEditor(latest.data, it.categories, it.accounts, it.availableTotal, it.yearBudgets)
+                                    .copy(error = EditorError.CONFLICT)
+                            }
+                            is Result.Error -> updatePlan { it.copy(isSaving = false, error = EditorError.CONFLICT) }
+                        }
                     }
-                }
 
-                SaveAnnualPlanConfigUseCase.FeatureError.InvalidInput -> setSaving(false, EditorError.INVALID)
-                SaveAnnualPlanConfigUseCase.FeatureError.GenericError -> setSaving(false, EditorError.GENERIC)
+                    SaveAnnualPlanConfigUseCase.FeatureError.InvalidInput ->
+                        updatePlan { it.copy(isSaving = false, error = EditorError.INVALID) }
+                    SaveAnnualPlanConfigUseCase.FeatureError.GenericError ->
+                        updatePlan { it.copy(isSaving = false, error = EditorError.GENERIC) }
+                }
             }
         }
     }

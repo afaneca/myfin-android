@@ -4,6 +4,7 @@ import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.model.AnnualPlanConfig
 import com.afaneca.myfin.domain.model.AnnualPlanMargin
+import com.afaneca.myfin.domain.model.AnnualPlanMove
 import com.afaneca.myfin.domain.model.AnnualPlanOverview
 import com.afaneca.myfin.domain.model.AnnualPlanRoute
 import com.afaneca.myfin.domain.model.BudgetAnnualRows
@@ -37,30 +38,24 @@ class GetAnnualPlanConfigUseCase @Inject constructor(
 }
 
 /**
- * Saves the yearly margins or the leftover destinations of a year. Monthly budgets never change:
- * margins only add a yearly allowance, and routes only decide where closed months' leftovers go.
+ * Saves the plan of a year: the categories with a yearly margin, what happens to each one's surplus and the balance
+ * moved by hand. Monthly budgets never change.
  */
 class SaveAnnualPlanConfigUseCase @Inject constructor(
     private val annualPlanGateway: AnnualPlanGateway,
 ) {
-    sealed interface Params {
-        val config: AnnualPlanConfig
-
-        /** Replaces the margins; leftover destinations that lost their margin are dropped. */
-        data class Margins(
-            override val config: AnnualPlanConfig,
-            val margins: List<AnnualPlanMargin>,
-        ) : Params
-
-        /** Replaces the leftover destinations; destinations without a margin join with a margin of 0. */
-        data class Routes(
-            override val config: AnnualPlanConfig,
-            val routes: List<AnnualPlanRoute>,
-        ) : Params
-    }
+    data class Params(
+        val config: AnnualPlanConfig,
+        val margins: List<AnnualPlanMargin>,
+        val routes: List<AnnualPlanRoute>,
+        val moves: List<AnnualPlanMove>,
+    )
 
     sealed interface FeatureError {
-        /** Margins must be zero or more; each source needs valid, distinct destinations totalling at most 100%. */
+        /**
+         * Margins must be zero or more; each source needs valid, distinct destinations totalling at most 100%; moves
+         * need a positive amount, a source in the plan and a different destination (or none, to leave the budget).
+         */
         data object InvalidInput : FeatureError
 
         /** The configuration changed elsewhere; reload it before saving again. */
@@ -69,10 +64,8 @@ class SaveAnnualPlanConfigUseCase @Inject constructor(
     }
 
     suspend operator fun invoke(params: Params): Result<AnnualPlanConfig, FeatureError> {
-        val updated = when (params) {
-            is Params.Margins -> withMargins(params.config, params.margins)
-            is Params.Routes -> withRoutes(params.config, params.routes)
-        } ?: return Result.Error(FeatureError.InvalidInput)
+        val updated = withPlan(params.config, params.margins, params.routes, params.moves)
+            ?: return Result.Error(FeatureError.InvalidInput)
         return when (val result = annualPlanGateway.saveAnnualPlanConfig(updated)) {
             is Result.Success -> result
             is Result.Error -> Result.Error(
@@ -82,24 +75,30 @@ class SaveAnnualPlanConfigUseCase @Inject constructor(
     }
 
     companion object {
-        fun withMargins(config: AnnualPlanConfig, margins: List<AnnualPlanMargin>): AnnualPlanConfig? {
+        /**
+         * The configuration to save, or null when something is invalid. A category that receives a surplus or a
+         * move needs a yearly account to hold it, so it joins the plan with a margin of 0.
+         */
+        fun withPlan(
+            config: AnnualPlanConfig,
+            margins: List<AnnualPlanMargin>,
+            routes: List<AnnualPlanRoute>,
+            moves: List<AnnualPlanMove>,
+        ): AnnualPlanConfig? {
             if (margins.any { it.margin.signum() < 0 }) return null
             if (margins.map { it.categoryId }.toSet().size != margins.size) return null
-            val plannedIds = margins.map { it.categoryId }.toSet()
-            return config.copy(
-                margins = margins,
-                routes = config.routes.filter { it.destinationCategoryId in plannedIds },
-            )
-        }
-
-        fun withRoutes(config: AnnualPlanConfig, routes: List<AnnualPlanRoute>): AnnualPlanConfig? {
             if (!areValidRoutes(routes)) return null
-            val plannedIds = config.margins.map { it.categoryId }.toSet()
-            val joining = routes.map { it.destinationCategoryId }
+            val plannedIds = margins.map { it.categoryId }.toSet()
+            val joining = (routes.map { it.destinationCategoryId } + moves.mapNotNull { it.destinationCategoryId })
                 .distinct()
                 .filterNot { it in plannedIds }
                 .map { AnnualPlanMargin(it, BigDecimal.ZERO) }
-            return config.copy(margins = config.margins + joining, routes = routes)
+            val validMoves = moves.all {
+                it.amount.signum() > 0 && it.sourceCategoryId in plannedIds &&
+                    it.destinationCategoryId != it.sourceCategoryId
+            }
+            if (!validMoves) return null
+            return config.copy(margins = margins + joining, routes = routes, moves = moves)
         }
 
         fun areValidRoutes(routes: List<AnnualPlanRoute>): Boolean = routes

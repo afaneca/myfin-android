@@ -1,10 +1,13 @@
 package com.afaneca.myfin.data.model
 
+import com.afaneca.myfin.domain.model.AnnualPlanAccount
+import com.afaneca.myfin.domain.model.AnnualPlanAccountMove
 import com.afaneca.myfin.domain.model.AnnualPlanCategory
 import com.afaneca.myfin.domain.model.AnnualPlanConfig
 import com.afaneca.myfin.domain.model.AnnualPlanDetails
 import com.afaneca.myfin.domain.model.AnnualPlanMargin
 import com.afaneca.myfin.domain.model.AnnualPlanMonth
+import com.afaneca.myfin.domain.model.AnnualPlanMove
 import com.afaneca.myfin.domain.model.AnnualPlanOverview
 import com.afaneca.myfin.domain.model.AnnualPlanPace
 import com.afaneca.myfin.domain.model.AnnualPlanRoute
@@ -14,8 +17,12 @@ import com.afaneca.myfin.domain.model.LeftBudgetMonth
 import com.afaneca.myfin.domain.model.YearSummaryCategory
 import com.afaneca.myfin.domain.model.YearSummaryMonth
 import com.afaneca.myfin.domain.model.YearSummaryTotals
+import com.squareup.moshi.FromJson
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
+import com.squareup.moshi.JsonReader
+import com.squareup.moshi.JsonWriter
+import com.squareup.moshi.ToJson
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -92,6 +99,29 @@ data class AnnualPlanCategoryDto(
     @Json(name = "received_from") val receivedFrom: List<CategoryAmountDto>? = null,
     @Json(name = "routed_to") val routedTo: List<CategoryAmountDto>? = null,
     @Json(name = "months") val months: List<AnnualPlanMonthDto>? = null,
+    @Json(name = "keep_surplus") val keepSurplus: Boolean? = null,
+    @Json(name = "account") val account: AnnualPlanAccountDto? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class AnnualPlanAccountDto(
+    @Json(name = "margin") val margin: Double?,
+    @Json(name = "kept_surplus") val keptSurplus: Double?,
+    @Json(name = "overspent") val overspent: Double?,
+    @Json(name = "left_budget") val leftBudget: Double?,
+    @Json(name = "received") val received: Double?,
+    @Json(name = "routed_out") val routedOut: Double?,
+    @Json(name = "moves") val moves: List<AnnualPlanAccountMoveDto>? = null,
+    @Json(name = "this_month_remaining") val thisMonthRemaining: Double?,
+    @Json(name = "free_now") val freeNow: Double?,
+)
+
+@JsonClass(generateAdapter = true)
+data class AnnualPlanAccountMoveDto(
+    @Json(name = "move_id") val moveId: Long?,
+    @Json(name = "category_id") val categoryId: Int? = null,
+    @Json(name = "amount") val amount: Double?,
+    @Json(name = "moved_timestamp") val movedTimestamp: Long?,
 )
 
 @JsonClass(generateAdapter = true)
@@ -117,6 +147,7 @@ data class CategoryAmountDto(
 @JsonClass(generateAdapter = true)
 data class AnnualPlanLeftBudgetDto(
     @Json(name = "total") val total: Double?,
+    @Json(name = "moved") val moved: Double? = null,
     @Json(name = "months") val months: List<AnnualPlanLeftBudgetMonthDto>? = null,
 )
 
@@ -144,12 +175,23 @@ data class AnnualPlanConfigDto(
     @Json(name = "inherited_from_year") val inheritedFromYear: Int? = null,
     @Json(name = "plans") val plans: List<AnnualPlanMarginDto>? = null,
     @Json(name = "routes") val routes: List<AnnualPlanRouteDto>? = null,
+    @Json(name = "moves") val moves: List<AnnualPlanMoveDto>? = null,
 )
 
 @JsonClass(generateAdapter = true)
 data class AnnualPlanMarginDto(
     @Json(name = "category_id") val categoryId: Int?,
     @Json(name = "margin") val margin: Double?,
+    @Json(name = "keep_surplus") val keepSurplus: Boolean? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class AnnualPlanMoveDto(
+    @Json(name = "move_id") val moveId: Long? = null,
+    @Json(name = "source_category_id") val sourceCategoryId: Int?,
+    @Json(name = "destination_category_id") val destinationCategoryId: Int?,
+    @Json(name = "amount") val amount: Double?,
+    @Json(name = "moved_timestamp") val movedTimestamp: Long? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -164,6 +206,7 @@ data class SaveAnnualPlanConfigRequestDto(
     @Json(name = "version") val version: Int,
     @Json(name = "plans") val plans: List<SaveAnnualPlanMarginDto>,
     @Json(name = "routes") val routes: List<AnnualPlanRouteDto>,
+    @Json(name = "moves") val moves: List<SaveAnnualPlanMoveDto>,
 )
 
 /** Margins travel as strings with two decimals so the server parses exact cents. */
@@ -171,7 +214,61 @@ data class SaveAnnualPlanConfigRequestDto(
 data class SaveAnnualPlanMarginDto(
     @Json(name = "category_id") val categoryId: Int,
     @Json(name = "margin") val margin: String,
+    @Json(name = "keep_surplus") val keepSurplus: Boolean,
 )
+
+/**
+ * A move without a timestamp is new and the server stamps it. Serialized by [SaveAnnualPlanMoveJsonAdapter],
+ * because the server needs an explicit null destination for money that leaves the budget.
+ */
+data class SaveAnnualPlanMoveDto(
+    val sourceCategoryId: Int,
+    val destinationCategoryId: Int?,
+    val amount: String,
+    val movedTimestamp: Long? = null,
+)
+
+object SaveAnnualPlanMoveJsonAdapter {
+    @ToJson
+    fun toJson(writer: JsonWriter, move: SaveAnnualPlanMoveDto) {
+        writer.beginObject()
+        writer.name("source_category_id").value(move.sourceCategoryId)
+        writer.name("destination_category_id")
+        val destination = move.destinationCategoryId
+        if (destination == null) {
+            val serializeNulls = writer.serializeNulls
+            writer.serializeNulls = true
+            writer.nullValue()
+            writer.serializeNulls = serializeNulls
+        } else {
+            writer.value(destination)
+        }
+        writer.name("amount").value(move.amount)
+        move.movedTimestamp?.let { writer.name("moved_timestamp").value(it) }
+        writer.endObject()
+    }
+
+    @FromJson
+    fun fromJson(reader: JsonReader): SaveAnnualPlanMoveDto {
+        var source = 0
+        var destination: Int? = null
+        var amount = ""
+        var timestamp: Long? = null
+        reader.beginObject()
+        while (reader.hasNext()) {
+            when (reader.nextName()) {
+                "source_category_id" -> source = reader.nextInt()
+                "destination_category_id" ->
+                    destination = if (reader.peek() == JsonReader.Token.NULL) reader.nextNull() else reader.nextInt()
+                "amount" -> amount = reader.nextString()
+                "moved_timestamp" -> timestamp = reader.nextLong()
+                else -> reader.skipValue()
+            }
+        }
+        reader.endObject()
+        return SaveAnnualPlanMoveDto(source, destination, amount, timestamp)
+    }
+}
 /*endregion*/
 
 /*region Annual planning switch (PUT users/annual-planning)*/
@@ -240,6 +337,7 @@ fun AnnualPlanOverviewDto.toDomain(): AnnualPlanOverview {
             isInherited = inherited == true,
             categories = categories.orEmpty().mapNotNull { it.toDomain() },
             leftBudgetTotal = leftBudget?.total.toMoney(),
+            leftBudgetMoved = leftBudget?.moved.toMoney(),
             leftBudgetMonths = leftBudget?.months.orEmpty().map {
                 LeftBudgetMonth(it.month, it.amount.toMoney(), it.categories.toDomain())
             },
@@ -290,8 +388,24 @@ private fun AnnualPlanCategoryDto.toDomain(): AnnualPlanCategory? {
                 receivedFrom = it.receivedFrom.toDomain(),
             )
         },
+        keepsSurplus = keepSurplus != false,
+        account = account?.toDomain(),
     )
 }
+
+private fun AnnualPlanAccountDto.toDomain() = AnnualPlanAccount(
+    margin = margin.toMoney(),
+    keptSurplus = keptSurplus.toMoney(),
+    overspent = overspent.toMoney(),
+    leftBudget = leftBudget.toMoney(),
+    received = received.toMoney(),
+    routedOut = routedOut.toMoney(),
+    moves = moves.orEmpty().mapNotNull { move ->
+        move.moveId?.let { AnnualPlanAccountMove(it, move.categoryId, move.amount.toMoney(), move.movedTimestamp ?: 0) }
+    },
+    thisMonthRemaining = thisMonthRemaining.toMoney(),
+    freeNow = freeNow.toMoney(),
+)
 
 fun AnnualPlanConfigDto.toDomain(): AnnualPlanConfig = AnnualPlanConfig(
     year = year,
@@ -299,12 +413,16 @@ fun AnnualPlanConfigDto.toDomain(): AnnualPlanConfig = AnnualPlanConfig(
     isInherited = inherited == true,
     inheritedFromYear = inheritedFromYear,
     margins = plans.orEmpty().mapNotNull { plan ->
-        plan.categoryId?.let { AnnualPlanMargin(it, plan.margin.toMoney()) }
+        plan.categoryId?.let { AnnualPlanMargin(it, plan.margin.toMoney(), plan.keepSurplus != false) }
     },
     routes = routes.orEmpty().mapNotNull { route ->
         val source = route.sourceCategoryId ?: return@mapNotNull null
         val destination = route.destinationCategoryId ?: return@mapNotNull null
         AnnualPlanRoute(source, destination, route.percent ?: 0)
+    },
+    moves = moves.orEmpty().mapNotNull { move ->
+        val source = move.sourceCategoryId ?: return@mapNotNull null
+        AnnualPlanMove(move.moveId, source, move.destinationCategoryId, move.amount.toMoney(), move.movedTimestamp)
     },
 )
 
@@ -313,10 +431,16 @@ fun AnnualPlanConfig.toSaveRequest(): SaveAnnualPlanConfigRequestDto = SaveAnnua
     plans = margins.map {
         SaveAnnualPlanMarginDto(
             categoryId = it.categoryId,
-            margin = it.margin.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP).toPlainString(),
+            margin = it.margin.max(BigDecimal.ZERO).toCentsString(),
+            keepSurplus = it.keepsSurplus,
         )
     },
     routes = routes.map {
         AnnualPlanRouteDto(it.sourceCategoryId, it.destinationCategoryId, it.percent)
     },
+    moves = moves.map {
+        SaveAnnualPlanMoveDto(it.sourceCategoryId, it.destinationCategoryId, it.amount.toCentsString(), it.movedTimestamp)
+    },
 )
+
+private fun BigDecimal.toCentsString(): String = setScale(2, RoundingMode.HALF_UP).toPlainString()

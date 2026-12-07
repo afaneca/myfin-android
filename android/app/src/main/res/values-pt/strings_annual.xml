@@ -37,12 +37,12 @@
         <item quantity="other">Conta %1$d meses fechados</item>
     </plurals>
     <string name="annual_left_tile">Saiu do orçamento em %1$d</string>
-    <string name="annual_left_tile_caption">Sobras de categorias sem margem anual</string>
+    <string name="annual_left_tile_caption">Excedente e saldo que saíram do orçamento</string>
     <string name="annual_routed_tile">Foi para categorias com plano em %1$d</string>
     <plurals name="annual_routed_tile_caption">
-        <item quantity="one">%1$d envio de sobras</item>
-        <item quantity="many">%1$d envios de sobras</item>
-        <item quantity="other">%1$d envios de sobras</item>
+        <item quantity="one">%1$d envio de excedente</item>
+        <item quantity="many">%1$d envios de excedente</item>
+        <item quantity="other">%1$d envios de excedente</item>
     </plurals>
     <string name="annual_watch_tile">Categorias a precisar de atenção</string>
     <plurals name="annual_watch_count">
@@ -51,11 +51,11 @@
         <item quantity="other">%1$d categorias</item>
     </plurals>
     <string name="annual_watch_none">Todas dentro do plano</string>
-    <string name="annual_routed_description">Sobras que as categorias enviaram para categorias com margem anual, segundo o destino das sobras configurado.</string>
-    <string name="annual_routed_none">Em %1$d não houve sobras enviadas.</string>
+    <string name="annual_routed_description">Excedente que as categorias enviaram para categorias com margem anual, segundo o plano.</string>
+    <string name="annual_routed_none">Em %1$d não foi enviado excedente.</string>
     <string name="annual_watch_description">Categorias com margem anual que já passaram o ano, que ficam sem folga se os orçamentos que faltam forem gastos, ou que estão a gastar mais depressa do que o previsto.</string>
     <string name="annual_left_budget_title">Saiu do orçamento em %1$d</string>
-    <string name="annual_left_budget_description">O que as categorias sem margem anual não gastaram e não enviaram para outras, menos o que gastaram a mais. É dinheiro que ficou livre fora do orçamento, por exemplo para investir ou poupar.</string>
+    <string name="annual_left_budget_description">Excedente que nenhuma categoria guardou nem recebeu, descontado do que as categorias sem margem anual gastaram a mais, mais o saldo movido para fora do orçamento. É dinheiro que ficou livre fora do orçamento, por exemplo para investir ou poupar.</string>
 
     <!-- Year section of a budget category -->
     <string name="annual_section_title">Ano de %1$d</string>
@@ -65,9 +65,9 @@
     <string name="annual_over_budget">Acima do orçamento</string>
     <string name="annual_sent_to">Enviado para %1$s</string>
     <string name="annual_received_from">Recebido de %1$s</string>
-    <string name="annual_no_leftover_moves">Em %1$s não houve sobras enviadas nem recebidas.</string>
-    <string name="annual_leftovers_closed_title">Sobras de %1$s</string>
-    <string name="annual_leftovers_open_title">Destino das sobras de %1$s</string>
+    <string name="annual_no_leftover_moves">Em %1$s não foi enviado nem recebido excedente.</string>
+    <string name="annual_leftovers_closed_title">Excedente de %1$s</string>
+    <string name="annual_leftovers_open_title">Destino do excedente de %1$s</string>
     <string name="annual_leftovers_open_hint">Aplica-se quando o mês fechar.</string>
     <string name="annual_left_budget_row">Saiu do orçamento</string>
     <string name="annual_overspent_row">Gasto acima do orçamento</string>
@@ -110,14 +110,106 @@
     <string name="budget_year_no_data">Sem despesas planeadas ou gastas em %1$d.</string>
     <string name="budget_year_load_failed">Não foi possível carregar o resumo do ano.</string>
 
-    <!-- Yearly margins -->
-    <string name="budget_year_margins_open">Margens anuais</string>
-    <string name="budget_year_margins_title">Margens anuais de %1$d</string>
-    <string name="budget_year_margins_description">Escolha as categorias a acompanhar ao longo do ano e dê a cada uma uma margem: dinheiro extra para o ano, além dos orçamentos mensais. Os orçamentos mensais não mudam: o que sobra (ou falta) em cada mês soma-se ao disponível do ano. Com margem 0, esse valor é só o resultado dos meses.</string>
-    <string name="budget_year_margins_inherited">Estas são as margens de %1$d. Ao guardar passam a ser as margens de %2$d.</string>
-    <string name="budget_year_margins_conflict">Estas definições foram alteradas noutro lado. Foi carregada a versão mais recente; reveja e guarde de novo.</string>
-    <string name="budget_year_margins_margin_label">Margem</string>
-    <string name="budget_year_margins_invalid">As margens têm de ser valores iguais ou superiores a zero, com no máximo duas casas decimais.</string>
+    <!-- Plan the year -->
+    <string name="budget_year_planner_open">Planear o ano</string>
+    <string name="budget_year_planner_title">Planear o ano de %1$d</string>
+    <string name="budget_year_planner_subtitle">Quanto pode cada categoria gastar a mais no ano, e o que acontece ao excedente de cada mês.</string>
+    <string name="budget_year_planner_help">Como funciona</string>
+    <string name="budget_year_planner_help_margin">A margem é dinheiro extra para o ano, além dos orçamentos mensais de cada categoria.</string>
+    <string name="budget_year_planner_help_closed_months">Quando um mês fecha, o excedente fica na categoria, sai do orçamento ou é enviado em parte para outras categorias.</string>
+    <string name="budget_year_planner_help_refill">O excedente cobre primeiro o que a categoria gastou a mais nos meses anteriores. Só contam meses fechados.</string>
+    <string name="budget_year_planner_help_moves">Pode mudar a margem a meio do ano, ou mover saldo para outra categoria quando já não precisa dele.</string>
+    <string name="budget_year_planner_inherited">Este plano vem de %1$d. Guarde para o usar em %2$d.</string>
+    <string name="budget_year_planner_conflict">O plano foi alterado noutro sítio. Foi carregada a versão mais recente; confirme as suas alterações.</string>
+    <string name="budget_year_planner_stats_total_margin">Margem total</string>
+    <string name="budget_year_planner_stats_in_plan">No plano</string>
+    <plurals name="budget_year_planner_categories">
+        <item quantity="one">%1$d categoria</item>
+        <item quantity="many">%1$d categorias</item>
+        <item quantity="other">%1$d categorias</item>
+    </plurals>
+    <string name="budget_year_planner_stats_available_total">Disponível no total: %1$s</string>
+    <string name="budget_year_planner_stats_surplus_rules">Excedente com destino</string>
+    <string name="budget_year_planner_stats_surplus_rules_caption">Envia para outra: %1$d, sai do orçamento: %2$d</string>
+    <string name="budget_year_planner_list_in_plan">No plano</string>
+    <string name="budget_year_planner_list_out_of_plan">Fora do plano</string>
+    <string name="budget_year_planner_list_empty">Ainda não há categorias no plano. Escolha uma abaixo.</string>
+    <string name="budget_year_planner_list_add">Adicionar %1$s ao plano</string>
+    <string name="budget_year_planner_item_available">Disponível %1$s</string>
+    <string name="budget_year_planner_item_margin">Margem %1$s</string>
+    <string name="budget_year_planner_item_no_margin">Sem margem</string>
+    <string name="budget_year_planner_item_keeps">excedente fica</string>
+    <string name="budget_year_planner_item_leaves">excedente sai</string>
+    <string name="budget_year_planner_item_sends">%1$d%% para %2$s</string>
+    <plurals name="budget_year_planner_item_sends_many">
+        <item quantity="one">envia para %1$d categoria</item>
+        <item quantity="many">envia para %1$d categorias</item>
+        <item quantity="other">envia para %1$d categorias</item>
+    </plurals>
+    <string name="budget_year_planner_item_receives_from">recebe de %1$s</string>
+    <plurals name="budget_year_planner_item_receives_from_many">
+        <item quantity="one">recebe de %1$d categoria</item>
+        <item quantity="many">recebe de %1$d categorias</item>
+        <item quantity="other">recebe de %1$d categorias</item>
+    </plurals>
+    <string name="budget_year_planner_detail_year_budget">Orçamentos mensais de %1$d: %2$s</string>
+    <string name="budget_year_planner_detail_remove">Tirar do plano</string>
+    <string name="budget_year_planner_detail_back">Voltar à lista</string>
+    <string name="budget_year_planner_account_title">Margem para o ano</string>
+    <string name="budget_year_planner_account_margin">Margem definida</string>
+    <string name="budget_year_planner_account_margin_for">Margem anual de %1$s</string>
+    <string name="budget_year_planner_account_edit_for">Editar a margem de %1$s</string>
+    <string name="budget_year_planner_account_change_value">Alterar valor</string>
+    <string name="budget_year_planner_account_change_value_help">Aumentar ou reduzir a margem desta categoria</string>
+    <string name="budget_year_planner_account_move">Mover para outra categoria</string>
+    <string name="budget_year_planner_account_move_help">Passar parte do saldo para outra categoria ou para fora do orçamento</string>
+    <string name="budget_year_planner_account_kept">Excedente que ficou</string>
+    <string name="budget_year_planner_account_overspent">Gasto acima dos orçamentos mensais</string>
+    <string name="budget_year_planner_account_received">Recebido de outras categorias</string>
+    <string name="budget_year_planner_account_this_month">Por gastar este mês</string>
+    <string name="budget_year_planner_account_moved_to">Movido para %1$s</string>
+    <string name="budget_year_planner_account_moved_from">Recebido de %1$s</string>
+    <string name="budget_year_planner_account_moved_out">Movido para fora do orçamento</string>
+    <string name="budget_year_planner_account_moved_on">em %1$s</string>
+    <string name="budget_year_planner_account_not_saved">Por guardar</string>
+    <string name="budget_year_planner_account_undo_move">Anular este movimento</string>
+    <string name="budget_year_planner_account_available">Disponível até dezembro</string>
+    <string name="budget_year_planner_account_after_save">O resto da conta aparece depois de guardar.</string>
+    <string name="budget_year_planner_account_no_margin">Sem margem anual: o excedente que não for enviado sai do orçamento.</string>
+    <string name="budget_year_planner_account_set_margin">Definir margem</string>
+    <string name="budget_year_planner_move_title">Mover saldo de %1$s</string>
+    <string name="budget_year_planner_move_available">Disponível: %1$s</string>
+    <string name="budget_year_planner_move_amount">Valor</string>
+    <string name="budget_year_planner_move_destination">Para</string>
+    <string name="budget_year_planner_move_out_of_budget">Fora do orçamento</string>
+    <string name="budget_year_planner_move_invalid">Indique um valor positivo, até ao disponível.</string>
+    <string name="budget_year_planner_move_confirm">Mover</string>
+    <string name="budget_year_planner_surplus_title">Quando um mês fecha com dinheiro a sobrar, o que acontece ao excedente?</string>
+    <string name="budget_year_planner_surplus_keep">Fica na categoria</string>
+    <string name="budget_year_planner_surplus_leave">Sai do orçamento</string>
+    <string name="budget_year_planner_surplus_split">Envia parte para outra</string>
+    <string name="budget_year_planner_surplus_pick_destination">Escolha o destino</string>
+    <string name="budget_year_planner_surplus_percent_for">Percentagem do excedente de %1$s</string>
+    <string name="budget_year_planner_surplus_remove">Remover destino</string>
+    <string name="budget_year_planner_surplus_add">Outro destino</string>
+    <string name="budget_year_planner_surplus_rest_label">O resto</string>
+    <string name="budget_year_planner_surplus_rest">O resto (%1$d%%)</string>
+    <string name="budget_year_planner_surplus_note">O que fica cobre primeiro o que a categoria gastou a mais. Só contam meses fechados.</string>
+    <string name="budget_year_planner_error_percent">Cada percentagem tem de ser um número inteiro entre 1 e 100.</string>
+    <string name="budget_year_planner_error_destination">Escolha o destino de cada parte.</string>
+    <string name="budget_year_planner_error_duplicate">Cada destino só pode aparecer uma vez.</string>
+    <string name="budget_year_planner_error_total">No total, não pode enviar mais de 100%%.</string>
+    <string name="budget_year_planner_error_margin">A margem tem de ser um valor positivo, com até duas casas decimais.</string>
+    <plurals name="budget_year_planner_pending">
+        <item quantity="one">%1$d alteração por guardar</item>
+        <item quantity="many">%1$d alterações por guardar</item>
+        <item quantity="other">%1$d alterações por guardar</item>
+    </plurals>
+    <plurals name="budget_year_planner_fix_before_saving">
+        <item quantity="one">Corrija %1$d categoria antes de guardar</item>
+        <item quantity="many">Corrija %1$d categorias antes de guardar</item>
+        <item quantity="other">Corrija %1$d categorias antes de guardar</item>
+    </plurals>
 
     <!-- Yearly plan blocks -->
     <string name="budget_year_plan_no_planned_categories">O planeamento anual está ligado, mas nenhuma categoria tem ainda margem anual para este ano.</string>
@@ -161,24 +253,6 @@
     <string name="budget_year_plan_bar_total">Orçamentos + margem: %1$s</string>
     <string name="budget_year_plan_flow_received_from">Recebido de:</string>
     <string name="budget_year_plan_flow_sent_to">Enviado para:</string>
-
-    <!-- Leftover destinations -->
-    <string name="budget_year_routes_open">Destino das sobras</string>
-    <string name="budget_year_routes_title">Destino das sobras em %1$d</string>
-    <string name="budget_year_routes_description">Escolha para onde vai o que sobra em cada mês fechado e em que percentagem. Qualquer categoria do orçamento pode enviar. Quem recebe passa a ser acompanhada no ano (com margem 0, se ainda não tiver margem).</string>
-    <string name="budget_year_routes_rules">Numa categoria com margem anual, a sobra serve primeiro para cobrir o que gastou a mais em meses anteriores, e o que não for enviado fica nela. Numa categoria sem margem, o que não for enviado sai do orçamento, como habitualmente. O dinheiro recebido não volta a ser enviado.</string>
-    <string name="budget_year_routes_inherited">Estes destinos vêm de %1$d. Ao guardar passam a ser os destinos de %2$d.</string>
-    <string name="budget_year_routes_joins_with_zero_margin">Recebe sobras: passa a ser acompanhada no ano com margem 0.</string>
-    <string name="budget_year_routes_keeps">Fica na categoria: %1$d%%</string>
-    <string name="budget_year_routes_leaves">Sai do orçamento: %1$d%%</string>
-    <string name="budget_year_routes_destination">Destino</string>
-    <string name="budget_year_routes_percent">Percentagem</string>
-    <string name="budget_year_routes_add">Adicionar destino</string>
-    <string name="budget_year_routes_remove">Remover destino</string>
-    <string name="budget_year_routes_error_percent">Cada percentagem tem de ser um número inteiro entre 1 e 100.</string>
-    <string name="budget_year_routes_error_destination">Escolha um destino para cada linha.</string>
-    <string name="budget_year_routes_error_duplicate">O mesmo destino aparece mais do que uma vez.</string>
-    <string name="budget_year_routes_error_total">A soma das percentagens não pode passar de 100%.</string>
 
     <!-- Month details -->
     <string name="budget_year_month_budget">Orçamento</string>

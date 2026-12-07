@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
@@ -76,14 +75,8 @@ fun BudgetYearScreen(
                 Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.budget_year_about))
             }
             if (uiState.plan != null) {
-                IconButton(onClick = { viewModel.triggerEvent(Event.MarginsClicked) }) {
-                    Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.budget_year_margins_open))
-                }
-                IconButton(onClick = { viewModel.triggerEvent(Event.RoutesClicked) }) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.CallSplit,
-                        contentDescription = stringResource(R.string.budget_year_routes_open),
-                    )
+                IconButton(onClick = { viewModel.triggerEvent(Event.PlanClicked) }) {
+                    Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.budget_year_planner_open))
                 }
             }
         },
@@ -112,17 +105,11 @@ fun BudgetYearScreen(
                 },
             )
         }
-        uiState.marginsEditor?.let { editor ->
-            AnnualMarginsSheet(
+        uiState.planEditor?.let { editor ->
+            YearPlanEditor(
                 year = uiState.year,
                 editor = editor,
-                onEvent = viewModel::triggerEvent,
-            )
-        }
-        uiState.routesEditor?.let { editor ->
-            LeftoverRoutesSheet(
-                year = uiState.year,
-                editor = editor,
+                currency = currency,
                 onEvent = viewModel::triggerEvent,
             )
         }

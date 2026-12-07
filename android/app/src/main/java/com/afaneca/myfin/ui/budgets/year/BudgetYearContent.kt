@@ -155,8 +155,8 @@ fun BudgetYearContent(
                         text = stringResource(R.string.budget_year_plan_no_planned_categories),
                         color = AnnualColors.info,
                     ) {
-                        TextButton(onClick = { onEvent(Event.MarginsClicked) }) {
-                            Text(stringResource(R.string.budget_year_margins_open))
+                        TextButton(onClick = { onEvent(Event.PlanClicked) }) {
+                            Text(stringResource(R.string.budget_year_planner_open))
                         }
                     }
 

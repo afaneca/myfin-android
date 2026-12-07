@@ -4,11 +4,13 @@ import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.model.AnnualPlanConfig
 import com.afaneca.myfin.domain.model.AnnualPlanMargin
+import com.afaneca.myfin.domain.model.AnnualPlanMove
 import com.afaneca.myfin.domain.model.AnnualPlanOverview
 import com.afaneca.myfin.domain.model.AnnualPlanRoute
 import com.afaneca.myfin.testing.FakeAnnualPlanGateway
 import com.afaneca.myfin.testing.annualPlanDetails
 import com.afaneca.myfin.testing.money
+import java.math.BigDecimal
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,27 +26,40 @@ class AnnualPlanUseCasesTest {
         routes = listOf(AnnualPlanRoute(5, 1, 50), AnnualPlanRoute(5, 2, 30), AnnualPlanRoute(1, 2, 100)),
     )
 
-    @Test fun marginsKeepRoutesWhoseDestinationIsStillPlannedWhateverTheSource() {
-        val updated = SaveAnnualPlanConfigUseCase.withMargins(config, listOf(AnnualPlanMargin(1, money("500"))))
-        assertEquals(listOf(AnnualPlanMargin(1, money("500"))), updated?.margins)
-        // Category 5 has no margin of its own but can still send its leftovers to category 1.
-        assertEquals(listOf(AnnualPlanRoute(5, 1, 50)), updated?.routes)
+    private val withPlan = SaveAnnualPlanConfigUseCase::withPlan
+
+    @Test fun destinationsOfSurplusAndMovesJoinThePlanWithAZeroMargin() {
+        val margins = listOf(AnnualPlanMargin(1, money("500"), keepsSurplus = false))
+        val routes = listOf(AnnualPlanRoute(5, 9, 40))
+        val moves = listOf(AnnualPlanMove(sourceCategoryId = 1, destinationCategoryId = 8, amount = money("20")))
+        val updated = withPlan(config, margins, routes, moves)!!
+        assertEquals(
+            margins + AnnualPlanMargin(9, BigDecimal.ZERO) + AnnualPlanMargin(8, BigDecimal.ZERO),
+            updated.margins,
+        )
+        assertEquals(routes, updated.routes)
+        assertEquals(moves, updated.moves)
+        assertEquals(4, updated.version)
     }
 
-    @Test fun marginsRejectNegativeOrRepeatedCategories() {
-        assertNull(SaveAnnualPlanConfigUseCase.withMargins(config, listOf(AnnualPlanMargin(1, money("-1")))))
+    @Test fun marginsMustBePositiveAndDistinct() {
+        assertNull(withPlan(config, listOf(AnnualPlanMargin(1, money("-1"))), emptyList(), emptyList()))
         assertNull(
-            SaveAnnualPlanConfigUseCase.withMargins(
-                config,
-                listOf(AnnualPlanMargin(1, money("1")), AnnualPlanMargin(1, money("2"))),
-            ),
+            withPlan(config, listOf(AnnualPlanMargin(1, money("1")), AnnualPlanMargin(1, money("2"))), emptyList(), emptyList()),
         )
     }
 
-    @Test fun routesAddDestinationsWithoutAMarginAtZero() {
-        val updated = SaveAnnualPlanConfigUseCase.withRoutes(config, listOf(AnnualPlanRoute(5, 9, 40)))
-        assertEquals(listOf(AnnualPlanRoute(5, 9, 40)), updated?.routes)
-        assertEquals(config.margins + AnnualPlanMargin(9, java.math.BigDecimal.ZERO), updated?.margins)
+    @Test fun movesNeedAPlannedSourceAPositiveAmountAndAnotherDestination() {
+        val margins = listOf(AnnualPlanMargin(1, money("300")))
+        fun move(source: Int, destination: Int?, amount: String) = AnnualPlanMove(
+            sourceCategoryId = source,
+            destinationCategoryId = destination,
+            amount = money(amount),
+        )
+        assertNotNull(withPlan(config, margins, emptyList(), listOf(move(1, null, "10"))))
+        assertNull(withPlan(config, margins, emptyList(), listOf(move(2, null, "10"))))
+        assertNull(withPlan(config, margins, emptyList(), listOf(move(1, null, "0"))))
+        assertNull(withPlan(config, margins, emptyList(), listOf(move(1, 1, "10"))))
     }
 
     @Test fun routesAreValidatedPerSource() {
@@ -60,7 +75,7 @@ class AnnualPlanUseCasesTest {
     @Test fun saveMapsAVersionConflict() = runTest {
         val gateway = FakeAnnualPlanGateway().apply { saveResult = { Result.Error(DomainError.Conflict) } }
         val result = SaveAnnualPlanConfigUseCase(gateway)(
-            SaveAnnualPlanConfigUseCase.Params.Margins(config, listOf(AnnualPlanMargin(1, money("10")))),
+            SaveAnnualPlanConfigUseCase.Params(config, listOf(AnnualPlanMargin(1, money("10"))), emptyList(), emptyList()),
         )
         assertEquals(Result.Error(SaveAnnualPlanConfigUseCase.FeatureError.Conflict), result)
         assertEquals(4, gateway.savedConfigs.single().version)
@@ -69,7 +84,7 @@ class AnnualPlanUseCasesTest {
     @Test fun invalidInputIsNotSent() = runTest {
         val gateway = FakeAnnualPlanGateway()
         val result = SaveAnnualPlanConfigUseCase(gateway)(
-            SaveAnnualPlanConfigUseCase.Params.Routes(config, listOf(AnnualPlanRoute(5, 5, 10))),
+            SaveAnnualPlanConfigUseCase.Params(config, config.margins, listOf(AnnualPlanRoute(5, 5, 10)), emptyList()),
         )
         assertEquals(Result.Error(SaveAnnualPlanConfigUseCase.FeatureError.InvalidInput), result)
         assertTrue(gateway.savedConfigs.isEmpty())

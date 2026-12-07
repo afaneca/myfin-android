@@ -202,7 +202,7 @@ private fun LeftoverLines(row: BudgetRowAnnual, categoryNames: Map<Int, String>,
             if (total < 100) {
                 ValueRow(
                     label = stringResource(
-                        if (row.plan != null) R.string.annual_stays_in_category else R.string.annual_leaves_budget,
+                        if (row.plan?.keepsSurplus == true) R.string.annual_stays_in_category else R.string.annual_leaves_budget,
                     ),
                     value = "${100 - total}%",
                 )
