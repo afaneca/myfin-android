@@ -95,11 +95,16 @@ class BudgetsViewModel @Inject constructor(
     }
 
     private fun init() {
-        if (mainState.value.isInitialized) return
+        if (mainState.value.isInitialized) {
+            // Coming back, e.g. from settings: follow the annual planning switch if it changed
+            if (mainState.value.isYearToDateAvailable != (getAnnualPlanningEnabledUseCase() == true)) {
+                loadAnnualPlan(mainState.value.annualYear)
+            }
+            return
+        }
         _mainState.update {
             it.copy(
                 isInitialized = true,
-                isYearToDateAvailable = getAnnualPlanningEnabledUseCase() != null,
                 annualYear = currentYear(),
             )
         }
@@ -116,8 +121,16 @@ class BudgetsViewModel @Inject constructor(
 
     /** Loads the yearly card; it stays hidden when annual planning is off or the server doesn't have it. */
     private fun loadAnnualPlan(year: Int) {
-        _mainState.update { it.copy(annualYear = year) }
-        if (!mainState.value.isYearToDateAvailable) return
+        // Year to date and the yearly card only show while annual planning is switched on
+        val isEnabled = getAnnualPlanningEnabledUseCase() == true
+        _mainState.update {
+            it.copy(
+                annualYear = year,
+                isYearToDateAvailable = isEnabled,
+                annualPlan = if (isEnabled) it.annualPlan else null,
+            )
+        }
+        if (!isEnabled) return
         annualJob?.cancel()
         annualJob = viewModelScope.launch {
             val summary = async { getBudgetYearSummaryUseCase(year) }

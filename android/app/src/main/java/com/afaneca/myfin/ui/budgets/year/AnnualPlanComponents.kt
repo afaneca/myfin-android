@@ -940,7 +940,7 @@ private fun MoneyFlow(plan: AnnualPlanCategory, categoryNames: Map<Int, String>,
     @Composable
     fun list(items: List<CategoryAmount>) = items.filter { it.amount.signum() > 0 }
         .map { "${categoryName(categoryNames, it.categoryId)} ${it.amount.money(currency)}" }
-        .joinToString(" · ")
+        .joinToString(", ")
 
     val received = list(plan.receivedFrom)
     val sent = list(plan.routedTo)

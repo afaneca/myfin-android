@@ -149,6 +149,31 @@ class BudgetsViewModelTest {
         assertTrue(annual.summaryRequests.isEmpty())
     }
 
+    @Test fun yearToDateFollowsTheAnnualPlanningSwitch() = runTest {
+        val annual = com.afaneca.myfin.testing.FakeAnnualPlanGateway().apply {
+            planningEnabled = false
+            overview = { Result.Success(AnnualPlanOverview(it, true, com.afaneca.myfin.testing.annualPlanDetails())) }
+        }
+        val vm = FakeBudgetGateway().listViewModel(annual)
+        vm.triggerEvent(BudgetsContract.Event.Init)
+        runCurrent()
+        assertFalse(vm.mainState.value.isYearToDateAvailable)
+        assertNull(vm.mainState.value.annualPlan)
+
+        // Switched on in settings, then back to the list
+        annual.planningEnabled = true
+        vm.triggerEvent(BudgetsContract.Event.Init)
+        runCurrent()
+        assertTrue(vm.mainState.value.isYearToDateAvailable)
+        assertNotNull(vm.mainState.value.annualPlan)
+
+        annual.planningEnabled = false
+        vm.triggerEvent(BudgetsContract.Event.Init)
+        runCurrent()
+        assertFalse(vm.mainState.value.isYearToDateAvailable)
+        assertNull(vm.mainState.value.annualPlan)
+    }
+
     @Test fun yearlyCardLoadsThePlanAndSwitchesYears() = runTest {
         val annual = com.afaneca.myfin.testing.FakeAnnualPlanGateway().apply {
             planningEnabled = true
