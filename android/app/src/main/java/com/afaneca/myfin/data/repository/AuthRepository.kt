@@ -65,6 +65,7 @@ class AuthRepository @Inject constructor(
                         sessionKey = login.sessionKey,
                         currency = login.currency,
                         baseApiUrl = origin,
+                        annualPlanningEnabled = login.annualPlanningEnabled,
                     ))
                     transientDataSource.setAuthenticated()
                     Result.Success(login.copy(sessionVersion = transientDataSource.sessionVersion))

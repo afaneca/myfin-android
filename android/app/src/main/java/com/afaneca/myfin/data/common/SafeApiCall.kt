@@ -55,6 +55,7 @@ suspend fun <T> safeApiCall(
                     transientDataSource.invalidateSession(version)
                     DomainError.Unauthorized
                 }
+                409 -> DomainError.Conflict
                 in 500..599 -> DomainError.ServerError
                 else -> DomainError.Unknown
             }

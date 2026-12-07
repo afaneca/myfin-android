@@ -3,6 +3,7 @@ package com.afaneca.myfin.ui.budgets.categories
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.usecase.GetBudgetAnnualRowsUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetDetailsUseCase
 import com.afaneca.myfin.domain.usecase.UpdateBudgetCategoryAmountUseCase
 import com.afaneca.myfin.ui.common.EffectMutableSharedFlow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 class BudgetCategoriesViewModel @Inject constructor(
     private val getBudgetDetailsUseCase: GetBudgetDetailsUseCase,
     private val updateBudgetCategoryAmountUseCase: UpdateBudgetCategoryAmountUseCase,
+    private val getBudgetAnnualRowsUseCase: GetBudgetAnnualRowsUseCase,
 ) : ViewModel(), BudgetCategoriesContract.ViewModel {
     private val _mainState = MutableStateFlow(BudgetCategoriesContract.MainState())
     override val mainState = _mainState.asStateFlow()
@@ -149,6 +151,9 @@ class BudgetCategoriesViewModel @Inject constructor(
             when (val result = getBudgetDetailsUseCase(budgetId)) {
                 is Result.Success -> {
                     _mainState.update { it.copy(isLoading = false, budget = result.data) }
+                    // Extra information only: without it the categories simply show no year section.
+                    val annualRows = getBudgetAnnualRowsUseCase(result.data.year, result.data.month)
+                    _mainState.update { it.copy(annualRows = (annualRows as? Result.Success)?.data) }
                 }
                 is Result.Error -> {
                     _mainState.update { it.copy(isLoading = false) }

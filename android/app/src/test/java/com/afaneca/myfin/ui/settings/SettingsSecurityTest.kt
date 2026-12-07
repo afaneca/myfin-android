@@ -1,6 +1,9 @@
 package com.afaneca.myfin.ui.settings
 
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.usecase.GetAnnualPlanningEnabledUseCase
+import com.afaneca.myfin.domain.usecase.SetAnnualPlanningEnabledUseCase
+import com.afaneca.myfin.testing.FakeAnnualPlanGateway
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.repository.SettingsGateway
 import com.afaneca.myfin.domain.usecase.GetSettingsDataUseCase
@@ -58,6 +61,9 @@ class SettingsSecurityTest {
         val writes = mutableListOf<String>()
         var result: Result<Boolean, DomainError> = Result.Success(true)
         override suspend fun setBaseApiUrl(url: String): Result<Boolean, DomainError> { writes += url; return result }
-        fun viewModel() = SettingsViewModel(GetSettingsDataUseCase(this), SetBaseApiUrlUseCase(this), SetUseDynamicThemeUseCase(this))
+        fun viewModel() = SettingsViewModel(
+            GetSettingsDataUseCase(this), SetBaseApiUrlUseCase(this), SetUseDynamicThemeUseCase(this),
+            GetAnnualPlanningEnabledUseCase(FakeAnnualPlanGateway()), SetAnnualPlanningEnabledUseCase(FakeAnnualPlanGateway()),
+        )
     }
 }

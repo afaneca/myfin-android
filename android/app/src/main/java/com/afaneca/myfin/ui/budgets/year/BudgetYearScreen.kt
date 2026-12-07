@@ -1,0 +1,85 @@
+package com.afaneca.myfin.ui.budgets.year
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.flowWithLifecycle
+import com.afaneca.myfin.R
+import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.Event
+import com.afaneca.myfin.ui.common.MFScaffoldWithBackNav
+
+@Composable
+fun BudgetYearScreen(
+    year: Int,
+    currency: String,
+    goBack: () -> Unit,
+    viewModel: BudgetYearViewModel = hiltViewModel(),
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val uiState by viewModel.mainState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    suspend fun showSnackbar(@StringRes message: Int) {
+        snackbarHostState.showSnackbar(message = context.getString(message), duration = SnackbarDuration.Short)
+    }
+
+    LaunchedEffect(year) {
+        viewModel.triggerEvent(Event.Init(year))
+    }
+
+    LaunchedEffect(lifecycleOwner) {
+        viewModel.effect
+            .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
+            .collect { effect ->
+                when (effect) {
+                    is BudgetYearContract.Effect.ShowGenericError -> {
+                        showSnackbar(effect.errorMessage ?: R.string.error_generic)
+                    }
+                }
+            }
+    }
+
+    MFScaffoldWithBackNav(
+        title = stringResource(R.string.budget_year_title),
+        onNavigationIconClicked = goBack,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
+        BudgetYearContent(
+            uiState = uiState,
+            currency = currency,
+            onEvent = viewModel::triggerEvent,
+            modifier = Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding),
+        )
+        uiState.marginsEditor?.let { editor ->
+            AnnualMarginsSheet(
+                year = uiState.year,
+                editor = editor,
+                onEvent = viewModel::triggerEvent,
+            )
+        }
+        uiState.routesEditor?.let { editor ->
+            LeftoverRoutesSheet(
+                year = uiState.year,
+                editor = editor,
+                onEvent = viewModel::triggerEvent,
+            )
+        }
+    }
+}

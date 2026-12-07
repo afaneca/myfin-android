@@ -131,6 +131,7 @@ fun SettingsScreen(
                 .consumeWindowInsets(padding),
             onBaseApiUrlChange = ::onBaseApiUrlChange,
             onDynamicThemeChange = ::onDynamicThemeChange,
+            onAnnualPlanningChange = { viewModel.triggerEvent(SettingsContract.Event.AnnualPlanningUpdated(it)) },
             onLanguageSelected = { viewModel.triggerEvent(SettingsContract.Event.LanguageSelected(it)) },
             onPrivacyPolicyClick = { viewModel.triggerEvent(SettingsContract.Event.PrivacyPolicyClicked) },
             onOpenSourceLicensesClick = { viewModel.triggerEvent(SettingsContract.Event.OpenSourceLicensesClicked) },

@@ -6,7 +6,13 @@ import com.afaneca.myfin.data.model.AutoCatResponseDto
 import com.afaneca.myfin.data.model.BudgetListItemDto
 import com.afaneca.myfin.data.model.BudgetDetailsDto
 import com.afaneca.myfin.data.model.BudgetUpdateRequestDto
+import com.afaneca.myfin.data.model.AnnualPlanConfigDto
+import com.afaneca.myfin.data.model.AnnualPlanOverviewDto
+import com.afaneca.myfin.data.model.AnnualPlanningRequestDto
+import com.afaneca.myfin.data.model.AnnualPlanningResponseDto
 import com.afaneca.myfin.data.model.BudgetStatusUpdateRequestDto
+import com.afaneca.myfin.data.model.BudgetYearSummaryDto
+import com.afaneca.myfin.data.model.SaveAnnualPlanConfigRequestDto
 import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.TransactionDto
 import com.afaneca.myfin.data.model.AccountListItemDto
@@ -220,6 +226,34 @@ interface MyFinApiServices {
     suspend fun updateBudgetStatus(
         @Body request: BudgetStatusUpdateRequestDto,
     ): String
+
+    @GET("budgets/annual/{year}/summary")
+    suspend fun getBudgetYearSummary(
+        @Path(value = "year", encoded = true) year: Int,
+    ): BudgetYearSummaryDto
+
+    @GET("budgets/annual/{year}")
+    suspend fun getAnnualPlanOverview(
+        @Path(value = "year", encoded = true) year: Int,
+    ): AnnualPlanOverviewDto
+
+    @GET("budgets/annual/{year}/config")
+    suspend fun getAnnualPlanConfig(
+        @Path(value = "year", encoded = true) year: Int,
+    ): AnnualPlanConfigDto
+
+    @PUT("budgets/annual/{year}/config")
+    suspend fun saveAnnualPlanConfig(
+        @Path(value = "year", encoded = true) year: Int,
+        @Body request: SaveAnnualPlanConfigRequestDto,
+    ): AnnualPlanConfigDto
+    /*endregion*/
+
+    /*region Users*/
+    @PUT("users/annual-planning")
+    suspend fun setAnnualPlanning(
+        @Body request: AnnualPlanningRequestDto,
+    ): AnnualPlanningResponseDto
     /*endregion*/
 
     /*region Stats*/

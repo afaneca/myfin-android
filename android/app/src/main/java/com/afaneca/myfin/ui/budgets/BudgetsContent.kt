@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.Budget
+import com.afaneca.myfin.ui.budgets.year.BudgetAnnualCard
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
@@ -69,6 +70,7 @@ fun BudgetsContent(
     onClearQueryClicked: () -> Unit,
     onRefresh: () -> Unit,
     onBudgetClicked: (Budget) -> Unit,
+    onAnnualEvent: (BudgetsContract.Event) -> Unit = {},
 ) {
     val loadAheadItemCount = 3
     val loadingState = LocalLoadingState.current
@@ -90,7 +92,8 @@ fun BudgetsContent(
         if (!hasScrolledToCurrentMonth) {
             val currentIndex = budgets.indexOfFirst { it.isCurrent(currentMonth) }
             if (currentIndex >= 0) {
-                if (currentIndex > 0) listState.animateScrollToItem(currentIndex)
+                val offset = if (uiState.annualPlan != null && uiState.query.isBlank()) 1 else 0
+                if (currentIndex > 0) listState.animateScrollToItem(currentIndex + offset)
                 hasScrolledToCurrentMonth = true
             }
         }
@@ -173,6 +176,20 @@ fun BudgetsContent(
                     contentPadding = PaddingValues(bottom = spacing.larger3),
                     verticalArrangement = Arrangement.spacedBy(spacing.small),
                 ) {
+                    val annualPlan = uiState.annualPlan
+                    if (annualPlan != null && uiState.query.isBlank()) {
+                        item(key = "annual-card") {
+                            BudgetAnnualCard(
+                                year = uiState.annualYear,
+                                plan = annualPlan,
+                                categoryNames = uiState.annualCategoryNames,
+                                currency = currency,
+                                onPreviousYear = { onAnnualEvent(BudgetsContract.Event.AnnualPreviousYearClicked) },
+                                onNextYear = { onAnnualEvent(BudgetsContract.Event.AnnualNextYearClicked) },
+                                onOpenYear = { onAnnualEvent(BudgetsContract.Event.AnnualOpenYearClicked) },
+                            )
+                        }
+                    }
                     items(
                         items = budgets,
                         key = { it.id },

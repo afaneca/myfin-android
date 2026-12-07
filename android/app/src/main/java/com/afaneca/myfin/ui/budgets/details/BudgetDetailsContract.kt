@@ -1,6 +1,7 @@
 package com.afaneca.myfin.ui.budgets.details
 
 import androidx.annotation.StringRes
+import com.afaneca.myfin.domain.model.BudgetAnnualRows
 import com.afaneca.myfin.domain.model.BudgetDetails
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +21,8 @@ object BudgetDetailsContract {
         val requestedBudgetId: Int? = null,
         val budget: BudgetDetails? = null,
         val descriptionEditor: String? = null,
+        /** Yearly plan per category of this month; null when annual planning is off. */
+        val annualRows: BudgetAnnualRows? = null,
     )
 
     sealed interface Event {

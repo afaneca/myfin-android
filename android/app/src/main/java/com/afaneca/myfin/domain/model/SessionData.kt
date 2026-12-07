@@ -5,4 +5,6 @@ data class SessionData(
     val sessionKey: String,
     val currency: String,
     val baseApiUrl: String? = null,
+    /** Null when the instance does not support annual planning. */
+    val annualPlanningEnabled: Boolean? = null,
 )

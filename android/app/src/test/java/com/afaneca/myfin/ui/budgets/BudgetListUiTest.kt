@@ -28,7 +28,7 @@ class BudgetListUiTest : BudgetUiTest() {
         val vm = own(gateway.listViewModel())
         var id: Int? = null
         content {
-            BudgetsScreen(currency = "EUR", viewModel = vm, openNavigationDrawer = {}, goToSettings = {}, goToBudgetDetails = { id = it })
+            BudgetsScreen(currency = "EUR", viewModel = vm, openNavigationDrawer = {}, goToSettings = {}, goToBudgetDetails = { id = it }, goToBudgetYear = {})
         }
         compose.onNodeWithText("Monthly plan 42").performClick()
         compose.runOnIdle { assertEquals(42, id) }
@@ -39,7 +39,7 @@ class BudgetListUiTest : BudgetUiTest() {
             pageResponse = { Result.Success(FilteredResultsByPage(listOf(budget(it.page + 1, it.page + 1)), 2, 2)) }
         }
         val vm = own(gateway.listViewModel())
-        content { BudgetsScreen(currency = "EUR", viewModel = vm, openNavigationDrawer = {}, goToSettings = {}, goToBudgetDetails = {}) }
+        content { BudgetsScreen(currency = "EUR", viewModel = vm, openNavigationDrawer = {}, goToSettings = {}, goToBudgetDetails = {}, goToBudgetYear = {}) }
         compose.waitUntil { gateway.pageRequests.size >= 2 }
         compose.runOnIdle {
             assertEquals(listOf(0, 1), gateway.pageRequests.map { it.page })

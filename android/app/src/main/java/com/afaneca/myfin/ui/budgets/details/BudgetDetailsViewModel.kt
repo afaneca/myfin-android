@@ -3,6 +3,7 @@ package com.afaneca.myfin.ui.budgets.details
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.usecase.GetBudgetAnnualRowsUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetDetailsUseCase
 import com.afaneca.myfin.domain.usecase.UpdateBudgetDescriptionUseCase
 import com.afaneca.myfin.domain.usecase.UpdateBudgetStatusUseCase
@@ -21,6 +22,7 @@ class BudgetDetailsViewModel @Inject constructor(
     private val getBudgetDetailsUseCase: GetBudgetDetailsUseCase,
     private val updateBudgetDescriptionUseCase: UpdateBudgetDescriptionUseCase,
     private val updateBudgetStatusUseCase: UpdateBudgetStatusUseCase,
+    private val getBudgetAnnualRowsUseCase: GetBudgetAnnualRowsUseCase,
 ) : ViewModel(), BudgetDetailsContract.ViewModel {
     private val _mainState = MutableStateFlow(BudgetDetailsContract.MainState())
     override val mainState = _mainState.asStateFlow()
@@ -103,6 +105,7 @@ class BudgetDetailsViewModel @Inject constructor(
                     _mainState.update {
                         it.copy(isLoading = false, budget = result.data)
                     }
+                    loadAnnualRows(result.data.year, result.data.month)
                 }
 
                 is Result.Error -> {
@@ -111,6 +114,12 @@ class BudgetDetailsViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /** The yearly plan is extra information: when it can't be loaded the budget simply shows without it. */
+    private suspend fun loadAnnualRows(year: Int, month: Int) {
+        val rows = (getBudgetAnnualRowsUseCase(year, month) as? Result.Success)?.data
+        _mainState.update { it.copy(annualRows = rows) }
     }
 
     private fun saveBudgetStatus() {

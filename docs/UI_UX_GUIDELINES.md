@@ -60,6 +60,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 
 - Offer System default, English, and Português in the app language picker. Share the preference with Android's app language settings on Android 13 and later, and refresh the current screen in place when it changes.
 - Settings opens the privacy policy in the browser and shows third-party notices in the in-app Open source licenses activity.
+- The Annual planning switch shows only when signed in to an instance that reports the flag. Its longer explanation stays behind a show/hide action so the card stays compact.
 
 ### First-run setup
 
@@ -92,6 +93,15 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Transaction rows use a neutral `CategoryIconBadge` with a primary-tinted icon because transaction-list responses provide the category icon key but not category color data. Missing or unknown keys use the generic category icon.
 - Budget-details category rows use the server-provided icon key with the existing persisted color gradient; missing or unknown keys use the generic category icon.
 
+### Year to date and annual planning
+
+- Year to date opens from the calendar action in the Budgets toolbar, the yearly card on the budgets list and the year section of a budget category. It follows the web app's grouping: favorite categories as large cards, then other categories with a yearly margin, the left-budget months, and the remaining categories as expandable rows.
+- Spending against plan uses five statuses: under plan (success), on plan within 2% (primary), over plan (warning), more than 25% over (error) and nothing planned or spent (muted). Always show the legend next to colored month cells. Yearly pace uses green, amber and red with the same roles.
+- Favorite categories are stored per device, per instance and user, and are not cleared on logout.
+- Mobile replaces hover tooltips with tap-to-open dialogs: month cells, alert badges and stat tiles open a `DetailDialog` with one value per line.
+- Annual planning information is optional on budget screens. When annual planning is off, or the instance doesn't support it, budget screens show nothing extra and no error.
+- Monthly budgets never change from yearly margins or leftover destinations; editors say so and save only the yearly configuration. A version conflict reloads the latest configuration and keeps the editor open with an explanation.
+
 ## Reusable Compose components
 
 | Component | Location | Use for |
@@ -108,6 +118,13 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 | `CategoryIconBadge` | `ui/common/CategoryIconComponents.kt` | Category icon treatment for transaction and category rows |
 | `LocalSpacing` | `ui/theme` | Consistent spacing values instead of new hard-coded spacing scales |
 | `LocalLoadingState` | `ui/main/MainContract.kt` | Reporting screen loading state to the app-level blocking overlay |
+| `AnnualColors`, `statusColor`, `paceColor` | `ui/budgets/year/AnnualPlanComponents.kt` | Spend status and yearly pace colors shared by every yearly view |
+| `DetailDialog` | `ui/budgets/year/AnnualPlanComponents.kt` | Tap-to-open breakdown of label/value lines, used instead of hover tooltips |
+| `SpendLegend`, `MonthStrip`, `MonthBars`, `SpendProgressBar` | `ui/budgets/year/AnnualPlanComponents.kt` | Year-to-date spending against plan, per month and in total |
+| `PlanDetails`, `PlanSummary`, `MonthResults`, `YearProgressBar`, `PaceChip` | `ui/budgets/year/AnnualPlanComponents.kt` | A category's yearly margin: what is available until December, pace and month results |
+| `LeftBudgetSection` | `ui/budgets/year/AnnualPlanComponents.kt` | Money that left the budget in each closed month |
+| `BudgetAnnualCard` | `ui/budgets/year/BudgetAnnualCard.kt` | Yearly plan summary tiles at the top of the budgets list |
+| `AnnualRowBadge`, `AnnualRowDetails` | `ui/budgets/year/BudgetRowAnnualComponents.kt` | Alert badge on a budget category row and the year section of a budget category |
 
 Before creating a new component, check this list and the `ui/common` package for an existing pattern. Extend a shared component when the behavior is genuinely common; keep feature-specific layout in the feature's Content composable.
 

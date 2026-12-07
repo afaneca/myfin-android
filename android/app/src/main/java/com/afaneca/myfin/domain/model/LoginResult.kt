@@ -7,4 +7,6 @@ data class LoginResult(
     val accounts: List<UserAccount>,
     val currency: String,
     val sessionVersion: Long = 0,
+    /** Null when the instance does not support annual planning. */
+    val annualPlanningEnabled: Boolean? = null,
 )

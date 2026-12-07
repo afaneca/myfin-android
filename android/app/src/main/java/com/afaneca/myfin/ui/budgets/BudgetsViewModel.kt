@@ -3,10 +3,16 @@ package com.afaneca.myfin.ui.budgets
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.usecase.GetAnnualPlanOverviewUseCase
+import com.afaneca.myfin.domain.usecase.GetAnnualPlanningEnabledUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetListByPageUseCase
+import com.afaneca.myfin.domain.usecase.GetBudgetYearSummaryUseCase
 import com.afaneca.myfin.ui.common.EffectMutableSharedFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.Calendar
 import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,6 +29,9 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class BudgetsViewModel @Inject constructor(
     private val getBudgetListByPageUseCase: GetBudgetListByPageUseCase,
+    private val getAnnualPlanningEnabledUseCase: GetAnnualPlanningEnabledUseCase,
+    private val getAnnualPlanOverviewUseCase: GetAnnualPlanOverviewUseCase,
+    private val getBudgetYearSummaryUseCase: GetBudgetYearSummaryUseCase,
 ) : ViewModel(), BudgetsContract.ViewModel {
     private val _mainState = MutableStateFlow(BudgetsContract.MainState())
     override val mainState = _mainState.asStateFlow()
@@ -31,6 +40,7 @@ class BudgetsViewModel @Inject constructor(
     override val effect = _effect.asSharedFlow()
 
     private val _queryDebouncedFlow = MutableStateFlow("")
+    private var annualJob: Job? = null
 
     init {
         setupQueryDebouncing()
@@ -54,6 +64,15 @@ class BudgetsViewModel @Inject constructor(
                 _mainState.update { it.copy(query = "") }
                 _queryDebouncedFlow.value = ""
             }
+            BudgetsContract.Event.YearToDateClicked -> {
+                val year = mainState.value.annualYear.takeIf { it > 0 } ?: currentYear()
+                _effect.tryEmit(BudgetsContract.Effect.GoToBudgetYear(year))
+            }
+            BudgetsContract.Event.AnnualOpenYearClicked -> {
+                _effect.tryEmit(BudgetsContract.Effect.GoToBudgetYear(mainState.value.annualYear))
+            }
+            BudgetsContract.Event.AnnualPreviousYearClicked -> loadAnnualPlan(mainState.value.annualYear - 1)
+            BudgetsContract.Event.AnnualNextYearClicked -> loadAnnualPlan(mainState.value.annualYear + 1)
             BudgetsContract.Event.EndOfListReached -> {
                 val state = mainState.value
                 if (state.canRequestMoreItems && !state.isLoadingAdditionalPage) {
@@ -77,12 +96,47 @@ class BudgetsViewModel @Inject constructor(
 
     private fun init() {
         if (mainState.value.isInitialized) return
-        _mainState.update { it.copy(isInitialized = true) }
+        _mainState.update {
+            it.copy(
+                isInitialized = true,
+                isYearToDateAvailable = getAnnualPlanningEnabledUseCase() != null,
+                annualYear = currentYear(),
+            )
+        }
         getBudgets()
+        loadAnnualPlan(mainState.value.annualYear)
     }
 
     private fun refresh() {
         getBudgets(page = 0, isRefresh = true, showRefreshIndicator = true)
+        loadAnnualPlan(mainState.value.annualYear)
+    }
+
+    private fun currentYear(): Int = Calendar.getInstance().get(Calendar.YEAR)
+
+    /** Loads the yearly card; it stays hidden when annual planning is off or the server doesn't have it. */
+    private fun loadAnnualPlan(year: Int) {
+        _mainState.update { it.copy(annualYear = year) }
+        if (!mainState.value.isYearToDateAvailable) return
+        annualJob?.cancel()
+        annualJob = viewModelScope.launch {
+            val summary = async { getBudgetYearSummaryUseCase(year) }
+            val overview = getAnnualPlanOverviewUseCase(year)
+            val plan = (overview as? Result.Success)?.data?.takeIf { it.isEnabled }?.plan
+            val names = if (plan == null) {
+                summary.cancel()
+                emptyMap()
+            } else {
+                (summary.await() as? Result.Success)?.data?.categories.orEmpty().associate { it.id to it.name } +
+                    plan.categories.associate { it.id to it.name }
+            }
+            _mainState.update {
+                it.copy(
+                    annualPlan = plan,
+                    annualCategoryNames = names,
+                )
+            }
+        }
     }
 
     private fun getBudgets(

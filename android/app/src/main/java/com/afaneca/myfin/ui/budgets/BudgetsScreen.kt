@@ -1,6 +1,8 @@
 package com.afaneca.myfin.ui.budgets
 
 import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +35,7 @@ fun BudgetsScreen(
     openNavigationDrawer: () -> Unit,
     goToSettings: () -> Unit,
     goToBudgetDetails: (Int) -> Unit,
+    goToBudgetYear: (Int) -> Unit,
     viewModel: BudgetsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -58,6 +61,7 @@ fun BudgetsScreen(
                 when (effect) {
                     BudgetsContract.Effect.OpenNavigationDrawer -> openNavigationDrawer()
                     BudgetsContract.Effect.GoToSettings -> goToSettings()
+                    is BudgetsContract.Effect.GoToBudgetYear -> goToBudgetYear(effect.year)
                     is BudgetsContract.Effect.ShowGenericError -> {
                         showSnackbar(effect.errorMessage ?: R.string.error_generic)
                     }
@@ -72,6 +76,18 @@ fun BudgetsScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         actions = {
+            if (uiState.isYearToDateAvailable) {
+                IconButton(
+                    onClick = {
+                        viewModel.triggerEvent(BudgetsContract.Event.YearToDateClicked)
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.CalendarMonth,
+                        contentDescription = stringResource(R.string.budgets_year_to_date),
+                    )
+                }
+            }
             IconButton(
                 onClick = {
                     viewModel.triggerEvent(BudgetsContract.Event.ToolbarSettingsClicked)
@@ -105,6 +121,7 @@ fun BudgetsScreen(
             onBudgetClicked = {
                 goToBudgetDetails(it.id)
             },
+            onAnnualEvent = viewModel::triggerEvent,
         )
     }
 }

@@ -6,6 +6,7 @@ import com.afaneca.myfin.domain.model.*
 import com.afaneca.myfin.domain.repository.BudgetGateway
 import com.afaneca.myfin.domain.repository.TransactionGateway
 import com.afaneca.myfin.domain.usecase.*
+import com.afaneca.myfin.testing.FakeAnnualPlanGateway
 import com.afaneca.myfin.ui.budgets.BudgetsViewModel
 import com.afaneca.myfin.ui.budgets.categories.BudgetCategoriesViewModel
 import com.afaneca.myfin.ui.budgets.categorytransactions.BudgetCategoryTransactionsViewModel
@@ -127,13 +128,18 @@ class FakeBudgetTransactionGateway : TransactionGateway {
         accountFromId: Int, accountToId: Int): Result<AutoCatSuggestion, DomainError> = error("Not used")
 }
 
-fun FakeBudgetGateway.listViewModel() = BudgetsViewModel(GetBudgetListByPageUseCase(this))
-fun FakeBudgetGateway.detailsViewModel() = BudgetDetailsViewModel(
+fun FakeBudgetGateway.listViewModel(annual: FakeAnnualPlanGateway = FakeAnnualPlanGateway()) = BudgetsViewModel(
+    GetBudgetListByPageUseCase(this), GetAnnualPlanningEnabledUseCase(annual),
+    GetAnnualPlanOverviewUseCase(annual), GetBudgetYearSummaryUseCase(annual),
+)
+fun FakeBudgetGateway.detailsViewModel(annual: FakeAnnualPlanGateway = FakeAnnualPlanGateway()) = BudgetDetailsViewModel(
     GetBudgetDetailsUseCase(this), UpdateBudgetDescriptionUseCase(this), UpdateBudgetStatusUseCase(this),
+    GetBudgetAnnualRowsUseCase(annual),
 )
-fun FakeBudgetGateway.categoriesViewModel() = BudgetCategoriesViewModel(
-    GetBudgetDetailsUseCase(this), UpdateBudgetCategoryAmountUseCase(this),
-)
+fun FakeBudgetGateway.categoriesViewModel(annual: FakeAnnualPlanGateway = FakeAnnualPlanGateway()) =
+    BudgetCategoriesViewModel(
+        GetBudgetDetailsUseCase(this), UpdateBudgetCategoryAmountUseCase(this), GetBudgetAnnualRowsUseCase(annual),
+    )
 fun FakeBudgetTransactionGateway.transactionsViewModel() = BudgetCategoryTransactionsViewModel(
     GetCategoryTransactionsUseCase(this), DeleteTransactionUseCase(this),
 )

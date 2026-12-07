@@ -1,6 +1,9 @@
 package com.afaneca.myfin.ui.settings
 
 import android.app.Application
+import com.afaneca.myfin.domain.usecase.GetAnnualPlanningEnabledUseCase
+import com.afaneca.myfin.domain.usecase.SetAnnualPlanningEnabledUseCase
+import com.afaneca.myfin.testing.FakeAnnualPlanGateway
 import android.app.LocaleManager
 import android.content.res.Configuration
 import android.os.LocaleList
@@ -46,6 +49,8 @@ class SettingsLanguageUiTest {
                 GetSettingsDataUseCase(settings),
                 SetBaseApiUrlUseCase(settings),
                 SetUseDynamicThemeUseCase(settings),
+                GetAnnualPlanningEnabledUseCase(FakeAnnualPlanGateway()),
+                SetAnnualPlanningEnabledUseCase(FakeAnnualPlanGateway()),
             )
             activity.setContent { AppTheme { SettingsScreen(viewModel = viewModel, goToLogin = {}) } }
 
