@@ -177,11 +177,14 @@ private fun PlanPanes(year: Int, editor: PlanEditor, currency: String, showHelp:
         },
         modifier = Modifier.fillMaxSize(),
     ) { id ->
-        val category = editor.category(id)
-        if (category != null) {
-            CategoryPlanDetail(year = year, category = category, editor = editor, currency = currency, onEvent = onEvent)
-        } else {
-            PlanList(year = year, editor = editor, currency = currency, showHelp = showHelp, onEvent = onEvent)
+        // Each pane is opaque so it slides in as one page instead of drawing over the other one.
+        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            val category = editor.category(id)
+            if (category != null) {
+                CategoryPlanDetail(year = year, category = category, editor = editor, currency = currency, onEvent = onEvent)
+            } else {
+                PlanList(year = year, editor = editor, currency = currency, showHelp = showHelp, onEvent = onEvent)
+            }
         }
     }
 }
