@@ -42,6 +42,10 @@ data class YearSummaryTotalsDto(
     @Json(name = "actual_ytd") val actualYtd: Double?,
     @Json(name = "unbudgeted_actual_ytd") val unbudgetedActualYtd: Double?,
     @Json(name = "planned_year") val plannedYear: Double?,
+    /** Income totals come from newer servers only. */
+    @Json(name = "planned_income_ytd") val plannedIncomeYtd: Double? = null,
+    @Json(name = "actual_income_ytd") val actualIncomeYtd: Double? = null,
+    @Json(name = "planned_income_year") val plannedIncomeYear: Double? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -300,6 +304,9 @@ fun BudgetYearSummaryDto.toDomain(): BudgetYearSummary = BudgetYearSummary(
         actualYtd = totals?.actualYtd.toMoney(),
         unbudgetedActualYtd = totals?.unbudgetedActualYtd.toMoney(),
         plannedYear = totals?.plannedYear.toMoney(),
+        plannedIncomeYtd = totals?.plannedIncomeYtd?.toMoney(),
+        actualIncomeYtd = totals?.actualIncomeYtd?.toMoney(),
+        plannedIncomeYear = totals?.plannedIncomeYear?.toMoney(),
     ),
 )
 

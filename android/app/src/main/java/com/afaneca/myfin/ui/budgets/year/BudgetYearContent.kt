@@ -1,5 +1,6 @@
 package com.afaneca.myfin.ui.budgets.year
 
+import com.afaneca.myfin.domain.model.YearPlanBalance
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -145,6 +146,8 @@ fun BudgetYearContent(
                     ) {
                         TextButton(onClick = { onEvent(Event.Retry) }) { Text(stringResource(R.string.annual_retry)) }
                     }
+
+                    is YearEntry.PlanBalance -> PlanBalanceCard(balance = entry.balance, currency = currency)
 
                     YearEntry.NothingToDate -> YearBanner(
                         text = stringResource(R.string.budget_year_nothing_to_date),
@@ -373,6 +376,65 @@ private fun HeroCounter(count: Int, label: String, modifier: Modifier = Modifier
 /*endregion*/
 
 /*region Small blocks*/
+
+/** The year's plan as a whole: what is left after planned expenses and yearly margins, or what is missing. */
+@Composable
+private fun PlanBalanceCard(balance: YearPlanBalance, currency: String) {
+    val isShort = balance.balance.signum() < 0
+    val valueColor = if (isShort) AnnualColors.error else MaterialTheme.colorScheme.onSurface
+    val share = balance.shareOfIncome
+    val caption = when {
+        isShort -> stringResource(R.string.budget_year_plan_balance_short, balance.balance.abs().money(currency))
+        share != null -> stringResource(R.string.budget_year_plan_balance_leaves, share)
+        else -> stringResource(R.string.budget_year_plan_balance_even)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(modifier = Modifier.padding(CardEdge), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = stringResource(R.string.budget_year_plan_balance_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = if (isShort) "−" + balance.balance.abs().money(currency) else balance.balance.money(currency),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = valueColor,
+                )
+                Text(
+                    text = caption,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (isShort) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (isShort) AnnualColors.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            HorizontalDivider()
+            BalanceRow(stringResource(R.string.budget_year_plan_balance_income), balance.income.money(currency))
+            BalanceRow(stringResource(R.string.budget_year_plan_balance_expenses), "−" + balance.expenses.money(currency))
+            if (balance.margins.signum() > 0) {
+                BalanceRow(stringResource(R.string.budget_year_plan_balance_margins), "−" + balance.margins.money(currency))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BalanceRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(text = value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    }
+}
 
 @Composable
 private fun YearBanner(text: String, color: Color, action: (@Composable () -> Unit)? = null) {

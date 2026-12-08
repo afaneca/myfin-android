@@ -1,5 +1,7 @@
 package com.afaneca.myfin.ui.budgets.year
 
+import com.afaneca.myfin.domain.model.YearPlanBalance
+import com.afaneca.myfin.domain.model.yearPlanBalance
 import androidx.annotation.StringRes
 import com.afaneca.myfin.domain.model.AnnualPlanCategory
 import com.afaneca.myfin.domain.model.AnnualPlanDetails
@@ -160,6 +162,10 @@ sealed interface YearEntry {
         override val key = "nothing-to-date"
     }
 
+    data class PlanBalance(val balance: YearPlanBalance) : YearEntry {
+        override val key = "plan-balance"
+    }
+
     data object NoPlannedCategories : YearEntry {
         override val key = "no-planned"
     }
@@ -222,6 +228,7 @@ fun buildYearEntries(state: BudgetYearContract.MainState): List<YearEntry> = bui
     if (state.hasLoadFailed) add(YearEntry.LoadFailed)
     if (summary == null) return@buildList
     val sections = state.sections
+    yearPlanBalance(summary, plan)?.let { add(YearEntry.PlanBalance(it)) }
     if (summary.lastMonthToDate == 0) add(YearEntry.NothingToDate)
     if (plan != null && plan.categories.isEmpty()) add(YearEntry.NoPlannedCategories)
     if (plan == null) add(YearEntry.Stats)

@@ -290,4 +290,13 @@
     <string name="budget_year_chip_over">+%1$d%%</string>
     <string name="budget_year_colors_title">O que significam as cores</string>
     <string name="annual_left_budget_short">Sobras das categorias sem margem, menos o que gastaram a mais.</string>
+
+    <!-- The year's plan -->
+    <string name="budget_year_plan_balance_title">O plano do ano</string>
+    <string name="budget_year_plan_balance_leaves">Fica livre no ano, %1$d%% das receitas previstas</string>
+    <string name="budget_year_plan_balance_even">Receitas e despesas equilibram-se</string>
+    <string name="budget_year_plan_balance_short">Faltam %1$s no ano: as despesas e as margens anuais são mais do que as receitas previstas</string>
+    <string name="budget_year_plan_balance_income">Receitas previstas</string>
+    <string name="budget_year_plan_balance_expenses">Despesas previstas</string>
+    <string name="budget_year_plan_balance_margins">Margens anuais</string>
 </resources>

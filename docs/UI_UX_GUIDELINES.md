@@ -111,6 +111,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - The margin row shows the amount with an edit pencil on its left, so amounts stay right-aligned. The pencil opens a menu with "Change amount" and "Move to another category"; moves are listed in the account until saved and can be undone.
 - Negative amounts are written with a minus sign joined to the number (−765,59 €) and shown in the error colour, with words that say what happened ("Over by 765,59 €") where a positive amount would read "available".
 - Category pickers use `MFSelectionField` (the searchable bottom sheet) with the category icon at full size, not a dropdown menu.
+- Year to date shows the year's plan as a whole when the server sends planned income: planned income minus planned expenses minus the yearly margins, since a margin is money that may still be spent. A negative result is shown in the error colour and says what is missing ("Short by").
 - In Portuguese, money a month did not spend is "excedente", never "sobras". Don't use "·" as a separator in any text.
 
 ## Reusable Compose components

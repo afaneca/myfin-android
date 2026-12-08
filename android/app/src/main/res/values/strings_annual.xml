@@ -280,4 +280,13 @@
     <string name="budget_year_chip_over">+%1$d%%</string>
     <string name="budget_year_colors_title">What the colors mean</string>
     <string name="annual_left_budget_short">Leftovers of categories without a margin, minus what they overspent.</string>
+
+    <!-- The year's plan -->
+    <string name="budget_year_plan_balance_title">The year’s plan</string>
+    <string name="budget_year_plan_balance_leaves">Left for the year, %1$d%% of the planned income</string>
+    <string name="budget_year_plan_balance_even">Income and expenses even out</string>
+    <string name="budget_year_plan_balance_short">Short by %1$s for the year: expenses and yearly margins are more than the planned income</string>
+    <string name="budget_year_plan_balance_income">Income planned</string>
+    <string name="budget_year_plan_balance_expenses">Expenses planned</string>
+    <string name="budget_year_plan_balance_margins">Yearly margins</string>
 </resources>

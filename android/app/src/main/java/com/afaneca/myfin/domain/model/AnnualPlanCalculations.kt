@@ -182,3 +182,31 @@ fun buildBudgetAnnualRows(
         plan.categories.associate { it.id to it.name }
     return BudgetAnnualRows(year = year, month = month, categoryNames = names, rows = rows)
 }
+
+/**
+ * The year's plan as a whole: the income the budgets plan, minus their expenses and the yearly margins,
+ * since a margin is money the categories may still spend on top of their budgets.
+ */
+data class YearPlanBalance(
+    val income: BigDecimal,
+    val expenses: BigDecimal,
+    val margins: BigDecimal,
+) {
+    val balance: BigDecimal get() = income - expenses - margins
+
+    /** The balance as a share of the planned income, or null without income. */
+    val shareOfIncome: Int?
+        get() = if (income.signum() > 0) {
+            balance.multiply(BigDecimal(100)).divide(income, 0, RoundingMode.HALF_UP).toInt()
+        } else {
+            null
+        }
+}
+
+/** Null when the server does not send income or nothing is planned for the year. */
+fun yearPlanBalance(summary: BudgetYearSummary, plan: AnnualPlanDetails?): YearPlanBalance? {
+    val income = summary.totals.plannedIncomeYear ?: return null
+    if (income.signum() <= 0 && summary.totals.plannedYear.signum() <= 0) return null
+    val margins = plan?.categories.orEmpty().fold(BigDecimal.ZERO) { sum, category -> sum + category.margin }
+    return YearPlanBalance(income = income, expenses = summary.totals.plannedYear, margins = margins)
+}

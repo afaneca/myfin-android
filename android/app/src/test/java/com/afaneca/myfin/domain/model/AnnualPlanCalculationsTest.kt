@@ -94,4 +94,32 @@ class AnnualPlanCalculationsTest {
         assertEquals(false, rows.rows.getValue(1).isMonthClosed)
         assertEquals(emptyList<CategoryAmount>(), rows.rows.getValue(1).received)
     }
+
+    @Test fun yearPlanBalanceTakesTheMarginsFromThePlannedIncome() {
+        val summary = yearSummary(categories = emptyList(), lastMonthToDate = 0).let {
+            it.copy(totals = it.totals.copy(plannedYear = money("31200"), plannedIncomeYear = money("38400")))
+        }
+        val plan = annualPlanDetails(
+            categories = listOf(annualPlanCategory(id = 1, margin = "1200"), annualPlanCategory(id = 2, margin = "600")),
+        )
+
+        val balance = yearPlanBalance(summary, plan)!!
+
+        assertEquals(money("5400"), balance.balance)
+        assertEquals(14, balance.shareOfIncome)
+        assertEquals(money("1800"), balance.margins)
+        assertEquals(money("-12600"), yearPlanBalance(summary.copy(totals = summary.totals.copy(plannedIncomeYear = money("20400"))), plan)!!.balance)
+    }
+
+    @Test fun yearPlanBalanceNeedsIncomeFromTheServerAndSomethingPlanned() {
+        val summary = yearSummary(categories = emptyList())
+        assertNull(yearPlanBalance(summary, null))
+        assertNull(yearPlanBalance(summary.copy(totals = summary.totals.copy(plannedIncomeYear = money("0"))), null))
+        val withoutIncome = yearPlanBalance(
+            summary.copy(totals = summary.totals.copy(plannedIncomeYear = money("0"), plannedYear = money("100"))),
+            null,
+        )!!
+        assertNull(withoutIncome.shareOfIncome)
+        assertEquals(money("-100"), withoutIncome.balance)
+    }
 }

@@ -71,4 +71,18 @@ class YearEntriesTest {
         assertEquals(listOf("hero", "error"), keys)
         assertTrue(keys.toSet().size == keys.size)
     }
+
+    @Test
+    fun `with planned income the plan balance shows under the summary card`() {
+        val withIncome = summary.copy(
+            totals = summary.totals.copy(plannedYear = money("1000"), plannedIncomeYear = money("2000")),
+            lastMonthToDate = 0,
+        )
+        val state = BudgetYearContract.MainState(year = 2027, summary = withIncome, plan = plan)
+
+        val entries = buildYearEntries(state)
+
+        assertEquals(listOf("hero", "plan-balance", "nothing-to-date"), entries.map { it.key }.take(3))
+        assertEquals(money("400"), (entries[1] as YearEntry.PlanBalance).balance.balance)
+    }
 }
