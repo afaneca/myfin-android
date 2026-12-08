@@ -236,7 +236,8 @@ fun buildYearEntries(state: BudgetYearContract.MainState): List<YearEntry> = bui
     if (summary == null) return@buildList
     val sections = state.sections
     state.yearPlan?.let { add(YearEntry.PlanBalance(it)) }
-    if (summary.lastMonthToDate == 0) add(YearEntry.NothingToDate)
+    // With a plan card the note moves into its info icon.
+    if (summary.lastMonthToDate == 0 && state.yearPlan == null) add(YearEntry.NothingToDate)
     if (plan != null && plan.categories.isEmpty()) add(YearEntry.NoPlannedCategories)
     if (plan == null) add(YearEntry.Stats)
     if (sections.hasCategories) add(YearEntry.Search) else add(YearEntry.NoData)

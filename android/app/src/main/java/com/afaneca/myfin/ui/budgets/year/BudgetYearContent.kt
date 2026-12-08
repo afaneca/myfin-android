@@ -32,6 +32,11 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -414,11 +419,14 @@ private fun PlanBalanceCard(year: Int, balance: YearPlanBalance, currency: Strin
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.padding(CardEdge), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = stringResource(R.string.budget_year_plan_balance_title, year),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.budget_year_plan_balance_title, year),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                InfoTooltip(stringResource(R.string.budget_year_nothing_to_date))
+            }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = if (isShort) "−" + balance.balance.abs().money(currency) else balance.balance.money(currency),
@@ -465,6 +473,28 @@ private fun PlanBalanceCard(year: Int, balance: YearPlanBalance, currency: Strin
                     legend = { LegendLine(AnnualColors.warning) },
                 )
             }
+        }
+    }
+}
+
+/** A small info icon that shows [text] in a tooltip when tapped or long pressed. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InfoTooltip(text: String) {
+    val state = rememberTooltipState(isPersistent = true)
+    val scope = rememberCoroutineScope()
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { PlainTooltip { Text(text) } },
+        state = state,
+    ) {
+        IconButton(onClick = { scope.launch { state.show() } }, modifier = Modifier.size(32.dp)) {
+            Icon(
+                Icons.Outlined.Info,
+                contentDescription = text,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

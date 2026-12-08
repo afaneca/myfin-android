@@ -85,7 +85,9 @@ class YearEntriesTest {
 
         val entries = buildYearEntries(state)
 
-        assertEquals(listOf("hero", "plan-balance", "nothing-to-date"), entries.map { it.key }.take(3))
+        // The not-started note lives in the plan card's info icon, so its banner is gone.
+        assertEquals(listOf("hero", "plan-balance"), entries.map { it.key }.take(2))
+        assertTrue(entries.none { it is YearEntry.NothingToDate })
         // 600 of income, 1000 of expenses and the two default margins.
         val balance = (entries[1] as YearEntry.PlanBalance).balance
         assertEquals(money("-400") - balance.margins, balance.balance)
