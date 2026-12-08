@@ -3,6 +3,7 @@ package com.afaneca.myfin.ui.budgets.year
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.usecase.GetAnnualPlanConfigUseCase
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanOverviewUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetYearSummaryUseCase
 import com.afaneca.myfin.domain.usecase.GetFavoriteCategoriesUseCase
@@ -28,6 +29,7 @@ class BudgetYearViewModel @Inject constructor(
     private val getFavoriteCategoriesUseCase: GetFavoriteCategoriesUseCase,
     private val toggleFavoriteCategoryUseCase: ToggleFavoriteCategoryUseCase,
     private val getYearBudgetsUseCase: GetYearBudgetsUseCase,
+    private val getAnnualPlanConfigUseCase: GetAnnualPlanConfigUseCase,
 ) : ViewModel(), BudgetYearContract.ViewModel {
     private val _mainState = MutableStateFlow(MainState())
     override val mainState = _mainState.asStateFlow()
@@ -60,12 +62,41 @@ class BudgetYearViewModel @Inject constructor(
             }
 
             Event.PlanClicked -> _effect.tryEmit(BudgetYearContract.Effect.GoToYearPlan(mainState.value.year))
+            Event.ActivityToggled -> {
+                _mainState.update { it.copy(activity = it.activity.copy(isOpen = !it.activity.isOpen)) }
+                if (mainState.value.activity.isOpen) loadRoutes()
+            }
+            is Event.ActivityTypeSelected -> updateActivity { it.copy(type = event.type, page = 0) }
+            is Event.ActivityCategorySelected -> updateActivity { it.copy(categoryId = event.categoryId, page = 0) }
+            is Event.ActivityMonthSelected -> updateActivity { it.copy(month = event.month, page = 0) }
+            is Event.ActivityPageChanged -> updateActivity { it.copy(page = event.page.coerceAtLeast(0)) }
         }
     }
 
     private fun changeYear(year: Int) {
-        _mainState.update { it.copy(year = year, summary = null, plan = null, yearBudgets = emptyList(), hasLoadFailed = false) }
+        _mainState.update {
+            it.copy(
+                year = year,
+                summary = null,
+                plan = null,
+                yearBudgets = emptyList(),
+                routes = emptyList(),
+                activity = ActivityState(isOpen = it.activity.isOpen),
+                hasLoadFailed = false,
+            )
+        }
         load()
+        if (mainState.value.activity.isOpen) loadRoutes()
+    }
+
+    private fun updateActivity(change: (ActivityState) -> ActivityState) =
+        _mainState.update { it.copy(activity = change(it.activity)) }
+
+    /** The rules only add their percentages to the activity log, so they load when the log opens. */
+    private fun loadRoutes() = viewModelScope.launch {
+        val year = mainState.value.year
+        val routes = (getAnnualPlanConfigUseCase(year) as? Result.Success)?.data?.routes ?: return@launch
+        _mainState.update { if (it.year == year) it.copy(routes = routes) else it }
     }
 
     private fun loadFavorites() = viewModelScope.launch {

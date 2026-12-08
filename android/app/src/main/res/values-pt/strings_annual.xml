@@ -292,6 +292,28 @@
     <string name="annual_left_budget_short">Sobras das categorias sem margem, menos o que gastaram a mais.</string>
 
     <!-- The year's plan -->
+    <string name="budget_year_activity_title">Atividade</string>
+    <plurals name="budget_year_activity_count">
+        <item quantity="one">%1$d registo</item>
+        <item quantity="other">%1$d registos</item>
+    </plurals>
+    <string name="budget_year_activity_filter_type">Tipo</string>
+    <string name="budget_year_activity_filter_category">Categoria</string>
+    <string name="budget_year_activity_filter_month">Mês</string>
+    <string name="budget_year_activity_filter_all">Todos</string>
+    <string name="budget_year_activity_type_rule">Enviado por regra</string>
+    <string name="budget_year_activity_type_left_budget">Saiu do orçamento</string>
+    <string name="budget_year_activity_type_move">Movido por si</string>
+    <string name="budget_year_activity_rule_percent">%1$d%% do excedente de %2$s enviado para %3$s, conforme as suas regras</string>
+    <string name="budget_year_activity_rule">Parte do excedente de %1$s enviada para %2$s, conforme as suas regras</string>
+    <string name="budget_year_activity_left_budget">O excedente de %1$s saiu do orçamento</string>
+    <string name="budget_year_activity_move">Movido do valor disponível de %1$s para %2$s</string>
+    <string name="budget_year_activity_move_out">Retirado do orçamento a partir do valor disponível de %1$s</string>
+    <string name="budget_year_activity_empty">Ainda não aconteceu nada: os registos aparecem à medida que os meses fecham e que move dinheiro.</string>
+    <string name="budget_year_activity_no_matches">Nenhum registo corresponde a estes filtros.</string>
+    <string name="budget_year_activity_pages">%1$d–%2$d de %3$d</string>
+    <string name="budget_year_activity_previous">Página anterior</string>
+    <string name="budget_year_activity_next">Página seguinte</string>
     <string name="budget_year_plan_balance_title">Plano de %1$d</string>
     <string name="budget_year_plan_balance_leaves">Livres no ano, %1$d%% das receitas</string>
     <string name="budget_year_plan_balance_even">Livres no ano</string>

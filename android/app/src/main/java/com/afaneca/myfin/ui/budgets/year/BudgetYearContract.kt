@@ -4,11 +4,15 @@ import androidx.annotation.StringRes
 import com.afaneca.myfin.domain.model.AnnualPlanCategory
 import com.afaneca.myfin.domain.model.AnnualPlanDetails
 import com.afaneca.myfin.domain.model.AnnualPlanPace
+import com.afaneca.myfin.domain.model.AnnualPlanRoute
 import com.afaneca.myfin.domain.model.Budget
 import com.afaneca.myfin.domain.model.BudgetYearSummary
 import com.afaneca.myfin.domain.model.YearSummaryCategory
+import com.afaneca.myfin.domain.model.YearActivityEntry
+import com.afaneca.myfin.domain.model.YearActivityType
 import com.afaneca.myfin.domain.model.YearPlanBalance
 import com.afaneca.myfin.domain.model.YearSummaryMonth
+import com.afaneca.myfin.domain.model.buildYearActivity
 import com.afaneca.myfin.domain.model.rank
 import com.afaneca.myfin.domain.model.spentRatio
 import com.afaneca.myfin.domain.model.yearPlanBalance
@@ -37,7 +41,21 @@ object BudgetYearContract {
         val query: String = "",
         /** The year's budgets, loaded only while the year has not started. */
         val yearBudgets: List<Budget> = emptyList(),
+        /** The plan's surplus rules, for the percentages in the activity log; empty until loaded. */
+        val routes: List<AnnualPlanRoute> = emptyList(),
+        val activity: ActivityState = ActivityState(),
     ) {
+        /** Everything the plan did this year, newest first. */
+        val yearActivity: List<YearActivityEntry>
+            get() = plan?.let { buildYearActivity(it, routes) }.orEmpty()
+
+        val filteredActivity: List<YearActivityEntry>
+            get() = yearActivity.filter { entry ->
+                (activity.type == null || entry.type == activity.type) &&
+                    (activity.categoryId == null || activity.categoryId in entry.categoryIds) &&
+                    (activity.month == null || entry.month == activity.month)
+            }
+
         /** What the year's budgets and yearly margins add up to, shown only before the year starts. */
         val yearPlan: YearPlanBalance?
             get() = if (summary?.lastMonthToDate == 0) yearPlanBalance(yearBudgets, plan) else null
@@ -61,11 +79,29 @@ object BudgetYearContract {
         data object ClearQueryClicked : Event
         data class FavoriteToggled(val categoryId: Int) : Event
         data object PlanClicked : Event
+        data object ActivityToggled : Event
+        data class ActivityTypeSelected(val type: YearActivityType?) : Event
+        data class ActivityCategorySelected(val categoryId: Int?) : Event
+        data class ActivityMonthSelected(val month: Int?) : Event
+        data class ActivityPageChanged(val page: Int) : Event
     }
 
     sealed interface Effect {
         data class ShowGenericError(@StringRes val errorMessage: Int? = null) : Effect
         data class GoToYearPlan(val year: Int) : Effect
+    }
+}
+
+/** The activity log at the bottom of Year to date: collapsed by default, with its filters and page. */
+data class ActivityState(
+    val isOpen: Boolean = false,
+    val type: YearActivityType? = null,
+    val categoryId: Int? = null,
+    val month: Int? = null,
+    val page: Int = 0,
+) {
+    companion object {
+        const val PAGE_SIZE = 10
     }
 }
 
@@ -216,6 +252,10 @@ sealed interface YearEntry {
     data class OthersGroup(val items: List<YearCategoryItem>) : YearEntry {
         override val key = "others"
     }
+
+    data object Activity : YearEntry {
+        override val key = "activity"
+    }
 }
 
 fun buildYearEntries(state: BudgetYearContract.MainState): List<YearEntry> = buildList {
@@ -251,4 +291,5 @@ fun buildYearEntries(state: BudgetYearContract.MainState): List<YearEntry> = bui
     if (sections.plannedOthers.isNotEmpty()) add(YearEntry.PlannedGroup(sections.plannedOthers))
     if (plan != null && plan.leftBudgetMonths.isNotEmpty() && state.query.isBlank()) add(YearEntry.LeftBudget)
     if (sections.others.isNotEmpty()) add(YearEntry.OthersGroup(sections.others))
+    if (plan != null && state.query.isBlank()) add(YearEntry.Activity)
 }

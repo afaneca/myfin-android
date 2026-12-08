@@ -28,6 +28,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.outlined.Info
@@ -68,6 +70,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -81,6 +84,8 @@ import com.afaneca.myfin.domain.model.AnnualPlanCategory
 import com.afaneca.myfin.domain.model.AnnualPlanPace
 import com.afaneca.myfin.domain.model.BudgetYearSummary
 import com.afaneca.myfin.domain.model.SpendStatus
+import com.afaneca.myfin.domain.model.YearActivityEntry
+import com.afaneca.myfin.domain.model.YearActivityType
 import com.afaneca.myfin.domain.model.YearPlanBalance
 import com.afaneca.myfin.domain.model.YearPlanPoint
 import com.afaneca.myfin.domain.model.YearSummaryCategory
@@ -90,6 +95,7 @@ import com.afaneca.myfin.domain.model.remainingForYear
 import com.afaneca.myfin.domain.model.spendStatus
 import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.Event
 import com.afaneca.myfin.ui.common.ColorGradientIcon
+import com.afaneca.myfin.ui.common.MFSelectionField
 import com.afaneca.myfin.ui.common.categoryIconForKey
 import com.afaneca.myfin.ui.common.mfOutlinedTextFieldColors
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
@@ -229,6 +235,13 @@ fun BudgetYearContent(
                         )
                     }
 
+                    YearEntry.Activity -> ActivityLog(
+                        state = uiState,
+                        categoryNames = categoryNames,
+                        currency = currency,
+                        onEvent = onEvent,
+                    )
+
                     is YearEntry.OthersGroup -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OthersTitle(isPlanEnabled = plan != null)
                         CategoryGroup(
@@ -245,6 +258,210 @@ fun BudgetYearContent(
         }
     }
 }
+
+/*region Activity log*/
+
+private data class ActivityOption<T>(val value: T?, val label: String)
+
+/**
+ * What the plan did this year, collapsed under its title by default: filters for type, category and month, and the
+ * entries a page at a time.
+ */
+@Composable
+private fun ActivityLog(
+    state: BudgetYearContract.MainState,
+    categoryNames: Map<Int, String>,
+    currency: String,
+    onEvent: (Event) -> Unit,
+) {
+    val activity = state.activity
+    val entries = state.yearActivity
+    val filtered = state.filteredActivity
+    val pageSize = ActivityState.PAGE_SIZE
+    val lastPage = ((filtered.size - 1) / pageSize).coerceAtLeast(0)
+    val page = activity.page.coerceIn(0, lastPage)
+    val rows = filtered.drop(page * pageSize).take(pageSize)
+    val all = stringResource(R.string.budget_year_activity_filter_all)
+    fun name(id: Int?) = id?.let { categoryNames[it] }.orEmpty()
+
+    Surface(modifier = Modifier.fillMaxWidth(), shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) { onEvent(Event.ActivityToggled) }
+                    .padding(horizontal = CardEdge, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.budget_year_activity_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = pluralStringResource(R.plurals.budget_year_activity_count, entries.size, entries.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    if (activity.isOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            AnimatedVisibility(visible = activity.isOpen) {
+                Column(
+                    modifier = Modifier.padding(start = CardEdge, end = CardEdge, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    ActivityFilter(
+                        label = stringResource(R.string.budget_year_activity_filter_type),
+                        options = listOf(ActivityOption<YearActivityType>(null, all)) + YearActivityType.entries.map {
+                            ActivityOption(it, activityTypeLabel(it))
+                        },
+                        selected = activity.type,
+                        onSelected = { onEvent(Event.ActivityTypeSelected(it)) },
+                    )
+                    ActivityFilter(
+                        label = stringResource(R.string.budget_year_activity_filter_category),
+                        options = listOf(ActivityOption<Int>(null, all)) + entries
+                            .flatMap { it.categoryIds }
+                            .distinct()
+                            .map { ActivityOption(it, name(it)) }
+                            .sortedBy { it.label.lowercase() },
+                        selected = activity.categoryId,
+                        onSelected = { onEvent(Event.ActivityCategorySelected(it)) },
+                    )
+                    ActivityFilter(
+                        label = stringResource(R.string.budget_year_activity_filter_month),
+                        options = listOf(ActivityOption<Int>(null, all)) + entries
+                            .map { it.month }
+                            .filter { it > 0 }
+                            .distinct()
+                            .sorted()
+                            .map { ActivityOption(it, monthFullName(it)) },
+                        selected = activity.month,
+                        onSelected = { onEvent(Event.ActivityMonthSelected(it)) },
+                    )
+                    if (rows.isEmpty()) {
+                        MutedText(
+                            stringResource(
+                                if (entries.isEmpty()) R.string.budget_year_activity_empty else R.string.budget_year_activity_no_matches,
+                            ),
+                        )
+                    } else {
+                        Column {
+                            rows.forEachIndexed { index, entry ->
+                                if (index > 0) HorizontalDivider()
+                                ActivityRow(entry = entry, describe = { activityDescription(it, ::name) }, currency = currency)
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.End,
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.budget_year_activity_pages,
+                                    page * pageSize + 1,
+                                    page * pageSize + rows.size,
+                                    filtered.size,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            IconButton(onClick = { onEvent(Event.ActivityPageChanged(page - 1)) }, enabled = page > 0) {
+                                Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.budget_year_activity_previous))
+                            }
+                            IconButton(onClick = { onEvent(Event.ActivityPageChanged(page + 1)) }, enabled = page < lastPage) {
+                                Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.budget_year_activity_next))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> ActivityFilter(
+    label: String,
+    options: List<ActivityOption<T>>,
+    selected: T?,
+    onSelected: (T?) -> Unit,
+) {
+    MFSelectionField(
+        label = label,
+        items = options,
+        selectedItems = listOfNotNull(options.firstOrNull { it.value == selected }),
+        itemLabel = { it.label },
+        onSelectionChange = { selection -> selection.firstOrNull()?.let { onSelected(it.value) } },
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+    )
+}
+
+@Composable
+private fun activityTypeLabel(type: YearActivityType): String = stringResource(
+    when (type) {
+        YearActivityType.RULE -> R.string.budget_year_activity_type_rule
+        YearActivityType.LEFT_BUDGET -> R.string.budget_year_activity_type_left_budget
+        YearActivityType.MOVE -> R.string.budget_year_activity_type_move
+    },
+)
+
+@Composable
+private fun activityDescription(entry: YearActivityEntry, name: (Int?) -> String): String = when (entry.type) {
+    YearActivityType.RULE -> entry.percent?.let {
+        stringResource(R.string.budget_year_activity_rule_percent, it, name(entry.sourceId), name(entry.destinationId))
+    } ?: stringResource(R.string.budget_year_activity_rule, name(entry.sourceId), name(entry.destinationId))
+
+    YearActivityType.LEFT_BUDGET -> stringResource(R.string.budget_year_activity_left_budget, name(entry.sourceId))
+    YearActivityType.MOVE -> if (entry.destinationId == null) {
+        stringResource(R.string.budget_year_activity_move_out, name(entry.sourceId))
+    } else {
+        stringResource(R.string.budget_year_activity_move, name(entry.sourceId), name(entry.destinationId))
+    }
+}
+
+@Composable
+private fun ActivityRow(entry: YearActivityEntry, describe: @Composable (YearActivityEntry) -> String, currency: String) {
+    val color = when (entry.type) {
+        YearActivityType.RULE -> MaterialTheme.colorScheme.primary
+        YearActivityType.LEFT_BUDGET -> AnnualColors.warning
+        YearActivityType.MOVE -> AnnualColors.success
+    }
+    Column(modifier = Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (entry.month > 0) {
+                Text(
+                    text = monthFullName(entry.month),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = activityTypeLabel(entry.type),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = color,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(color.copy(alpha = 0.12f))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(text = describe(entry), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(text = entry.amount.money(currency), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+/*endregion*/
 
 /*region Top card*/
 

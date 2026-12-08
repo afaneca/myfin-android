@@ -2,6 +2,8 @@ package com.afaneca.myfin.domain.model
 
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Instant
+import java.time.ZoneId
 
 /** How a category's spending compares with its plan; drives the five status colors. */
 enum class SpendStatus { NONE, UNDER, ON_PLAN, OVER, WAY_OVER }
@@ -259,4 +261,81 @@ fun yearPlanBalance(budgets: List<Budget>, plan: AnnualPlanDetails?): YearPlanBa
     val margins = plan?.categories.orEmpty().fold(BigDecimal.ZERO) { sum, category -> sum + category.margin }
     val balance = YearPlanBalance(months = months, margins = margins)
     return balance.takeIf { it.income.signum() > 0 || it.expenses.signum() > 0 }
+}
+
+enum class YearActivityType { RULE, LEFT_BUDGET, MOVE }
+
+/**
+ * One line of the year's activity: surplus sent on by a rule, surplus that left the budget, or an amount moved by hand.
+ * [destinationId] is null when the money left the budget, and [month] is 0 when a move has no date.
+ */
+data class YearActivityEntry(
+    val key: String,
+    val month: Int,
+    val type: YearActivityType,
+    val sourceId: Int,
+    val destinationId: Int?,
+    val amount: BigDecimal,
+    /** Share of the surplus the rule sends, when the rule is known. */
+    val percent: Int? = null,
+    /** Seconds since the epoch, for moves. */
+    val timestamp: Long? = null,
+) {
+    val categoryIds: List<Int> get() = listOfNotNull(sourceId, destinationId)
+}
+
+/**
+ * The year's activity from its plan, newest month first: what each rule sent, what left the budget and what was moved
+ * by hand. A move shows on both of its categories, so only its outgoing side is used.
+ */
+fun buildYearActivity(
+    plan: AnnualPlanDetails,
+    routes: List<AnnualPlanRoute> = emptyList(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): List<YearActivityEntry> {
+    val percentOf = routes.associate { (it.sourceCategoryId to it.destinationCategoryId) to it.percent }
+    val entries = mutableListOf<YearActivityEntry>()
+    plan.categories.forEach { category ->
+        category.months.forEach { month ->
+            month.receivedFrom.filter { it.amount.signum() != 0 }.forEach { from ->
+                entries += YearActivityEntry(
+                    key = "rule-${month.month}-${from.categoryId}-${category.id}",
+                    month = month.month,
+                    type = YearActivityType.RULE,
+                    sourceId = from.categoryId,
+                    destinationId = category.id,
+                    amount = from.amount,
+                    percent = percentOf[from.categoryId to category.id],
+                )
+            }
+        }
+        category.account?.moves.orEmpty().filter { it.amount.signum() < 0 }.forEach { move ->
+            entries += YearActivityEntry(
+                key = "move-${move.id}",
+                month = if (move.movedTimestamp > 0) Instant.ofEpochSecond(move.movedTimestamp).atZone(zone).monthValue else 0,
+                type = YearActivityType.MOVE,
+                sourceId = category.id,
+                destinationId = move.categoryId,
+                amount = move.amount.negate(),
+                timestamp = move.movedTimestamp,
+            )
+        }
+    }
+    plan.leftBudgetMonths.forEach { month ->
+        month.categories.filter { it.amount.signum() != 0 }.forEach { left ->
+            entries += YearActivityEntry(
+                key = "left-${month.month}-${left.categoryId}",
+                month = month.month,
+                type = YearActivityType.LEFT_BUDGET,
+                sourceId = left.categoryId,
+                destinationId = null,
+                amount = left.amount,
+            )
+        }
+    }
+    return entries.sortedWith(
+        compareByDescending<YearActivityEntry> { it.month }
+            .thenByDescending { it.timestamp ?: 0L }
+            .thenBy { it.key },
+    )
 }

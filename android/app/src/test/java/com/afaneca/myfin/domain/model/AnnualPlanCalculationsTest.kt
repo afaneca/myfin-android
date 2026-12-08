@@ -141,6 +141,38 @@ class AnnualPlanCalculationsTest {
         assertEquals(listOf(money("150.00"), money("300.00")), points.map { it.margins })
     }
 
+    @Test fun yearActivityListsRuleTransfersLeftoversAndMovesNewestFirst() {
+        val march = java.time.LocalDate.of(2026, 3, 10).atStartOfDay(java.time.ZoneOffset.UTC).toEpochSecond()
+        val car = annualPlanCategory(id = 1, receivedFrom = listOf(CategoryAmount(7, money("40")))).let {
+            it.copy(
+                account = AnnualPlanAccount(
+                    margin = money("300"), keptSurplus = money("0"), overspent = money("0"), leftBudget = money("0"),
+                    received = money("40"), routedOut = money("0"),
+                    moves = listOf(
+                        AnnualPlanAccountMove(id = 5, categoryId = 2, amount = money("-100"), movedTimestamp = march),
+                        AnnualPlanAccountMove(id = 6, categoryId = 3, amount = money("25"), movedTimestamp = march),
+                    ),
+                    thisMonthRemaining = money("0"), freeNow = money("0"),
+                ),
+            )
+        }
+        val plan = annualPlanDetails(
+            categories = listOf(car),
+            leftBudgetMonths = listOf(LeftBudgetMonth(2, money("30"), listOf(CategoryAmount(8, money("30"))))),
+        )
+
+        val activity = buildYearActivity(plan, listOf(AnnualPlanRoute(7, 1, 60)), java.time.ZoneOffset.UTC)
+
+        assertEquals(
+            listOf(
+                YearActivityEntry("move-5", 3, YearActivityType.MOVE, 1, 2, money("100"), timestamp = march),
+                YearActivityEntry("left-2-8", 2, YearActivityType.LEFT_BUDGET, 8, null, money("30")),
+                YearActivityEntry("rule-1-7-1", 1, YearActivityType.RULE, 7, 1, money("40"), percent = 60),
+            ),
+            activity,
+        )
+    }
+
     @Test fun yearPlanBalanceNeedsSomethingPlanned() {
         assertNull(yearPlanBalance(emptyList(), null))
         assertNull(yearPlanBalance(listOf(budget(month = 1, income = "0", expenses = "0")), null))

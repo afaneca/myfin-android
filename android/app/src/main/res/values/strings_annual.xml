@@ -282,6 +282,28 @@
     <string name="annual_left_budget_short">Leftovers of categories without a margin, minus what they overspent.</string>
 
     <!-- The year's plan -->
+    <string name="budget_year_activity_title">Activity</string>
+    <plurals name="budget_year_activity_count">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <string name="budget_year_activity_filter_type">Type</string>
+    <string name="budget_year_activity_filter_category">Category</string>
+    <string name="budget_year_activity_filter_month">Month</string>
+    <string name="budget_year_activity_filter_all">All</string>
+    <string name="budget_year_activity_type_rule">Sent by rule</string>
+    <string name="budget_year_activity_type_left_budget">Left the budget</string>
+    <string name="budget_year_activity_type_move">Moved by you</string>
+    <string name="budget_year_activity_rule_percent">%1$d%% of %2$s’s surplus sent to %3$s, as set in your rules</string>
+    <string name="budget_year_activity_rule">Part of %1$s’s surplus sent to %2$s, as set in your rules</string>
+    <string name="budget_year_activity_left_budget">%1$s’s surplus left the budget</string>
+    <string name="budget_year_activity_move">Moved from %1$s’s available amount to %2$s</string>
+    <string name="budget_year_activity_move_out">Moved out of the budget from %1$s’s available amount</string>
+    <string name="budget_year_activity_empty">Nothing has happened yet: entries show up as months close and as you move money.</string>
+    <string name="budget_year_activity_no_matches">No entries match these filters.</string>
+    <string name="budget_year_activity_pages">%1$d–%2$d of %3$d</string>
+    <string name="budget_year_activity_previous">Previous page</string>
+    <string name="budget_year_activity_next">Next page</string>
     <string name="budget_year_plan_balance_title">%1$d plan</string>
     <string name="budget_year_plan_balance_leaves">Left for the year, %1$d%% of income</string>
     <string name="budget_year_plan_balance_even">Left for the year</string>

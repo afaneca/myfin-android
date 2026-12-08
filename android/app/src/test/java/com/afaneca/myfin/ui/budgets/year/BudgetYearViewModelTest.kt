@@ -6,9 +6,15 @@ import com.afaneca.myfin.budgets.budget
 import com.afaneca.myfin.budgets.captureEffects
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.error.DomainError
+import com.afaneca.myfin.domain.model.AnnualPlanConfig
 import com.afaneca.myfin.domain.model.AnnualPlanOverview
 import com.afaneca.myfin.domain.model.AnnualPlanPace
+import com.afaneca.myfin.domain.model.AnnualPlanRoute
+import com.afaneca.myfin.domain.model.CategoryAmount
 import com.afaneca.myfin.domain.model.FilteredResultsByPage
+import com.afaneca.myfin.domain.model.LeftBudgetMonth
+import com.afaneca.myfin.domain.model.YearActivityType
+import com.afaneca.myfin.domain.usecase.GetAnnualPlanConfigUseCase
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanOverviewUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetYearSummaryUseCase
 import com.afaneca.myfin.domain.usecase.GetFavoriteCategoriesUseCase
@@ -53,7 +59,35 @@ class BudgetYearViewModelTest {
         GetFavoriteCategoriesUseCase(gateway),
         ToggleFavoriteCategoryUseCase(gateway),
         GetYearBudgetsUseCase(budgetGateway),
+        GetAnnualPlanConfigUseCase(gateway),
     )
+
+    @Test fun theActivityLogOpensWithTheRulesAndFiltersFromTheFirstPage() = runTest {
+        val plan = annualPlanDetails(
+            categories = listOf(annualPlanCategory(id = 1, receivedFrom = listOf(CategoryAmount(7, "40".toBigDecimal())))),
+            leftBudgetMonths = listOf(LeftBudgetMonth(2, "30".toBigDecimal(), listOf(CategoryAmount(8, "30".toBigDecimal())))),
+        )
+        val gateway = FakeAnnualPlanGateway().apply {
+            this.summary = { Result.Success(this@BudgetYearViewModelTest.summary) }
+            overview = { Result.Success(AnnualPlanOverview(it, true, plan)) }
+            config = { Result.Success(AnnualPlanConfig(it, 1, false, null, emptyList(), listOf(AnnualPlanRoute(7, 1, 60)))) }
+        }
+        val vm = viewModel(gateway)
+        vm.triggerEvent(Event.Init(2026))
+        runCurrent()
+        assertFalse(vm.mainState.value.activity.isOpen)
+
+        vm.triggerEvent(Event.ActivityToggled)
+        runCurrent()
+        vm.triggerEvent(Event.ActivityPageChanged(1))
+        vm.triggerEvent(Event.ActivityCategorySelected(8))
+
+        val state = vm.mainState.value
+        assertTrue(state.activity.isOpen)
+        assertEquals(0, state.activity.page)
+        assertEquals(60, state.yearActivity.single { it.type == YearActivityType.RULE }.percent)
+        assertEquals(listOf(YearActivityType.LEFT_BUDGET), state.filteredActivity.map { it.type })
+    }
 
     @Test fun aYearThatHasNotStartedLoadsItsBudgetsForThePlan() = runTest {
         val gateway = FakeAnnualPlanGateway().apply {

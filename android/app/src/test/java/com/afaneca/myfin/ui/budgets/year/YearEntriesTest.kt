@@ -37,13 +37,13 @@ class YearEntriesTest {
 
         assertEquals(
             listOf(
-                "hero", "search", "favorites-title", "favorite-3", "planned", "left-budget", "others",
+                "hero", "search", "favorites-title", "favorite-3", "planned", "left-budget", "others", "activity",
             ),
             entries.map { it.key },
         )
         val hero = entries.first() as YearEntry.Hero
         assertEquals(YearPaceCounts(onPace = 1, attention = 1, withoutMargin = 2), hero.counts)
-        assertEquals(listOf(4), (entries.last() as YearEntry.OthersGroup).items.map { it.category.id })
+        assertEquals(listOf(4), (entries[entries.size - 2] as YearEntry.OthersGroup).items.map { it.category.id })
     }
 
     @Test
