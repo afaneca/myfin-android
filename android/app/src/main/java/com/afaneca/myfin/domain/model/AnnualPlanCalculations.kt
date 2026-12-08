@@ -186,8 +186,16 @@ fun buildBudgetAnnualRows(
 /** The income and expenses one month's budget plans. */
 data class YearPlanMonth(val month: Int, val income: BigDecimal, val expenses: BigDecimal)
 
-/** Planned income and expenses added up from January to [month]. */
-data class YearPlanPoint(val month: Int, val income: BigDecimal, val expenses: BigDecimal)
+/**
+ * Planned income and expenses added up from January to [month], and the share of the yearly margins up to then: the
+ * margins are spread evenly over the year, a twelfth each month.
+ */
+data class YearPlanPoint(
+    val month: Int,
+    val income: BigDecimal,
+    val expenses: BigDecimal,
+    val margins: BigDecimal = BigDecimal.ZERO,
+)
 
 /**
  * The year's plan as a whole: the income the budgets plan, minus their expenses and the yearly margins,
@@ -210,7 +218,16 @@ data class YearPlanBalance(
             return months.map {
                 income += it.income
                 expenses += it.expenses
-                YearPlanPoint(month = it.month, income = income, expenses = expenses)
+                YearPlanPoint(
+                    month = it.month,
+                    income = income,
+                    expenses = expenses,
+                    margins = if (margins.signum() == 0) {
+                        BigDecimal.ZERO
+                    } else {
+                        margins.multiply(BigDecimal(it.month)).divide(BigDecimal(12), 2, RoundingMode.HALF_UP)
+                    },
+                )
             }
         }
 

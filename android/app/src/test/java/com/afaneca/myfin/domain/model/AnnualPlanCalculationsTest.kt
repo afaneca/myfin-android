@@ -132,6 +132,15 @@ class AnnualPlanCalculationsTest {
         )
     }
 
+    @Test fun yearPlanBalanceSpreadsTheMarginsATwelfthEachMonth() {
+        val plan = annualPlanDetails(categories = listOf(annualPlanCategory(id = 1, margin = "1800")))
+        val budgets = listOf(budget(month = 1, income = "100", expenses = "80"), budget(month = 2, income = "100", expenses = "60"))
+
+        val points = yearPlanBalance(budgets, plan)!!.runningTotals
+
+        assertEquals(listOf(money("150.00"), money("300.00")), points.map { it.margins })
+    }
+
     @Test fun yearPlanBalanceNeedsSomethingPlanned() {
         assertNull(yearPlanBalance(emptyList(), null))
         assertNull(yearPlanBalance(listOf(budget(month = 1, income = "0", expenses = "0")), null))

@@ -53,9 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -485,9 +483,9 @@ private fun LegendLine(color: Color) {
 }
 
 /**
- * Planned income and expenses added up month by month, January on the left edge and December on the right, with the
- * gap between them shaded and the yearly margins in their own colour as a bar in December, on top of the year's expenses. A month
- * without a budget breaks the lines.
+ * Planned income and expenses added up month by month, January on the left edge and December on the right. The yearly
+ * margins are spread evenly over the year as a band on top of the expenses, and the gap left between that band and the
+ * income is shaded: it is what the plan really leaves over. A month without a budget breaks the lines.
  */
 @Composable
 private fun YearPlanChart(
@@ -501,9 +499,10 @@ private fun YearPlanChart(
 ) {
     val axisColor = MaterialTheme.colorScheme.outlineVariant
     val points = balance.runningTotals
-    val expenses = balance.expenses.toFloat()
-    val margins = balance.margins.toFloat()
-    val highest = maxOf(balance.income.toFloat(), expenses + margins, 0.01f) * 1.12f
+    val hasMargins = balance.margins.signum() > 0
+    // Scaled to what is drawn: the months with a budget and their share of the margins.
+    val highest = (points.maxOfOrNull { maxOf(it.income.toFloat(), (it.expenses + it.margins).toFloat()) } ?: 0f)
+        .coerceAtLeast(0.01f) * 1.12f
     Column(modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
         Canvas(modifier = Modifier.fillMaxWidth().height(112.dp)) {
             fun x(month: Int) = (month - 1) / 11f * size.width
@@ -515,48 +514,39 @@ private fun YearPlanChart(
                 val run = runs.lastOrNull()
                 if (run != null && run.last().month == point.month - 1) run += point else runs += mutableListOf(point)
             }
+            fun YearPlanPoint.committed() = (expenses + margins).toFloat()
+            fun linePath(run: List<YearPlanPoint>, value: (YearPlanPoint) -> Float) = Path().apply {
+                run.forEachIndexed { index, point ->
+                    if (index == 0) moveTo(x(point.month), y(value(point))) else lineTo(x(point.month), y(value(point)))
+                }
+            }
+            fun areaPath(run: List<YearPlanPoint>, top: (YearPlanPoint) -> Float, bottom: (YearPlanPoint) -> Float) =
+                linePath(run, top).apply {
+                    run.asReversed().forEach { point -> lineTo(x(point.month), y(bottom(point))) }
+                    close()
+                }
+            val income = { point: YearPlanPoint -> point.income.toFloat() }
+            val spending = { point: YearPlanPoint -> point.expenses.toFloat() }
+            val committed = { point: YearPlanPoint -> point.committed() }
             runs.forEach { run ->
                 if (run.size == 1) {
                     val point = run.first()
-                    drawCircle(incomeColor, 3.5.dp.toPx(), Offset(x(point.month), y(point.income.toFloat())))
-                    drawCircle(expenseColor, 3.5.dp.toPx(), Offset(x(point.month), y(point.expenses.toFloat())))
+                    drawCircle(incomeColor, 3.5.dp.toPx(), Offset(x(point.month), y(income(point))))
+                    drawCircle(expenseColor, 3.5.dp.toPx(), Offset(x(point.month), y(spending(point))))
+                    if (hasMargins) drawCircle(marginColor, 3.5.dp.toPx(), Offset(x(point.month), y(committed(point))))
                     return@forEach
                 }
-                val income = Path().apply {
-                    run.forEachIndexed { index, point ->
-                        if (index == 0) moveTo(x(point.month), y(point.income.toFloat()))
-                        else lineTo(x(point.month), y(point.income.toFloat()))
-                    }
+                drawPath(areaPath(run, income, committed), gapColor.copy(alpha = 0.14f))
+                if (hasMargins) {
+                    drawPath(areaPath(run, committed, spending), marginColor.copy(alpha = 0.35f))
+                    drawPath(
+                        linePath(run, committed),
+                        marginColor,
+                        style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    )
                 }
-                val spending = Path().apply {
-                    run.forEachIndexed { index, point ->
-                        if (index == 0) moveTo(x(point.month), y(point.expenses.toFloat()))
-                        else lineTo(x(point.month), y(point.expenses.toFloat()))
-                    }
-                }
-                val gap = Path().apply {
-                    run.forEachIndexed { index, point ->
-                        if (index == 0) moveTo(x(point.month), y(point.income.toFloat()))
-                        else lineTo(x(point.month), y(point.income.toFloat()))
-                    }
-                    run.asReversed().forEach { point -> lineTo(x(point.month), y(point.expenses.toFloat())) }
-                    close()
-                }
-                drawPath(gap, gapColor.copy(alpha = 0.14f))
-                drawPath(income, incomeColor, style = line)
-                drawPath(spending, expenseColor, style = line)
-            }
-            if (margins > 0f && points.isNotEmpty()) {
-                // The margins sit on top of the year's expenses, as a bar in December.
-                val width = 6.dp.toPx()
-                val top = y(expenses + margins)
-                val height = maxOf(y(expenses) - top, 4.dp.toPx())
-                drawRoundRect(
-                    color = marginColor,
-                    topLeft = Offset(x(12) - width / 2, minOf(top, y(expenses) - height)),
-                    size = Size(width, height),
-                    cornerRadius = CornerRadius(width / 2),
-                )
+                drawPath(linePath(run, income), incomeColor, style = line)
+                drawPath(linePath(run, spending), expenseColor, style = line)
             }
             drawLine(axisColor, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
         }
