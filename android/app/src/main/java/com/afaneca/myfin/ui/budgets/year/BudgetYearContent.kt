@@ -53,10 +53,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -438,6 +439,7 @@ private fun PlanBalanceCard(year: Int, balance: YearPlanBalance, currency: Strin
                 balance = balance,
                 incomeColor = incomeColor,
                 expenseColor = expenseColor,
+                marginColor = AnnualColors.warning,
                 gapColor = if (isShort) AnnualColors.error else incomeColor,
                 description = stringResource(
                     R.string.budget_year_plan_balance_chart,
@@ -462,7 +464,7 @@ private fun PlanBalanceCard(year: Int, balance: YearPlanBalance, currency: Strin
                 BalanceRow(
                     label = stringResource(R.string.budget_year_plan_balance_margins),
                     value = "−" + balance.margins.money(currency),
-                    legend = { LegendLine(expenseColor, isDashed = true) },
+                    legend = { LegendLine(AnnualColors.warning) },
                 )
             }
         }
@@ -470,22 +472,21 @@ private fun PlanBalanceCard(year: Int, balance: YearPlanBalance, currency: Strin
 }
 
 @Composable
-private fun LegendLine(color: Color, isDashed: Boolean = false) {
+private fun LegendLine(color: Color) {
     Canvas(modifier = Modifier.size(width = 14.dp, height = 3.dp)) {
         drawLine(
             color = color,
             start = Offset(0f, size.height / 2),
             end = Offset(size.width, size.height / 2),
             strokeWidth = size.height,
-            cap = if (isDashed) StrokeCap.Butt else StrokeCap.Round,
-            pathEffect = if (isDashed) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 2.dp.toPx())) else null,
+            cap = StrokeCap.Round,
         )
     }
 }
 
 /**
  * Planned income and expenses added up month by month, January on the left edge and December on the right, with the
- * gap between them shaded and the yearly margins as a last dashed step on the expenses line in December. A month
+ * gap between them shaded and the yearly margins in their own colour as a bar in December, on top of the year's expenses. A month
  * without a budget breaks the lines.
  */
 @Composable
@@ -493,6 +494,7 @@ private fun YearPlanChart(
     balance: YearPlanBalance,
     incomeColor: Color,
     expenseColor: Color,
+    marginColor: Color,
     gapColor: Color,
     description: String,
     modifier: Modifier = Modifier,
@@ -544,24 +546,17 @@ private fun YearPlanChart(
                 drawPath(income, incomeColor, style = line)
                 drawPath(spending, expenseColor, style = line)
             }
-            val last = points.lastOrNull()
-            if (margins > 0f && last != null) {
-                val step = Path().apply {
-                    moveTo(x(last.month), y(expenses))
-                    lineTo(x(12), y(expenses))
-                    lineTo(x(12), y(expenses + margins))
-                }
-                drawPath(
-                    step,
-                    expenseColor,
-                    style = Stroke(
-                        width = 2.dp.toPx(),
-                        cap = StrokeCap.Butt,
-                        join = StrokeJoin.Round,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
-                    ),
+            if (margins > 0f && points.isNotEmpty()) {
+                // The margins sit on top of the year's expenses, as a bar in December.
+                val width = 6.dp.toPx()
+                val top = y(expenses + margins)
+                val height = maxOf(y(expenses) - top, 4.dp.toPx())
+                drawRoundRect(
+                    color = marginColor,
+                    topLeft = Offset(x(12) - width / 2, minOf(top, y(expenses) - height)),
+                    size = Size(width, height),
+                    cornerRadius = CornerRadius(width / 2),
                 )
-                drawCircle(expenseColor, 3.5.dp.toPx(), Offset(x(12), y(expenses + margins)))
             }
             drawLine(axisColor, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
         }
