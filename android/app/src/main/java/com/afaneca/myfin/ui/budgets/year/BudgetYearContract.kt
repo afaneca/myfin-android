@@ -1,16 +1,17 @@
 package com.afaneca.myfin.ui.budgets.year
 
-import com.afaneca.myfin.domain.model.YearPlanBalance
-import com.afaneca.myfin.domain.model.yearPlanBalance
 import androidx.annotation.StringRes
 import com.afaneca.myfin.domain.model.AnnualPlanCategory
 import com.afaneca.myfin.domain.model.AnnualPlanDetails
 import com.afaneca.myfin.domain.model.AnnualPlanPace
+import com.afaneca.myfin.domain.model.Budget
 import com.afaneca.myfin.domain.model.BudgetYearSummary
 import com.afaneca.myfin.domain.model.YearSummaryCategory
+import com.afaneca.myfin.domain.model.YearPlanBalance
 import com.afaneca.myfin.domain.model.YearSummaryMonth
 import com.afaneca.myfin.domain.model.rank
 import com.afaneca.myfin.domain.model.spentRatio
+import com.afaneca.myfin.domain.model.yearPlanBalance
 import java.math.BigDecimal
 import java.text.Normalizer
 import kotlinx.coroutines.flow.SharedFlow
@@ -34,7 +35,13 @@ object BudgetYearContract {
         val plan: AnnualPlanDetails? = null,
         val favoriteIds: Set<Int> = emptySet(),
         val query: String = "",
+        /** The year's budgets, loaded only while the year has not started. */
+        val yearBudgets: List<Budget> = emptyList(),
     ) {
+        /** What the year's budgets and yearly margins add up to, shown only before the year starts. */
+        val yearPlan: YearPlanBalance?
+            get() = if (summary?.lastMonthToDate == 0) yearPlanBalance(yearBudgets, plan) else null
+
         val sections: YearSections
             get() = buildYearSections(summary, plan, favoriteIds, query)
 
@@ -228,7 +235,7 @@ fun buildYearEntries(state: BudgetYearContract.MainState): List<YearEntry> = bui
     if (state.hasLoadFailed) add(YearEntry.LoadFailed)
     if (summary == null) return@buildList
     val sections = state.sections
-    yearPlanBalance(summary, plan)?.let { add(YearEntry.PlanBalance(it)) }
+    state.yearPlan?.let { add(YearEntry.PlanBalance(it)) }
     if (summary.lastMonthToDate == 0) add(YearEntry.NothingToDate)
     if (plan != null && plan.categories.isEmpty()) add(YearEntry.NoPlannedCategories)
     if (plan == null) add(YearEntry.Stats)

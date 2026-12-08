@@ -1,6 +1,7 @@
 package com.afaneca.myfin.ui.budgets.year
 
 import com.afaneca.myfin.domain.model.AnnualPlanPace
+import com.afaneca.myfin.domain.model.Budget
 import com.afaneca.myfin.domain.model.LeftBudgetMonth
 import com.afaneca.myfin.testing.annualPlanCategory
 import com.afaneca.myfin.testing.annualPlanDetails
@@ -73,16 +74,37 @@ class YearEntriesTest {
     }
 
     @Test
-    fun `with planned income the plan balance shows under the summary card`() {
-        val withIncome = summary.copy(
-            totals = summary.totals.copy(plannedYear = money("1000"), plannedIncomeYear = money("2000")),
-            lastMonthToDate = 0,
+    fun `before the year starts its budgets show as the plan under the summary card`() {
+        val budgets = listOf(budget(month = 1), budget(month = 2))
+        val state = BudgetYearContract.MainState(
+            year = 2027,
+            summary = summary.copy(lastMonthToDate = 0),
+            plan = plan,
+            yearBudgets = budgets,
         )
-        val state = BudgetYearContract.MainState(year = 2027, summary = withIncome, plan = plan)
 
         val entries = buildYearEntries(state)
 
         assertEquals(listOf("hero", "plan-balance", "nothing-to-date"), entries.map { it.key }.take(3))
-        assertEquals(money("400"), (entries[1] as YearEntry.PlanBalance).balance.balance)
+        // 600 of income, 1000 of expenses and the two default margins.
+        val balance = (entries[1] as YearEntry.PlanBalance).balance
+        assertEquals(money("-400") - balance.margins, balance.balance)
     }
+
+    @Test
+    fun `once the year has started the plan no longer shows`() {
+        val state = BudgetYearContract.MainState(
+            year = 2026,
+            summary = summary,
+            plan = plan,
+            yearBudgets = listOf(budget(month = 1)),
+        )
+
+        assertTrue(buildYearEntries(state).none { it is YearEntry.PlanBalance })
+    }
+
+    private fun budget(month: Int) = Budget(
+        id = month, month = month, year = 2027, observations = null, isOpen = true,
+        balance = money("-200"), income = money("300"), expenses = money("500"), savingsRatePercentage = null,
+    )
 }

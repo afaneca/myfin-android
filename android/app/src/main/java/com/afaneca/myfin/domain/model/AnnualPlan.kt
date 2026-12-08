@@ -17,10 +17,6 @@ data class YearSummaryTotals(
     val actualYtd: BigDecimal,
     val unbudgetedActualYtd: BigDecimal,
     val plannedYear: BigDecimal,
-    /** Income totals; null when the server does not send them. */
-    val plannedIncomeYtd: BigDecimal? = null,
-    val actualIncomeYtd: BigDecimal? = null,
-    val plannedIncomeYear: BigDecimal? = null,
 )
 
 data class YearSummaryCategory(

@@ -183,16 +183,36 @@ fun buildBudgetAnnualRows(
     return BudgetAnnualRows(year = year, month = month, categoryNames = names, rows = rows)
 }
 
+/** The income and expenses one month's budget plans. */
+data class YearPlanMonth(val month: Int, val income: BigDecimal, val expenses: BigDecimal)
+
+/** Planned income and expenses added up from January to [month]. */
+data class YearPlanPoint(val month: Int, val income: BigDecimal, val expenses: BigDecimal)
+
 /**
  * The year's plan as a whole: the income the budgets plan, minus their expenses and the yearly margins,
- * since a margin is money the categories may still spend on top of their budgets.
+ * since a margin is money the categories may still spend on top of their budgets. [months] has only the
+ * months that have a budget, in order.
  */
 data class YearPlanBalance(
-    val income: BigDecimal,
-    val expenses: BigDecimal,
+    val months: List<YearPlanMonth>,
     val margins: BigDecimal,
 ) {
+    val income: BigDecimal get() = months.fold(BigDecimal.ZERO) { sum, month -> sum + month.income }
+    val expenses: BigDecimal get() = months.fold(BigDecimal.ZERO) { sum, month -> sum + month.expenses }
     val balance: BigDecimal get() = income - expenses - margins
+
+    /** The running totals at each month with a budget, for the chart. */
+    val runningTotals: List<YearPlanPoint>
+        get() {
+            var income = BigDecimal.ZERO
+            var expenses = BigDecimal.ZERO
+            return months.map {
+                income += it.income
+                expenses += it.expenses
+                YearPlanPoint(month = it.month, income = income, expenses = expenses)
+            }
+        }
 
     /** The balance as a share of the planned income, or null without income. */
     val shareOfIncome: Int?
@@ -203,10 +223,23 @@ data class YearPlanBalance(
         }
 }
 
-/** Null when the server does not send income or nothing is planned for the year. */
-fun yearPlanBalance(summary: BudgetYearSummary, plan: AnnualPlanDetails?): YearPlanBalance? {
-    val income = summary.totals.plannedIncomeYear ?: return null
-    if (income.signum() <= 0 && summary.totals.plannedYear.signum() <= 0) return null
+/**
+ * The plan of a year from its budgets, whose income and expenses are the planned ones while they are open, and the
+ * yearly margins of [plan]. Null when no budget plans any income or expense.
+ */
+fun yearPlanBalance(budgets: List<Budget>, plan: AnnualPlanDetails?): YearPlanBalance? {
+    val months = budgets
+        .filter { it.month in 1..12 }
+        .groupBy { it.month }
+        .map { (month, monthBudgets) ->
+            YearPlanMonth(
+                month = month,
+                income = monthBudgets.fold(BigDecimal.ZERO) { sum, budget -> sum + budget.income },
+                expenses = monthBudgets.fold(BigDecimal.ZERO) { sum, budget -> sum + budget.expenses },
+            )
+        }
+        .sortedBy { it.month }
     val margins = plan?.categories.orEmpty().fold(BigDecimal.ZERO) { sum, category -> sum + category.margin }
-    return YearPlanBalance(income = income, expenses = summary.totals.plannedYear, margins = margins)
+    val balance = YearPlanBalance(months = months, margins = margins)
+    return balance.takeIf { it.income.signum() > 0 || it.expenses.signum() > 0 }
 }

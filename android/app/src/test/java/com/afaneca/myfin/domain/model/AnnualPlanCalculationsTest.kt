@@ -95,31 +95,54 @@ class AnnualPlanCalculationsTest {
         assertEquals(emptyList<CategoryAmount>(), rows.rows.getValue(1).received)
     }
 
-    @Test fun yearPlanBalanceTakesTheMarginsFromThePlannedIncome() {
-        val summary = yearSummary(categories = emptyList(), lastMonthToDate = 0).let {
-            it.copy(totals = it.totals.copy(plannedYear = money("31200"), plannedIncomeYear = money("38400")))
-        }
+    @Test fun yearPlanBalanceAddsUpTheBudgetsAndTakesTheMarginsFromTheIncome() {
+        val budgets = (1..12).map { budget(month = it, income = "3200", expenses = "2600") }
         val plan = annualPlanDetails(
             categories = listOf(annualPlanCategory(id = 1, margin = "1200"), annualPlanCategory(id = 2, margin = "600")),
         )
 
-        val balance = yearPlanBalance(summary, plan)!!
+        val balance = yearPlanBalance(budgets, plan)!!
 
+        assertEquals(money("38400"), balance.income)
+        assertEquals(money("31200"), balance.expenses)
+        assertEquals(money("1800"), balance.margins)
         assertEquals(money("5400"), balance.balance)
         assertEquals(14, balance.shareOfIncome)
-        assertEquals(money("1800"), balance.margins)
-        assertEquals(money("-12600"), yearPlanBalance(summary.copy(totals = summary.totals.copy(plannedIncomeYear = money("20400"))), plan)!!.balance)
+        val short = budgets.map { it.copy(income = money("1700")) }
+        assertEquals(money("-12600"), yearPlanBalance(short, plan)!!.balance)
     }
 
-    @Test fun yearPlanBalanceNeedsIncomeFromTheServerAndSomethingPlanned() {
-        val summary = yearSummary(categories = emptyList())
-        assertNull(yearPlanBalance(summary, null))
-        assertNull(yearPlanBalance(summary.copy(totals = summary.totals.copy(plannedIncomeYear = money("0"))), null))
-        val withoutIncome = yearPlanBalance(
-            summary.copy(totals = summary.totals.copy(plannedIncomeYear = money("0"), plannedYear = money("100"))),
-            null,
-        )!!
+    @Test fun yearPlanBalanceRunsMonthByMonthAndSkipsMonthsWithoutABudget() {
+        val budgets = listOf(
+            budget(month = 3, income = "100", expenses = "40"),
+            budget(month = 1, income = "100", expenses = "80"),
+            budget(month = 2, income = "100", expenses = "60"),
+        )
+
+        val balance = yearPlanBalance(budgets, null)!!
+
+        assertEquals(listOf(1, 2, 3), balance.months.map { it.month })
+        assertEquals(
+            listOf(
+                YearPlanPoint(1, money("100"), money("80")),
+                YearPlanPoint(2, money("200"), money("140")),
+                YearPlanPoint(3, money("300"), money("180")),
+            ),
+            balance.runningTotals,
+        )
+    }
+
+    @Test fun yearPlanBalanceNeedsSomethingPlanned() {
+        assertNull(yearPlanBalance(emptyList(), null))
+        assertNull(yearPlanBalance(listOf(budget(month = 1, income = "0", expenses = "0")), null))
+        val withoutIncome = yearPlanBalance(listOf(budget(month = 1, income = "0", expenses = "100")), null)!!
         assertNull(withoutIncome.shareOfIncome)
         assertEquals(money("-100"), withoutIncome.balance)
     }
+
+    private fun budget(month: Int, income: String, expenses: String) = Budget(
+        id = month, month = month, year = 2027, observations = null, isOpen = true,
+        balance = money(income) - money(expenses), income = money(income), expenses = money(expenses),
+        savingsRatePercentage = null,
+    )
 }

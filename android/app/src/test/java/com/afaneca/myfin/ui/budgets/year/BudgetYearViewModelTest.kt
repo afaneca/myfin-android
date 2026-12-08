@@ -1,14 +1,18 @@
 package com.afaneca.myfin.ui.budgets.year
 
+import com.afaneca.myfin.budgets.FakeBudgetGateway
 import com.afaneca.myfin.budgets.MainDispatcherRule
+import com.afaneca.myfin.budgets.budget
 import com.afaneca.myfin.budgets.captureEffects
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.model.AnnualPlanOverview
 import com.afaneca.myfin.domain.model.AnnualPlanPace
+import com.afaneca.myfin.domain.model.FilteredResultsByPage
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanOverviewUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetYearSummaryUseCase
 import com.afaneca.myfin.domain.usecase.GetFavoriteCategoriesUseCase
+import com.afaneca.myfin.domain.usecase.GetYearBudgetsUseCase
 import com.afaneca.myfin.domain.usecase.ToggleFavoriteCategoryUseCase
 import com.afaneca.myfin.testing.FakeAnnualPlanGateway
 import com.afaneca.myfin.testing.annualPlanCategory
@@ -41,12 +45,48 @@ class BudgetYearViewModelTest {
         ),
     )
 
+    private val budgetGateway = FakeBudgetGateway()
+
     private fun viewModel(gateway: FakeAnnualPlanGateway) = BudgetYearViewModel(
         GetBudgetYearSummaryUseCase(gateway),
         GetAnnualPlanOverviewUseCase(gateway),
         GetFavoriteCategoriesUseCase(gateway),
         ToggleFavoriteCategoryUseCase(gateway),
+        GetYearBudgetsUseCase(budgetGateway),
     )
+
+    @Test fun aYearThatHasNotStartedLoadsItsBudgetsForThePlan() = runTest {
+        val gateway = FakeAnnualPlanGateway().apply {
+            this.summary = { Result.Success(this@BudgetYearViewModelTest.summary.copy(lastMonthToDate = 0)) }
+        }
+        budgetGateway.pageResponse = {
+            Result.Success(
+                FilteredResultsByPage(
+                    listOf(budget(id = 1, month = 2).copy(year = 2027), budget(id = 2, month = 1).copy(year = 2027)),
+                    filteredCount = 2,
+                    totalCount = 30,
+                ),
+            )
+        }
+        val vm = viewModel(gateway)
+        vm.triggerEvent(Event.Init(2027))
+        runCurrent()
+
+        assertEquals("2027", budgetGateway.pageRequests.single().query)
+        val yearPlan = vm.mainState.value.yearPlan!!
+        assertEquals(listOf(1, 2), yearPlan.months.map { it.month })
+        assertEquals("600".toBigDecimal(), yearPlan.income)
+    }
+
+    @Test fun aYearThatHasStartedDoesNotLoadItsBudgets() = runTest {
+        val gateway = FakeAnnualPlanGateway().apply { this.summary = { Result.Success(this@BudgetYearViewModelTest.summary) } }
+        val vm = viewModel(gateway)
+        vm.triggerEvent(Event.Init(2026))
+        runCurrent()
+
+        assertTrue(budgetGateway.pageRequests.isEmpty())
+        assertNull(vm.mainState.value.yearPlan)
+    }
 
     @Test fun withoutAPlanCategoriesGoFromMostOverPlanToLeastAndExcludedLast() = runTest {
         val gateway = FakeAnnualPlanGateway().apply { this.summary = { Result.Success(this@BudgetYearViewModelTest.summary) } }

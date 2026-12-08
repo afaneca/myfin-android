@@ -292,10 +292,11 @@
     <string name="annual_left_budget_short">Sobras das categorias sem margem, menos o que gastaram a mais.</string>
 
     <!-- The year's plan -->
-    <string name="budget_year_plan_balance_title">O plano do ano</string>
-    <string name="budget_year_plan_balance_leaves">Fica livre no ano, %1$d%% das receitas previstas</string>
-    <string name="budget_year_plan_balance_even">Receitas e despesas equilibram-se</string>
-    <string name="budget_year_plan_balance_short">Faltam %1$s no ano: as despesas e as margens anuais são mais do que as receitas previstas</string>
+    <string name="budget_year_plan_balance_title">Plano de %1$d</string>
+    <string name="budget_year_plan_balance_leaves">Livres no ano, %1$d%% das receitas</string>
+    <string name="budget_year_plan_balance_even">Livres no ano</string>
+    <string name="budget_year_plan_balance_short">Em falta no ano</string>
+    <string name="budget_year_plan_balance_chart">Previsto para o ano: %1$s de receitas, %2$s de despesas e %3$s em margens anuais</string>
     <string name="budget_year_plan_balance_income">Receitas previstas</string>
     <string name="budget_year_plan_balance_expenses">Despesas previstas</string>
     <string name="budget_year_plan_balance_margins">Margens anuais</string>

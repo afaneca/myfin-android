@@ -1,7 +1,7 @@
 package com.afaneca.myfin.ui.budgets.year
 
-import com.afaneca.myfin.domain.model.YearPlanBalance
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,15 +50,24 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,6 +77,8 @@ import com.afaneca.myfin.domain.model.AnnualPlanCategory
 import com.afaneca.myfin.domain.model.AnnualPlanPace
 import com.afaneca.myfin.domain.model.BudgetYearSummary
 import com.afaneca.myfin.domain.model.SpendStatus
+import com.afaneca.myfin.domain.model.YearPlanBalance
+import com.afaneca.myfin.domain.model.YearPlanPoint
 import com.afaneca.myfin.domain.model.YearSummaryCategory
 import com.afaneca.myfin.domain.model.monthsLeft
 import com.afaneca.myfin.domain.model.perMonth
@@ -147,7 +158,11 @@ fun BudgetYearContent(
                         TextButton(onClick = { onEvent(Event.Retry) }) { Text(stringResource(R.string.annual_retry)) }
                     }
 
-                    is YearEntry.PlanBalance -> PlanBalanceCard(balance = entry.balance, currency = currency)
+                    is YearEntry.PlanBalance -> PlanBalanceCard(
+                        year = uiState.year,
+                        balance = entry.balance,
+                        currency = currency,
+                    )
 
                     YearEntry.NothingToDate -> YearBanner(
                         text = stringResource(R.string.budget_year_nothing_to_date),
@@ -377,17 +392,23 @@ private fun HeroCounter(count: Int, label: String, modifier: Modifier = Modifier
 
 /*region Small blocks*/
 
-/** The year's plan as a whole: what is left after planned expenses and yearly margins, or what is missing. */
+/**
+ * The plan of a year that has not started: what is left after planned expenses and yearly margins, or what is
+ * missing, a chart of planned income and expenses added up month by month, and the three totals, whose colour dots
+ * double as the chart's legend.
+ */
 @Composable
-private fun PlanBalanceCard(balance: YearPlanBalance, currency: String) {
+private fun PlanBalanceCard(year: Int, balance: YearPlanBalance, currency: String) {
     val isShort = balance.balance.signum() < 0
     val valueColor = if (isShort) AnnualColors.error else MaterialTheme.colorScheme.onSurface
     val share = balance.shareOfIncome
     val caption = when {
-        isShort -> stringResource(R.string.budget_year_plan_balance_short, balance.balance.abs().money(currency))
+        isShort -> stringResource(R.string.budget_year_plan_balance_short)
         share != null -> stringResource(R.string.budget_year_plan_balance_leaves, share)
         else -> stringResource(R.string.budget_year_plan_balance_even)
     }
+    val incomeColor = AnnualColors.success
+    val expenseColor = MaterialTheme.colorScheme.primary
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = CardShape,
@@ -395,7 +416,7 @@ private fun PlanBalanceCard(balance: YearPlanBalance, currency: String) {
     ) {
         Column(modifier = Modifier.padding(CardEdge), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = stringResource(R.string.budget_year_plan_balance_title),
+                text = stringResource(R.string.budget_year_plan_balance_title, year),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -413,19 +434,158 @@ private fun PlanBalanceCard(balance: YearPlanBalance, currency: String) {
                     color = if (isShort) AnnualColors.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            YearPlanChart(
+                balance = balance,
+                incomeColor = incomeColor,
+                expenseColor = expenseColor,
+                gapColor = if (isShort) AnnualColors.error else incomeColor,
+                description = stringResource(
+                    R.string.budget_year_plan_balance_chart,
+                    balance.income.money(currency),
+                    balance.expenses.money(currency),
+                    balance.margins.money(currency),
+                ),
+                modifier = Modifier.padding(vertical = 6.dp),
+            )
             HorizontalDivider()
-            BalanceRow(stringResource(R.string.budget_year_plan_balance_income), balance.income.money(currency))
-            BalanceRow(stringResource(R.string.budget_year_plan_balance_expenses), "−" + balance.expenses.money(currency))
+            BalanceRow(
+                label = stringResource(R.string.budget_year_plan_balance_income),
+                value = balance.income.money(currency),
+                legend = { LegendLine(incomeColor) },
+            )
+            BalanceRow(
+                label = stringResource(R.string.budget_year_plan_balance_expenses),
+                value = "−" + balance.expenses.money(currency),
+                legend = { LegendLine(expenseColor) },
+            )
             if (balance.margins.signum() > 0) {
-                BalanceRow(stringResource(R.string.budget_year_plan_balance_margins), "−" + balance.margins.money(currency))
+                BalanceRow(
+                    label = stringResource(R.string.budget_year_plan_balance_margins),
+                    value = "−" + balance.margins.money(currency),
+                    legend = { LegendLine(expenseColor, isDashed = true) },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun BalanceRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+private fun LegendLine(color: Color, isDashed: Boolean = false) {
+    Canvas(modifier = Modifier.size(width = 14.dp, height = 3.dp)) {
+        drawLine(
+            color = color,
+            start = Offset(0f, size.height / 2),
+            end = Offset(size.width, size.height / 2),
+            strokeWidth = size.height,
+            cap = if (isDashed) StrokeCap.Butt else StrokeCap.Round,
+            pathEffect = if (isDashed) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 2.dp.toPx())) else null,
+        )
+    }
+}
+
+/**
+ * Planned income and expenses added up month by month, January on the left edge and December on the right, with the
+ * gap between them shaded and the yearly margins as a last dashed step on the expenses line in December. A month
+ * without a budget breaks the lines.
+ */
+@Composable
+private fun YearPlanChart(
+    balance: YearPlanBalance,
+    incomeColor: Color,
+    expenseColor: Color,
+    gapColor: Color,
+    description: String,
+    modifier: Modifier = Modifier,
+) {
+    val axisColor = MaterialTheme.colorScheme.outlineVariant
+    val points = balance.runningTotals
+    val expenses = balance.expenses.toFloat()
+    val margins = balance.margins.toFloat()
+    val highest = maxOf(balance.income.toFloat(), expenses + margins, 0.01f) * 1.12f
+    Column(modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
+        Canvas(modifier = Modifier.fillMaxWidth().height(112.dp)) {
+            fun x(month: Int) = (month - 1) / 11f * size.width
+            fun y(value: Float) = size.height - value / highest * size.height
+            val line = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            // Months in a row that have a budget.
+            val runs = mutableListOf<MutableList<YearPlanPoint>>()
+            points.forEach { point ->
+                val run = runs.lastOrNull()
+                if (run != null && run.last().month == point.month - 1) run += point else runs += mutableListOf(point)
+            }
+            runs.forEach { run ->
+                if (run.size == 1) {
+                    val point = run.first()
+                    drawCircle(incomeColor, 3.5.dp.toPx(), Offset(x(point.month), y(point.income.toFloat())))
+                    drawCircle(expenseColor, 3.5.dp.toPx(), Offset(x(point.month), y(point.expenses.toFloat())))
+                    return@forEach
+                }
+                val income = Path().apply {
+                    run.forEachIndexed { index, point ->
+                        if (index == 0) moveTo(x(point.month), y(point.income.toFloat()))
+                        else lineTo(x(point.month), y(point.income.toFloat()))
+                    }
+                }
+                val spending = Path().apply {
+                    run.forEachIndexed { index, point ->
+                        if (index == 0) moveTo(x(point.month), y(point.expenses.toFloat()))
+                        else lineTo(x(point.month), y(point.expenses.toFloat()))
+                    }
+                }
+                val gap = Path().apply {
+                    run.forEachIndexed { index, point ->
+                        if (index == 0) moveTo(x(point.month), y(point.income.toFloat()))
+                        else lineTo(x(point.month), y(point.income.toFloat()))
+                    }
+                    run.asReversed().forEach { point -> lineTo(x(point.month), y(point.expenses.toFloat())) }
+                    close()
+                }
+                drawPath(gap, gapColor.copy(alpha = 0.14f))
+                drawPath(income, incomeColor, style = line)
+                drawPath(spending, expenseColor, style = line)
+            }
+            val last = points.lastOrNull()
+            if (margins > 0f && last != null) {
+                val step = Path().apply {
+                    moveTo(x(last.month), y(expenses))
+                    lineTo(x(12), y(expenses))
+                    lineTo(x(12), y(expenses + margins))
+                }
+                drawPath(
+                    step,
+                    expenseColor,
+                    style = Stroke(
+                        width = 2.dp.toPx(),
+                        cap = StrokeCap.Butt,
+                        join = StrokeJoin.Round,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
+                    ),
+                )
+                drawCircle(expenseColor, 3.5.dp.toPx(), Offset(x(12), y(expenses + margins)))
+            }
+            drawLine(axisColor, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+        }
+        Box(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            for (month in 1..12) {
+                Text(
+                    text = monthShortName(month).take(1),
+                    modifier = Modifier.align(BiasAlignment((month - 1) / 11f * 2f - 1f, 0f)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BalanceRow(label: String, value: String, legend: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        legend()
         Text(
             text = label,
             modifier = Modifier.weight(1f),
