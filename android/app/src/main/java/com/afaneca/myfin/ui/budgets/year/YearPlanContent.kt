@@ -80,7 +80,11 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -624,10 +628,24 @@ private fun AccountCard(
                     modifier = Modifier.weight(1f),
                 )
                 if (isEditingMargin || !draft.isMarginValid) {
+                    // Opens focused with the amount selected, so typing replaces it.
+                    var fieldValue by remember(id, isEditingMargin) {
+                        mutableStateOf(TextFieldValue(draft.margin, TextRange(0, draft.margin.length)))
+                    }
+                    if (fieldValue.text != draft.margin) {
+                        fieldValue = TextFieldValue(draft.margin, TextRange(draft.margin.length))
+                    }
+                    val focusRequester = remember { FocusRequester() }
+                    LaunchedEffect(isEditingMargin) {
+                        if (isEditingMargin) focusRequester.requestFocus()
+                    }
                     OutlinedTextField(
-                        value = draft.margin,
-                        onValueChange = { onEvent(Event.MarginUpdated(id, it)) },
-                        modifier = Modifier.width(150.dp),
+                        value = fieldValue,
+                        onValueChange = {
+                            fieldValue = it
+                            if (it.text != draft.margin) onEvent(Event.MarginUpdated(id, it.text))
+                        },
+                        modifier = Modifier.width(150.dp).focusRequester(focusRequester),
                         singleLine = true,
                         isError = !draft.isMarginValid,
                         label = { Text(stringResource(R.string.budget_year_planner_account_margin_for, category.name), maxLines = 1) },
