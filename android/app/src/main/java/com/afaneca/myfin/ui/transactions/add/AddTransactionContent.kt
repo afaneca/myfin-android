@@ -73,6 +73,8 @@ import com.afaneca.myfin.ui.common.MFSwitchCard
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.toLocalizedDisplayDate
+import com.afaneca.myfin.ui.utils.todayTransactionTimestamp
+import com.afaneca.myfin.ui.utils.transactionTimestampForUtcDay
 import java.math.BigDecimal
 import kotlinx.coroutines.launch
 
@@ -463,7 +465,7 @@ private fun TransactionDateInput(
     }
 
     if (showDatePicker) {
-        val initialMillis = (selectedDate ?: (System.currentTimeMillis() / 1000)) * 1000
+        val initialMillis = (selectedDate ?: todayTransactionTimestamp()) * 1000
         val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
@@ -471,7 +473,7 @@ private fun TransactionDateInput(
                 TextButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
-                            onDateSelected(millis / 1000)
+                            onDateSelected(transactionTimestampForUtcDay(millis))
                         }
                         showDatePicker = false
                     },

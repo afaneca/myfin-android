@@ -10,6 +10,7 @@ import com.afaneca.myfin.domain.usecase.AddTransactionUseCase
 import com.afaneca.myfin.domain.usecase.AutoCategorizeTransactionUseCase
 import com.afaneca.myfin.domain.usecase.GetAddTransactionFormDataUseCase
 import com.afaneca.myfin.domain.usecase.UpdateTransactionUseCase
+import com.afaneca.myfin.ui.utils.todayTransactionTimestamp
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -244,7 +245,7 @@ class AddTransactionViewModel @Inject constructor(
         if (mainState.value.isInitialized) return
 
         val initialType = transaction?.type ?: TransactionType.EXPENSE
-        val initialDate = transaction?.dateTimestamp ?: (System.currentTimeMillis() / 1000)
+        val initialDate = transaction?.dateTimestamp ?: todayTransactionTimestamp()
         transactionBeingEdited = transaction
         _mainState.update {
             it.copy(

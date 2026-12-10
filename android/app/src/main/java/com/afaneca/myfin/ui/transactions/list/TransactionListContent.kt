@@ -54,7 +54,7 @@ import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
 import com.afaneca.myfin.ui.utils.formatLocalizedCurrency
-import com.afaneca.myfin.ui.utils.toLocalDayKey
+import com.afaneca.myfin.ui.utils.toDayKey
 import com.afaneca.myfin.ui.utils.toLocalizedDisplayDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -470,7 +470,7 @@ fun TransactionListPreview() {
                         isEssential = false,
                         currency = "EUR",
                     ),
-                ).groupBy { it.dateTimestamp.toLocalDayKey() },
+                ).groupBy { it.dateTimestamp.toDayKey() },
             ),
             modifier = Modifier,
             onQueryUpdated = {},
