@@ -16,7 +16,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 
 ### Interaction and feedback
 
-- The dashboard leads with the current month's budget as its only highlighted card. It always uses `primaryContainer`; once spending passes the plan, only the icon box, the overrun amount and the progress bar switch to `error`. It shows what is left to spend (or the overrun), a progress bar, and the spent and planned totals. Totals cover expense amounts of categories that are not excluded from budgets.
+- The dashboard leads with the current month's budget as its only highlighted card. It always uses `primaryContainer`; once spending passes the plan, the bar fills and the "Over budget by" label becomes a solid `primary`/`onPrimary` label. It shows what is left to spend (or the overrun), a progress bar, and the spent and planned totals. Totals cover expense amounts of categories that are not excluded from budgets.
 - Net worth sits below the budget in a plain bordered `surfaceContainerLow` card that also holds operating funds, investing and debt, so each balance appears once. Tapping it opens Accounts. Let the three balances wrap instead of truncating them.
 - The dashboard has no shortcut row. Its cards and View all lead to the related screens, and a `primary` add button opens the new transaction form. Keep enough bottom padding for the last row to scroll clear of that button.
 - Tapping the dashboard budget card opens that month's budget, or the Budgets list when the budget cannot be identified. When nothing is planned for the month, the card says there is no budget and links to the Budgets list, even if there is already spending; over budget only applies when there is a plan to exceed. It loads independently of the rest of the dashboard: hold its place with an empty card during the first load, hide it if that load fails, and keep the last value during refreshes and after later failures.
@@ -84,7 +84,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 ### App color theme
 
 - Base the built-in MyFin palettes on the web app's standard themes. Use blue for primary actions, green and teal for supporting accents, white cards on a cool light canvas, and layered slate surfaces in dark mode.
-- Use the Material color roles for shared components so they also respond to Android's wallpaper-derived colors when users choose Phone colors.
+- Use the Material color roles for shared components so they also respond to Android's wallpaper-derived colors when users choose Phone colors. Pair each role with its matching `on` role, and do not place `error` colors on a tinted container such as `primaryContainer`: they do not follow the wallpaper, so they clash or fade depending on the phone. Check tinted components with the wallpaper previews, as in `MonthBudgetCard`.
 
 ### Categories and color
 

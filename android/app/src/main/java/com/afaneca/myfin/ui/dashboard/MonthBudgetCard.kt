@@ -27,6 +27,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.Wallpapers
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.afaneca.myfin.R
@@ -79,8 +80,7 @@ private fun MonthBudgetOverview(
     currency: String,
 ) {
     val isOverBudget = summary.isOverBudget
-    val accent = with(MaterialTheme.colorScheme) { if (isOverBudget) error else primary }
-    val onAccent = with(MaterialTheme.colorScheme) { if (isOverBudget) onError else onPrimary }
+    val accent = MaterialTheme.colorScheme.primary
 
     Column(
         modifier = Modifier
@@ -91,30 +91,28 @@ private fun MonthBudgetOverview(
         DashboardCardHeader(
             icon = R.drawable.dashboard_24,
             iconContainerColor = accent,
-            iconColor = onAccent,
+            iconColor = MaterialTheme.colorScheme.onPrimary,
             title = stringResource(R.string.dashboard_month_budget_title, monthName),
             subtitle = daysLeftLabel(summary.daysLeft),
             subtitleColor = mutedContentColor(),
         )
         Column {
-            Text(
-                text = stringResource(
-                    if (isOverBudget) {
-                        R.string.dashboard_month_budget_over_by
-                    } else {
-                        R.string.dashboard_month_budget_left_to_spend
-                    },
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = mutedContentColor(),
-            )
+            if (isOverBudget) {
+                OverBudgetLabel()
+            } else {
+                Text(
+                    text = stringResource(R.string.dashboard_month_budget_left_to_spend),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = mutedContentColor(),
+                )
+            }
             CurrencyAmount(
                 value = summary.remaining.abs().formatLocalizedCurrencyParts(currency),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontSize = 40.sp,
                     lineHeight = 46.sp,
                 ),
-                color = if (isOverBudget) accent else LocalContentColor.current,
+                color = LocalContentColor.current,
             )
         }
         LinearProgressIndicator(
@@ -149,6 +147,26 @@ private fun MonthBudgetOverview(
                 horizontalAlignment = Alignment.End,
             )
         }
+    }
+}
+
+/**
+ * Marks the overrun with the card's own accent: the error roles do not follow the wallpaper, so they
+ * clash with or fade into the card depending on the phone's colors.
+ */
+@Composable
+private fun OverBudgetLabel() {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.padding(bottom = 4.dp),
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+    ) {
+        Text(
+            text = stringResource(R.string.dashboard_month_budget_over_by),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelLarge,
+        )
     }
 }
 
@@ -231,6 +249,19 @@ private fun MonthBudgetCardOverBudgetPreview() {
     MonthBudgetCardPreview(planned = "1850", spent = "1986.2")
 }
 
+@Preview(name = "Red wallpaper", wallpaper = Wallpapers.RED_DOMINATED_EXAMPLE)
+@Preview(name = "Green wallpaper", wallpaper = Wallpapers.GREEN_DOMINATED_EXAMPLE)
+@Preview(name = "Blue wallpaper", wallpaper = Wallpapers.BLUE_DOMINATED_EXAMPLE)
+@Preview(name = "Yellow wallpaper", wallpaper = Wallpapers.YELLOW_DOMINATED_EXAMPLE)
+@Preview(name = "Red wallpaper, dark", wallpaper = Wallpapers.RED_DOMINATED_EXAMPLE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Green wallpaper, dark", wallpaper = Wallpapers.GREEN_DOMINATED_EXAMPLE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Blue wallpaper, dark", wallpaper = Wallpapers.BLUE_DOMINATED_EXAMPLE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Yellow wallpaper, dark", wallpaper = Wallpapers.YELLOW_DOMINATED_EXAMPLE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun MonthBudgetCardPhoneColorsPreview() {
+    MonthBudgetCardPreview(planned = "1850", spent = "1986.2", dynamicColor = true)
+}
+
 @LightAndDarkPreview
 @Composable
 private fun MonthBudgetCardNoBudgetPreview() {
@@ -238,8 +269,8 @@ private fun MonthBudgetCardNoBudgetPreview() {
 }
 
 @Composable
-private fun MonthBudgetCardPreview(planned: String, spent: String) {
-    AppTheme(dynamicColor = false) {
+private fun MonthBudgetCardPreview(planned: String, spent: String, dynamicColor: Boolean = false) {
+    AppTheme(dynamicColor = dynamicColor) {
         Surface(color = MaterialTheme.colorScheme.background) {
             MonthBudgetCard(
                 summary = MonthBudgetSummary(
