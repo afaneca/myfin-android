@@ -107,7 +107,6 @@
     <string name="no_description">Sem descrição</string>
     <string name="no_transactions">Sem transações</string>
     <string name="shortcut_add_transaction">Adicionar uma transação</string>
-    <string name="shortcut_budgets">Acompanhar orçamentos</string>
     <string name="shortcut_accounts">Consultar contas</string>
     <string name="essential">Essencial</string>
     <string name="description">Descrição</string>
@@ -183,12 +182,25 @@
     <string name="account_delete_message">Remover %1$s? Esta a&#231;&#227;o n&#227;o pode ser anulada.</string>
     <string name="account_edit_action">Editar</string>
     <string name="account_remove_action">Remover</string>
-    <string name="dashboard_balance_overview">Resumo dos saldos</string>
     <string name="dashboard_recent_activity">Atividade recente</string>
     <string name="dashboard_view_all">Ver tudo</string>
     <string name="dashboard_across_accounts">Todas as contas</string>
     <string name="dashboard_accounts_count">%1$d contas</string>
     <string name="dashboard_no_activity">A sua atividade recente aparecer&#225; aqui.</string>
+    <string name="dashboard_month_budget_title">Orçamento de %1$s</string>
+    <plurals name="dashboard_month_budget_days_left">
+        <item quantity="one">Falta %1$d dia</item>
+        <item quantity="many">Faltam %1$d dias</item>
+        <item quantity="other">Faltam %1$d dias</item>
+    </plurals>
+    <string name="dashboard_month_budget_last_day">Último dia do mês</string>
+    <string name="dashboard_month_budget_left_to_spend">Disponível para gastar</string>
+    <string name="dashboard_month_budget_over_by">Excedido em</string>
+    <string name="dashboard_month_budget_spent">Gasto</string>
+    <string name="dashboard_month_budget_planned">Planeado</string>
+    <string name="dashboard_month_budget_empty_title">Sem orçamento para %1$s</string>
+    <string name="dashboard_month_budget_empty_body">Planeie os gastos deste mês para ver quanto lhe resta.</string>
+    <string name="dashboard_month_budget_go_to_budgets">Ir para orçamentos</string>
     <string name="budgets">Or&#231;amentos</string>
     <string name="clear">Limpar</string>
     <string name="budgets_toolbar_title">Or&#231;amentos</string>

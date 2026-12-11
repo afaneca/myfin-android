@@ -266,3 +266,23 @@ fun FakeAuth.mainViewModel(accounts: FakeAccounts = FakeAccounts(), bio: FakeBio
     settings: FakeSettings = FakeSettings(), onboarding: FakeOnboarding = FakeOnboarding(completed = true)) = MainViewModel(ObserveUseDynamicThemeUseCase(settings),
         ObserveBalanceDigestUseCase(accounts), ObserveAuthenticatedUseCase(this), ObserveSessionInvalidationUseCase(this), LogoutUseCase(this, bio),
         HasSessionDataUseCase(this), HasCompletedOnboardingUseCase(onboarding))
+
+fun monthlyCategory(planned: String, spent: String, excluded: Boolean = false) = StatsMonthlyCategory(
+    id = 1, name = "Food", colorGradient = null, iconKey = null, income = BigDecimal.ZERO,
+    expense = spent.toBigDecimal(), plannedExpense = planned.toBigDecimal(), isExcludedFromBudgets = excluded,
+)
+
+class FakeStats : StatsGateway {
+    val monthRequests = mutableListOf<Pair<Int, Int>>()
+    var monthResponse: suspend () -> Result<List<StatsMonthlyCategory>, DomainError> = {
+        Result.Success(listOf(monthlyCategory(planned = "500", spent = "200")))
+    }
+    override suspend fun getMonthlyDistribution(month: Int, year: Int): Result<List<StatsMonthlyCategory>, DomainError> {
+        monthRequests += month to year
+        return monthResponse()
+    }
+    override suspend fun getDashboardStats(month: Int, year: Int, limit: Int): Result<StatsDashboardData, DomainError> =
+        error("Not used")
+    override suspend fun getEvolution(dimension: StatsDimension, id: Int): Result<List<StatsEvolutionPoint>, DomainError> =
+        error("Not used")
+}

@@ -1,7 +1,9 @@
 package com.afaneca.myfin.data.model
 
+import com.afaneca.myfin.domain.model.StatsMonthlyCategory
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
+import java.math.BigDecimal
 
 @JsonClass(generateAdapter = true)
 data class MonthlyPatrimonyProjectionsDto(
@@ -90,4 +92,20 @@ data class MonthlyCategoryStatsDto(
     @Json(name = "icon_key") val iconKey: String?,
     @Json(name = "current_amount_credit") val income: Double?,
     @Json(name = "current_amount_debit") val expense: Double?,
+    @Json(name = "planned_amount_debit") val plannedExpense: Double? = null,
+    @Json(name = "exclude_from_budgets") val excludeFromBudgets: Int? = null,
 )
+
+fun MonthlyCategoryStatsDto.toDomain() = StatsMonthlyCategory(
+    id = id ?: 0,
+    name = name.orEmpty(),
+    colorGradient = colorGradient,
+    iconKey = iconKey,
+    income = income.toBigDecimalOrZero(),
+    expense = expense.toBigDecimalOrZero(),
+    plannedExpense = plannedExpense.toBigDecimalOrZero(),
+    isExcludedFromBudgets = excludeFromBudgets == 1,
+)
+
+private fun Double?.toBigDecimalOrZero(): BigDecimal =
+    BigDecimal.valueOf(this ?: 0.0)

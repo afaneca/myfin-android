@@ -61,6 +61,8 @@ data class StatsMonthlyCategory(
     val iconKey: String?,
     val income: BigDecimal,
     val expense: BigDecimal,
+    val plannedExpense: BigDecimal,
+    val isExcludedFromBudgets: Boolean,
 )
 
 data class StatsEvolutionPoint(
