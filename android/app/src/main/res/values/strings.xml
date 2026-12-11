@@ -206,7 +206,7 @@
     <string name="dashboard_month_budget_per_day">%1$s a day until the end of %2$s</string>
     <string name="dashboard_month_budget_empty_title">No budget for %1$s</string>
     <string name="dashboard_month_budget_empty_body">Plan this month’s spending to see how much is left.</string>
-    <string name="dashboard_month_budget_create">Create budget</string>
+    <string name="dashboard_month_budget_go_to_budgets">Go to budgets</string>
     <string name="budgets">Budgets</string>
     <string name="clear">Clear</string>
     <string name="budgets_toolbar_title">Budgets</string>

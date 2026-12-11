@@ -203,7 +203,7 @@
     <string name="dashboard_month_budget_per_day">%1$s por dia até ao fim de %2$s</string>
     <string name="dashboard_month_budget_empty_title">Sem orçamento para %1$s</string>
     <string name="dashboard_month_budget_empty_body">Planeie os gastos deste mês para ver quanto lhe resta.</string>
-    <string name="dashboard_month_budget_create">Criar orçamento</string>
+    <string name="dashboard_month_budget_go_to_budgets">Ir para orçamentos</string>
     <string name="budgets">Or&#231;amentos</string>
     <string name="clear">Limpar</string>
     <string name="budgets_toolbar_title">Or&#231;amentos</string>

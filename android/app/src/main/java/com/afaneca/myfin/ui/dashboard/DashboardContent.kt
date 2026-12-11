@@ -133,7 +133,7 @@ fun DashboardContent(
                         summary = monthBudget,
                         currency = uiState.balanceDigest.currency,
                         onClick = onMonthBudgetClicked,
-                        onCreateBudgetClick = onBudgetsShortcutClicked,
+                        onGoToBudgetsClick = onBudgetsShortcutClicked,
                     )
                 }
             }

@@ -51,7 +51,7 @@ internal fun MonthBudgetCard(
     summary: MonthBudgetSummary,
     currency: String,
     onClick: () -> Unit,
-    onCreateBudgetClick: () -> Unit,
+    onGoToBudgetsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val monthName = monthDisplayName(summary.month, appLocale())
@@ -71,7 +71,7 @@ internal fun MonthBudgetCard(
         }
     } else {
         Surface(modifier = modifier, shape = shape, color = color, border = border) {
-            NoMonthBudget(monthName = monthName, onCreateBudgetClick = onCreateBudgetClick)
+            NoMonthBudget(monthName = monthName, onGoToBudgetsClick = onGoToBudgetsClick)
         }
     }
 }
@@ -249,7 +249,7 @@ private fun PerDayHint(amount: String, monthName: String) {
 }
 
 @Composable
-private fun NoMonthBudget(monthName: String, onCreateBudgetClick: () -> Unit) {
+private fun NoMonthBudget(monthName: String, onGoToBudgetsClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -274,8 +274,8 @@ private fun NoMonthBudget(monthName: String, onCreateBudgetClick: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        TextButton(onClick = onCreateBudgetClick) {
-            Text(stringResource(R.string.dashboard_month_budget_create))
+        TextButton(onClick = onGoToBudgetsClick) {
+            Text(stringResource(R.string.dashboard_month_budget_go_to_budgets))
         }
     }
 }
@@ -316,7 +316,7 @@ private fun MonthBudgetCardPreview(planned: String, spent: String) {
                 ),
                 currency = "EUR",
                 onClick = {},
-                onCreateBudgetClick = {},
+                onGoToBudgetsClick = {},
                 modifier = Modifier.padding(LocalSpacing.current.medium),
             )
         }

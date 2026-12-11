@@ -40,12 +40,12 @@ class MonthBudgetCardUiTest : ComposeFlowTest() {
         compose.onNodeWithText("a day until", substring = true, useUnmergedTree = true).assertDoesNotExist()
     }
 
-    @Test fun noBudgetOffersToCreateOne() {
+    @Test fun noBudgetLinksToTheBudgetsList() {
         card(planned = "0", spent = "0")
 
         compose.onNodeWithText("No budget for December").assertIsDisplayed()
-        compose.onNodeWithText("Create budget").performClick()
-        compose.runOnIdle { assertEquals(listOf("create"), clicks) }
+        compose.onNodeWithText("Go to budgets").performClick()
+        compose.runOnIdle { assertEquals(listOf("budgets"), clicks) }
     }
 
     @Test fun spendingWithNothingPlannedShowsNoBudgetInsteadOfOverBudget() {
@@ -70,7 +70,7 @@ class MonthBudgetCardUiTest : ComposeFlowTest() {
             ),
             currency = "EUR",
             onClick = { clicks += "budget" },
-            onCreateBudgetClick = { clicks += "create" },
+            onGoToBudgetsClick = { clicks += "budgets" },
         )
     }
 }
