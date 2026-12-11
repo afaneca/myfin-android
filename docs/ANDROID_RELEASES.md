@@ -1,5 +1,15 @@
 # Android CI and releases
 
+## Branches
+
+The repository uses GitHub flow. `main` is the only long-lived branch: branch off
+it, open a PR back to it, and merge once the checks pass. Merging to `main` does
+not release anything. Releases are started manually from `main`, as described below.
+
+PRs are labelled from their branch name or title, and Release Drafter uses those
+labels to group the draft notes and suggest the next version. Add `skip-changelog`
+to leave a PR out of the notes.
+
 ## Tests and merge requirements
 
 `Android tests` runs on every PR (all destination branches), on pushes to `main`,
@@ -15,7 +25,8 @@ the Gradle task without `ciTestSuite` still runs both suites locally. Reports ar
 kept for seven days. A failed or empty UI suite fails the check.
 
 The **Android required tests** repository ruleset requires both check names for
-`main` and `develop`, with no bypass actors. Run the workflow at least once if configuring
+`main`, with no bypass actors. PR branches must be up to date with `main` before
+merging. Run the workflow at least once if configuring
 these checks through GitHub's selector. Workflows must be pushed before these
 checks can run; existing branches also need the new workflow and Gradle options.
 
