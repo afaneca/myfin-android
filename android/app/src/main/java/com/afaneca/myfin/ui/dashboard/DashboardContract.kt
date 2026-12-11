@@ -29,6 +29,7 @@ object DashboardContract {
     sealed interface Event {
         data object Init : Event
         data object Refresh : Event
+        data object RefreshSilently : Event
         data object NavigationIconClicked : Event
         data object ToolbarSettingsClicked : Event
         data object AddTransactionClicked : Event

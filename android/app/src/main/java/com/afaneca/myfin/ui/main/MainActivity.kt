@@ -549,6 +549,7 @@ class MainActivity : AppCompatActivity() {
                 goToAccounts = goToAccounts,
                 goToBudgets = goToBudgets,
                 goToBudgetDetails = goToBudgetDetails,
+                transactionAddedEvents = transactionAddedEvents,
             )
         }
 

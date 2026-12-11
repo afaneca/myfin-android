@@ -2,6 +2,7 @@ package com.afaneca.myfin.ui.dashboard
 
 import com.afaneca.myfin.budgets.FakeBudgetGateway
 import com.afaneca.myfin.budgets.budget
+import com.afaneca.myfin.budgets.budgetTransaction
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.model.FilteredResultsByPage
@@ -117,6 +118,56 @@ class DashboardViewModelTest {
         assertEquals(loaded, vm.mainState.value.monthBudget)
         assertFalse(vm.mainState.value.isRefreshing)
         assertEquals(listOf(DashboardContract.Effect.ShowGenericError()), effects)
+    }
+
+    @Test fun savingATransactionUpdatesEverythingWithoutHidingTheContent() = runTest {
+        val vm = viewModel()
+        vm.triggerEvent(DashboardContract.Event.Init)
+        runCurrent()
+        val before = vm.mainState.value
+        val pending = CompletableDeferred<Result<List<StatsMonthlyCategory>, DomainError>>()
+        stats.monthResponse = { pending.await() }
+        transactions.items = listOf(budgetTransaction(3, "New purchase")) + transactions.items
+        accounts.items = accounts.items.take(1)
+        vm.triggerEvent(DashboardContract.Event.RefreshSilently)
+
+        assertFalse(vm.mainState.value.isLoading)
+        assertFalse(vm.mainState.value.isRefreshing)
+        assertEquals(before, vm.mainState.value)
+
+        pending.complete(Result.Success(listOf(monthlyCategory(planned = "500", spent = "260"))))
+        runCurrent()
+        assertEquals("New purchase", vm.mainState.value.recentTransactions.first().description)
+        assertEquals(1, vm.mainState.value.accountCount)
+        assertEquals("260", vm.mainState.value.monthBudget!!.spent.toPlainString())
+    }
+
+    @Test fun savingDuringALoadDiscardsTheOutdatedResult() = runTest {
+        val outdated = CompletableDeferred<Result<List<StatsMonthlyCategory>, DomainError>>()
+        stats.monthResponse = { outdated.await() }
+        val vm = viewModel()
+        vm.triggerEvent(DashboardContract.Event.Init)
+        runCurrent()
+        stats.monthResponse = { Result.Success(listOf(monthlyCategory(planned = "500", spent = "260"))) }
+        vm.triggerEvent(DashboardContract.Event.RefreshSilently)
+        runCurrent()
+        outdated.complete(Result.Success(listOf(monthlyCategory(planned = "500", spent = "200"))))
+        runCurrent()
+
+        assertEquals("260", vm.mainState.value.monthBudget!!.spent.toPlainString())
+        assertFalse(vm.mainState.value.isLoading)
+    }
+
+    @Test fun returningToTheDashboardReloadsItWithoutBlocking() = runTest {
+        val vm = viewModel()
+        vm.triggerEvent(DashboardContract.Event.Init)
+        runCurrent()
+        vm.triggerEvent(DashboardContract.Event.Init)
+
+        assertFalse(vm.mainState.value.isLoading)
+        runCurrent()
+        assertEquals(2, accounts.loads)
+        assertEquals(2, stats.monthRequests.size)
     }
 
     @Test fun tappingTheBudgetOpensItsDetailsWhenTheMonthHasOne() = runTest {

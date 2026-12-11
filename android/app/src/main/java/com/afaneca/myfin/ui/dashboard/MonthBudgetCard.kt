@@ -48,11 +48,7 @@ internal fun MonthBudgetCard(
 ) {
     val monthName = monthDisplayName(summary.month, appLocale())
     val shape = MaterialTheme.shapes.extraLarge
-    val containerColor = if (summary.isOverBudget) {
-        MaterialTheme.colorScheme.errorContainer
-    } else {
-        MaterialTheme.colorScheme.primaryContainer
-    }
+    val containerColor = MaterialTheme.colorScheme.primaryContainer
 
     if (summary.hasBudget) {
         Surface(onClick = onClick, modifier = modifier, shape = shape, color = containerColor) {
@@ -118,7 +114,7 @@ private fun MonthBudgetOverview(
                     fontSize = 40.sp,
                     lineHeight = 46.sp,
                 ),
-                color = LocalContentColor.current,
+                color = if (isOverBudget) accent else LocalContentColor.current,
             )
         }
         LinearProgressIndicator(

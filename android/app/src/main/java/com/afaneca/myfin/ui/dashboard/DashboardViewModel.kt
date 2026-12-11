@@ -9,8 +9,9 @@ import com.afaneca.myfin.domain.usecase.GetTransactionListByPageUseCase
 import com.afaneca.myfin.domain.usecase.ObserveBalanceDigestUseCase
 import com.afaneca.myfin.ui.common.EffectMutableSharedFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +35,8 @@ class DashboardViewModel @Inject constructor(
     private val _effect = EffectMutableSharedFlow<DashboardContract.Effect>()
     override val effect = _effect.asSharedFlow()
 
+    private var loadJob: Job? = null
+
     init {
         observeBalanceDigestUseCase()
             .onEach { balanceDigest ->
@@ -45,9 +48,8 @@ class DashboardViewModel @Inject constructor(
     override fun triggerEvent(event: DashboardContract.Event) {
         when (event) {
             DashboardContract.Event.Init -> init()
-            DashboardContract.Event.Refresh -> {
-                loadDashboard(showLoading = false, showRefreshIndicator = true)
-            }
+            DashboardContract.Event.Refresh -> loadDashboard(showRefreshIndicator = true)
+            DashboardContract.Event.RefreshSilently -> loadDashboard()
             DashboardContract.Event.NavigationIconClicked -> {
                 _effect.tryEmit(DashboardContract.Effect.OpenNavigationDrawer)
             }
@@ -79,24 +81,31 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
+    /** Runs every time the screen resumes: blocks on the first load, then reloads behind the content. */
     private fun init() {
-        if (mainState.value.isInitialized) return
+        if (loadJob?.isActive == true) return
+        val isFirstLoad = !mainState.value.isInitialized
         _mainState.update { it.copy(isInitialized = true) }
-        loadDashboard(showLoading = true)
+        loadDashboard(isFirstLoad = isFirstLoad)
     }
 
+    /** Replaces any load in progress, which may have read data from before the latest change. */
     private fun loadDashboard(
-        showLoading: Boolean,
+        isFirstLoad: Boolean = false,
         showRefreshIndicator: Boolean = false,
-    ) = viewModelScope.launch {
+    ) {
+        loadJob?.cancel()
         _mainState.update {
             it.copy(
-                isLoading = showLoading,
-                isRefreshing = showRefreshIndicator,
+                isLoading = isFirstLoad || it.isLoading,
+                isRefreshing = showRefreshIndicator || it.isRefreshing,
             )
         }
+        loadJob = viewModelScope.launch { load(isFirstLoad) }
+    }
 
-        val monthBudgetLoaded = loadMonthBudgetAsync()
+    private suspend fun load(isFirstLoad: Boolean) = coroutineScope {
+        val monthBudgetLoaded = async { loadMonthBudget() }
         val accountsResult = async { getAccountsUseCase(Unit) }
         val transactionsResult = async {
             getTransactionListByPageUseCase(
@@ -131,15 +140,14 @@ class DashboardViewModel @Inject constructor(
 
         // The budget card loads on its own so it never holds back the rest of the dashboard.
         val isMonthBudgetLoaded = monthBudgetLoaded.await()
-        if (showRefreshIndicator) {
-            _mainState.update { it.copy(isRefreshing = false) }
-            if (!isMonthBudgetLoaded && !hasError) {
-                _effect.tryEmit(DashboardContract.Effect.ShowGenericError())
-            }
+        _mainState.update { it.copy(isRefreshing = false) }
+        if (!isMonthBudgetLoaded && !hasError && !isFirstLoad) {
+            _effect.tryEmit(DashboardContract.Effect.ShowGenericError())
         }
     }
 
-    private fun loadMonthBudgetAsync(): Deferred<Boolean> = viewModelScope.async {
+    /** Returns whether the budget could be loaded. */
+    private suspend fun loadMonthBudget(): Boolean {
         val today = Calendar.getInstance()
         val result = getMonthBudgetSummaryUseCase(
             GetMonthBudgetSummaryUseCase.Params(
@@ -157,7 +165,7 @@ class DashboardViewModel @Inject constructor(
                 },
             )
         }
-        result.isSuccess()
+        return result.isSuccess()
     }
 
     private companion object {
