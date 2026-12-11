@@ -23,4 +23,8 @@ interface PersistentDataSource {
     suspend fun setSavedUser(username: String)
 
     suspend fun clearUserData()
+
+    /** Favorite category ids of one user, kept on this device only. */
+    suspend fun getFavoriteCategoryIds(userKey: String): Set<Int>
+    suspend fun setFavoriteCategoryIds(userKey: String, categoryIds: Set<Int>)
 }

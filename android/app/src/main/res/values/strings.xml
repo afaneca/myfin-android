@@ -80,7 +80,7 @@
     <string name="stats_money_snapshot">Money snapshot</string>
     <string name="stats_accounts_count">%1$d accounts</string>
     <string name="stats_monthly_summary">This month’s budget</string>
-    <string name="stats_year_to_date">Year to date · %1$d</string>
+    <string name="stats_year_to_date">%1$d year to date</string>
     <string name="stats_net_cash_flow">Net cash flow</string>
     <string name="stats_monthly_pulse">Monthly pulse</string>
     <string name="stats_income">Income</string>

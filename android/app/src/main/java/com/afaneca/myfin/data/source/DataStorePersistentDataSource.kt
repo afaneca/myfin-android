@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.BiometricCredentials
@@ -156,4 +157,26 @@ class DataStorePersistentDataSource internal constructor(
         preferences.remove(PreferencesKeys.BIOMETRIC_IV)
         preferences.remove(PreferencesKeys.BIOMETRIC_ENABLED)
     }
+
+    override suspend fun getFavoriteCategoryIds(userKey: String): Set<Int> =
+        dataStore.data.firstOrNull()
+            ?.get(favoriteCategoriesKey(userKey))
+            ?.mapNotNull { it.toIntOrNull() }
+            ?.toSet()
+            .orEmpty()
+
+    override suspend fun setFavoriteCategoryIds(userKey: String, categoryIds: Set<Int>) {
+        dataStore.edit { preferences ->
+            val key = favoriteCategoriesKey(userKey)
+            if (categoryIds.isEmpty()) {
+                preferences.remove(key)
+            } else {
+                preferences[key] = categoryIds.map { it.toString() }.toSet()
+            }
+        }
+    }
+
+    /** Favorites are a device-local convenience, kept per instance and user across sessions. */
+    private fun favoriteCategoriesKey(userKey: String) =
+        stringSetPreferencesKey("favorite_categories_$userKey")
 }

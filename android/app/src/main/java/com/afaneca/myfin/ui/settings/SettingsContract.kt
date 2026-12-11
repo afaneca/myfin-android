@@ -21,6 +21,9 @@ object SettingsContract {
         val isLoading: Boolean = false,
         val baseApiUrl: String = "",
         val useDynamicTheme: Boolean = false,
+        /** Null when signed out or when the server has no annual planning. */
+        val annualPlanningEnabled: Boolean? = null,
+        val isSavingAnnualPlanning: Boolean = false,
     )
 
     /**
@@ -34,6 +37,7 @@ object SettingsContract {
         data class BaseApiUrlUpdated(val input: String) : Event
         data class UseDynamicThemeUpdated(val input: Boolean) : Event
         data class LanguageSelected(val language: AppLanguage) : Event
+        data class AnnualPlanningUpdated(val isEnabled: Boolean) : Event
     }
 
     /**

@@ -48,6 +48,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.BudgetCategory
+import com.afaneca.myfin.domain.model.BudgetRowAnnual
+import com.afaneca.myfin.ui.budgets.year.AnnualRowBadge
 import com.afaneca.myfin.ui.common.ColorGradientIcon
 import com.afaneca.myfin.ui.common.categoryIconForKey
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
@@ -173,6 +175,7 @@ fun BudgetCategoriesContent(
                     BudgetCategoryCard(
                         category = category,
                         showExpenses = uiState.showExpenses,
+                        annualRow = if (uiState.showExpenses) uiState.annualRows?.rows?.get(category.id) else null,
                         currency = currency,
                         onClick = { onCategoryClicked(category) },
                     )
@@ -306,6 +309,7 @@ private fun CategoryTypeTab(
 private fun BudgetCategoryCard(
     category: BudgetCategory,
     showExpenses: Boolean,
+    annualRow: BudgetRowAnnual?,
     currency: String,
     onClick: () -> Unit,
 ) {
@@ -353,6 +357,10 @@ private fun BudgetCategoryCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                    }
+                    if (annualRow?.alert != null) {
+                        Spacer(modifier = Modifier.height(spacing.extraSmall))
+                        AnnualRowBadge(row = annualRow, currency = currency)
                     }
                 }
                 Spacer(modifier = Modifier.width(spacing.small))

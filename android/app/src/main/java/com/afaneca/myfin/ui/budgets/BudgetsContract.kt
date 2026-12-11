@@ -1,6 +1,7 @@
 package com.afaneca.myfin.ui.budgets
 
 import androidx.annotation.StringRes
+import com.afaneca.myfin.domain.model.AnnualPlanDetails
 import com.afaneca.myfin.domain.model.Budget
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,12 @@ object BudgetsContract {
         val query: String = "",
         val canRequestMoreItems: Boolean = false,
         val items: List<Budget>? = null,
+        /** Whether the server has the Year to date view. */
+        val isYearToDateAvailable: Boolean = false,
+        val annualYear: Int = 0,
+        /** The yearly plan of [annualYear]; null when annual planning is off. */
+        val annualPlan: AnnualPlanDetails? = null,
+        val annualCategoryNames: Map<Int, String> = emptyMap(),
     ) {
         val shouldShowEmptyState: Boolean
             get() = items?.isEmpty() == true && !isLoading && !isRefreshing
@@ -37,11 +44,16 @@ object BudgetsContract {
         data class QueryInputUpdated(val query: String) : Event
         data object ClearQueryClicked : Event
         data object EndOfListReached : Event
+        data object YearToDateClicked : Event
+        data object AnnualPreviousYearClicked : Event
+        data object AnnualNextYearClicked : Event
+        data object AnnualOpenYearClicked : Event
     }
 
     sealed interface Effect {
         data object OpenNavigationDrawer : Effect
         data object GoToSettings : Effect
+        data class GoToBudgetYear(val year: Int) : Effect
         data class ShowGenericError(@StringRes val errorMessage: Int? = null) : Effect
     }
 }

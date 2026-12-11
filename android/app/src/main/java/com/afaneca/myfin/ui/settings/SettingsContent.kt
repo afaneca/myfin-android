@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.R
 import com.afaneca.myfin.ui.common.MFTextInput
@@ -28,6 +29,7 @@ fun SettingsContent(
     language: AppLanguage,
     onBaseApiUrlChange: (String) -> Unit,
     onDynamicThemeChange: (Boolean) -> Unit,
+    onAnnualPlanningChange: (Boolean) -> Unit = {},
     onLanguageSelected: (AppLanguage) -> Unit,
     onPrivacyPolicyClick: () -> Unit,
     onOpenSourceLicensesClick: () -> Unit,
@@ -130,6 +132,15 @@ fun SettingsContent(
 
         Spacer(modifier = Modifier.height(LocalSpacing.current.medium))
 
+        uiState.annualPlanningEnabled?.let { isEnabled ->
+            AnnualPlanningSetting(
+                isEnabled = isEnabled,
+                isSaving = uiState.isSavingAnnualPlanning,
+                onChange = onAnnualPlanningChange,
+            )
+            Spacer(modifier = Modifier.height(LocalSpacing.current.medium))
+        }
+
         LanguageSetting(language, onLanguageSelected)
 
         Spacer(modifier = Modifier.height(LocalSpacing.current.medium))
@@ -149,6 +160,53 @@ fun SettingsContent(
                 trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
                 colors = legalItemColors,
             )
+        }
+    }
+}
+
+/** Yearly margins per category; only shown when signed in to a server that supports it. */
+@Composable
+private fun AnnualPlanningSetting(isEnabled: Boolean, isSaving: Boolean, onChange: (Boolean) -> Unit) {
+    var isDescriptionVisible by remember { mutableStateOf(false) }
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(LocalSpacing.current.medium)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_annual_planning_label),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_annual_planning_strapline),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Switch(
+                    checked = isEnabled,
+                    enabled = !isSaving,
+                    onCheckedChange = onChange,
+                )
+            }
+            TextButton(
+                onClick = { isDescriptionVisible = !isDescriptionVisible },
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                Text(
+                    stringResource(
+                        if (isDescriptionVisible) R.string.annual_hide_details else R.string.annual_show_details,
+                    ),
+                )
+            }
+            if (isDescriptionVisible) {
+                Text(
+                    text = stringResource(R.string.settings_annual_planning_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

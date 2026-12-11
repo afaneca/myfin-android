@@ -34,7 +34,7 @@ import com.afaneca.myfin.domain.model.Transaction
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.transactions.list.TransactionListItem
-import com.afaneca.myfin.ui.utils.toLocalDayKey
+import com.afaneca.myfin.ui.utils.toDayKey
 import com.afaneca.myfin.ui.utils.toLocalizedDisplayDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -119,7 +119,7 @@ fun BudgetCategoryTransactionsContent(
         } else {
             val groupedTransactions = uiState.filteredTransactions
                 .sortedByDescending { it.dateTimestamp }
-                .groupBy { it.dateTimestamp.toLocalDayKey() }
+                .groupBy { it.dateTimestamp.toDayKey() }
 
             LazyColumn(
                 modifier = Modifier

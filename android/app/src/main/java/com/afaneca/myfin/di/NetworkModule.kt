@@ -2,6 +2,7 @@ package com.afaneca.myfin.di
 
 import android.content.Context
 import com.afaneca.myfin.R
+import com.afaneca.myfin.data.model.SaveAnnualPlanMoveJsonAdapter
 import com.afaneca.myfin.data.network.MyFinApiServices
 import com.afaneca.myfin.BuildConfig
 import com.afaneca.myfin.domain.common.Result
@@ -35,6 +36,7 @@ object NetworkModule {
     @Singleton
     fun provideMoshi(): Moshi {
         return Moshi.Builder()
+            .add(SaveAnnualPlanMoveJsonAdapter)
             .add(KotlinJsonAdapterFactory())
             .build()
     }

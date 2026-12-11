@@ -23,6 +23,8 @@ interface TransientDataSource {
     fun observeBalanceDigest(): Flow<BalanceDigest>
     fun setSessionData(data: SessionData)
     fun getSessionData(): SessionData?
+    /** Updates the annual planning flag of the current session without starting a new one. */
+    fun setAnnualPlanningEnabled(enabled: Boolean, expectedSessionVersion: Long): Boolean
     fun observeSessionInvalidation(): Flow<Long>
     fun observeIsAuthenticated(): Flow<Boolean>
     fun setUnauthenticated()
@@ -81,6 +83,14 @@ class InMemoryDataSource @Inject constructor() : TransientDataSource {
 
     override fun getSessionData(): SessionData? {
         return sessionData
+    }
+
+    @Synchronized
+    override fun setAnnualPlanningEnabled(enabled: Boolean, expectedSessionVersion: Long): Boolean {
+        val current = sessionData ?: return false
+        if (sessionVersion != expectedSessionVersion) return false
+        sessionData = current.copy(annualPlanningEnabled = enabled)
+        return true
     }
 
     override fun observeSessionInvalidation(): Flow<Long> = invalidation.asStateFlow()

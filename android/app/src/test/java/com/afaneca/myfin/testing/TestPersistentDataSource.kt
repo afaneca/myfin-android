@@ -24,4 +24,9 @@ class TestPersistentDataSource : PersistentDataSource {
     override suspend fun getSavedUser() = savedUser
     override suspend fun setSavedUser(username: String) { savedUser = username }
     override suspend fun clearUserData() { savedUser = null; credentials = null }
+    private val favorites = mutableMapOf<String, Set<Int>>()
+    override suspend fun getFavoriteCategoryIds(userKey: String) = favorites[userKey].orEmpty()
+    override suspend fun setFavoriteCategoryIds(userKey: String, categoryIds: Set<Int>) {
+        favorites[userKey] = categoryIds
+    }
 }

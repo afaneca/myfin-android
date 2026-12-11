@@ -1,5 +1,11 @@
 package com.afaneca.myfin.data.source
 
+import com.afaneca.myfin.data.model.AnnualPlanConfigDto
+import com.afaneca.myfin.data.model.AnnualPlanOverviewDto
+import com.afaneca.myfin.data.model.AnnualPlanningRequestDto
+import com.afaneca.myfin.data.model.AnnualPlanningResponseDto
+import com.afaneca.myfin.data.model.BudgetYearSummaryDto
+import com.afaneca.myfin.data.model.SaveAnnualPlanConfigRequestDto
 import com.afaneca.myfin.data.model.AddTransactionStep0ResponseDto
 import com.afaneca.myfin.data.model.AttemptLoginResponseDto
 import com.afaneca.myfin.data.model.AutoCatResponseDto
@@ -332,6 +338,29 @@ class RetrofitNetworkDataSource @Inject constructor(
                 ),
             )
         }.map { Unit }
+    }
+
+    override suspend fun getBudgetYearSummary(year: Int) = safeApiCall(transientDataSource) {
+        apiServices.getBudgetYearSummary(year)
+    }
+
+    override suspend fun getAnnualPlanOverview(year: Int) = safeApiCall(transientDataSource) {
+        apiServices.getAnnualPlanOverview(year)
+    }
+
+    override suspend fun getAnnualPlanConfig(year: Int) = safeApiCall(transientDataSource) {
+        apiServices.getAnnualPlanConfig(year)
+    }
+
+    override suspend fun saveAnnualPlanConfig(
+        year: Int,
+        request: SaveAnnualPlanConfigRequestDto,
+    ) = safeApiCall(transientDataSource) {
+        apiServices.saveAnnualPlanConfig(year, request)
+    }
+
+    override suspend fun setAnnualPlanning(enabled: Boolean) = safeApiCall(transientDataSource) {
+        apiServices.setAnnualPlanning(AnnualPlanningRequestDto(enabled))
     }
 
     override suspend fun getMonthlyExpensesIncomeDistribution(

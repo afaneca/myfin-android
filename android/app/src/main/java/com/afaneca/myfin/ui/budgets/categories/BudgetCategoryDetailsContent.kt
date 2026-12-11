@@ -22,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.afaneca.myfin.R
+import com.afaneca.myfin.domain.model.BudgetAnnualRows
+import com.afaneca.myfin.ui.budgets.year.AnnualRowDetails
 import com.afaneca.myfin.ui.common.MFSecondaryButton
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.SigningBehaviour
@@ -36,6 +38,8 @@ fun BudgetCategoryDetailsContent(
     currency: String,
     onEditPlannedAmountClicked: () -> Unit,
     onViewTransactionsClicked: () -> Unit,
+    annualRows: BudgetAnnualRows? = null,
+    onOpenYear: (Int) -> Unit = {},
 ) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
@@ -92,6 +96,16 @@ fun BudgetCategoryDetailsContent(
                     valueColor = if (percentage > 100) colors.error else accent,
                 )
             }
+        }
+
+        val annualRow = if (state.showExpenses) annualRows?.rows?.get(state.category.id) else null
+        if (annualRows != null && annualRow != null) {
+            AnnualRowDetails(
+                row = annualRow,
+                categoryNames = annualRows.categoryNames,
+                currency = currency,
+                onOpenYear = { onOpenYear(annualRow.year) },
+            )
         }
 
         MFSecondaryButton(

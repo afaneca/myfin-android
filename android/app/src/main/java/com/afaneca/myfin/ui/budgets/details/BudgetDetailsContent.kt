@@ -43,7 +43,10 @@ import androidx.compose.ui.unit.dp
 import com.afaneca.myfin.ui.budgets.categories.BudgetCategoryFilter
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.BudgetCategory
+import com.afaneca.myfin.domain.model.BudgetAnnualRows
 import com.afaneca.myfin.domain.model.BudgetDetails
+import com.afaneca.myfin.domain.model.BudgetRowAnnual
+import com.afaneca.myfin.ui.budgets.year.AnnualRowBadge
 import com.afaneca.myfin.ui.common.ColorGradientIcon
 import com.afaneca.myfin.ui.common.categoryIconForKey
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
@@ -114,6 +117,7 @@ fun BudgetDetailsContent(
         )
         BudgetCategoriesCard(
             budget = budget,
+            annualRows = uiState.annualRows,
             currency = currency,
             showExpenses = showExpenses,
             onShowExpensesChanged = { showExpenses = it },
@@ -525,6 +529,7 @@ private fun BudgetStatCard(
 @Composable
 private fun BudgetCategoriesCard(
     budget: BudgetDetails,
+    annualRows: BudgetAnnualRows?,
     currency: String,
     showExpenses: Boolean,
     onShowExpensesChanged: (Boolean) -> Unit,
@@ -593,6 +598,7 @@ private fun BudgetCategoriesCard(
                 BudgetCategoryRow(
                     category = category,
                     showExpenses = showExpenses,
+                    annualRow = if (showExpenses) annualRows?.rows?.get(category.id) else null,
                     currency = currency,
                     onClick = { onCategoryClicked(category.id) },
                 )
@@ -648,6 +654,7 @@ private fun CategoryToggle(
 private fun BudgetCategoryRow(
     category: BudgetCategory,
     showExpenses: Boolean,
+    annualRow: BudgetRowAnnual?,
     currency: String,
     onClick: () -> Unit,
 ) {
@@ -690,6 +697,10 @@ private fun BudgetCategoryRow(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
+            }
+            if (annualRow?.alert != null) {
+                Spacer(modifier = Modifier.height(4.dp))
+                AnnualRowBadge(row = annualRow, currency = currency)
             }
             Spacer(modifier = Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

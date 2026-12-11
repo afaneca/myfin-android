@@ -3,7 +3,9 @@ package com.afaneca.myfin.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.usecase.GetAnnualPlanningEnabledUseCase
 import com.afaneca.myfin.domain.usecase.GetSettingsDataUseCase
+import com.afaneca.myfin.domain.usecase.SetAnnualPlanningEnabledUseCase
 import com.afaneca.myfin.domain.usecase.SetBaseApiUrlUseCase
 import com.afaneca.myfin.domain.usecase.SetUseDynamicThemeUseCase
 import com.afaneca.myfin.ui.common.EffectMutableSharedFlow
@@ -21,6 +23,8 @@ class SettingsViewModel @Inject constructor(
     private val getSettingsDataUseCase: GetSettingsDataUseCase,
     private val setBaseApiUrlUseCase: SetBaseApiUrlUseCase,
     private val setUseDynamicThemeUseCase: SetUseDynamicThemeUseCase,
+    private val getAnnualPlanningEnabledUseCase: GetAnnualPlanningEnabledUseCase,
+    private val setAnnualPlanningEnabledUseCase: SetAnnualPlanningEnabledUseCase,
 ) : ViewModel(), SettingsContract.ViewModel {
     private val _mainState = MutableStateFlow(SettingsContract.MainState())
     override val mainState = _mainState.asStateFlow()
@@ -53,6 +57,7 @@ class SettingsViewModel @Inject constructor(
             }
 
             SettingsContract.Event.Init -> init()
+            is SettingsContract.Event.AnnualPlanningUpdated -> setAnnualPlanning(event.isEnabled)
             is SettingsContract.Event.UseDynamicThemeUpdated -> {
                 setUseDynamicTheme(event.input)
             }
@@ -96,7 +101,24 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private fun setAnnualPlanning(isEnabled: Boolean) = viewModelScope.launch {
+        if (mainState.value.isSavingAnnualPlanning || mainState.value.annualPlanningEnabled == null) return@launch
+        _mainState.update { it.copy(isSavingAnnualPlanning = true, annualPlanningEnabled = isEnabled) }
+        when (val result = setAnnualPlanningEnabledUseCase(isEnabled)) {
+            is Result.Success -> _mainState.update {
+                it.copy(isSavingAnnualPlanning = false, annualPlanningEnabled = result.data)
+            }
+
+            is Result.Error -> {
+                _mainState.update { it.copy(isSavingAnnualPlanning = false, annualPlanningEnabled = !isEnabled) }
+                _effect.tryEmit(SettingsContract.Effect.ShowGenericError())
+            }
+        }
+    }
+
     private fun init() {
+        // The session can change while Settings is in the back stack, so read the flag every time.
+        _mainState.update { it.copy(annualPlanningEnabled = getAnnualPlanningEnabledUseCase()) }
         if (mainState.value.isInitialized) return
         _mainState.update { it.copy(isInitialized = true, isLoading = true) }
         getSettings()

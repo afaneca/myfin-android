@@ -139,8 +139,10 @@ fun BigDecimal.formatLocalizedCurrency(
 fun BigDecimal.formatLocalizedCurrencyParts(currency: String?): FormattedCurrency =
     formatAsCurrencyParts(currency, locale = appLocale())
 
+/** A transaction's date in the app's language. Transaction dates are UTC days, see TransactionDates.kt. */
 @Composable
 fun Long.toLocalizedDisplayDate(dateFormat: String = "dd MMM yyyy"): String =
-    toDisplayDate(dateFormat, locale = appLocale())
+    toDisplayDate(dateFormat, timeZone = UTC_TIME_ZONE, locale = appLocale())
 
-fun Long.toLocalDayKey(): String = toDisplayDate("yyyy-MM-dd", locale = Locale.ROOT)
+/** A transaction's UTC day as yyyy-MM-dd, for grouping transactions by day. */
+fun Long.toDayKey(): String = toDisplayDate("yyyy-MM-dd", timeZone = UTC_TIME_ZONE, locale = Locale.ROOT)

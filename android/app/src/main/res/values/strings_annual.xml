@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings -->
+    <string name="settings_annual_planning_label">Year planner</string>
+    <string name="settings_annual_planning_strapline">Yearly margins for categories with irregular spending</string>
+    <string name="settings_annual_planning_description">Gives the categories you choose a yearly margin on top of their monthly plans. Money left unspent in finished months stays available and overspending eats into it. Year to date then shows how much is available until December and whether spending is above what the plan expected. Turning this off hides all of it; the margins you set are kept.</string>
+
+    <!-- Shared -->
+    <string name="annual_retry">Retry</string>
+    <string name="annual_close">Close</string>
+    <string name="annual_previous_year">Previous year</string>
+    <string name="annual_next_year">Next year</string>
+    <string name="annual_open_year">Open the year</string>
+    <string name="annual_total">Total</string>
+    <string name="annual_unknown_category">Deleted category</string>
+    <string name="annual_show_details">Show details</string>
+    <string name="annual_hide_details">Hide details</string>
+
+    <!-- Alerts -->
+    <string name="annual_alert_exceeded">Year exceeded</string>
+    <string name="annual_alert_no_slack">No room left this year</string>
+    <string name="annual_alert_fast">Spending fast</string>
+    <string name="annual_alert_hint_exceeded">Spending this year is already above the year’s budgets plus the margin.</string>
+    <string name="annual_alert_hint_no_slack">If the budgets of the remaining months are spent, the year ends above the budgets plus the margin.</string>
+    <string name="annual_alert_hint_fast">Spending this year is ahead of what was expected by today.</string>
+    <string name="annual_spent_in_year">Spent this year</string>
+    <string name="annual_expected_today">Expected by today</string>
+    <string name="annual_envelope">Year budgets + margin</string>
+    <string name="annual_available_until_december">Available until December</string>
+
+    <!-- Budgets list card -->
+    <string name="budgets_year_to_date">Year to date</string>
+    <string name="annual_strip_title">%1$d annual plan</string>
+    <plurals name="annual_strip_closed_hint">
+        <item quantity="one">Counts %1$d closed month</item>
+        <item quantity="other">Counts %1$d closed months</item>
+    </plurals>
+    <string name="annual_left_tile">Left the budget in %1$d</string>
+    <string name="annual_left_tile_caption">Surplus and balance that left the budget</string>
+    <string name="annual_routed_tile">Went to planned categories in %1$d</string>
+    <plurals name="annual_routed_tile_caption">
+        <item quantity="one">%1$d surplus transfer</item>
+        <item quantity="other">%1$d surplus transfers</item>
+    </plurals>
+    <string name="annual_watch_tile">Categories needing attention</string>
+    <plurals name="annual_watch_count">
+        <item quantity="one">%1$d category</item>
+        <item quantity="other">%1$d categories</item>
+    </plurals>
+    <string name="annual_watch_none">All on plan</string>
+    <string name="annual_routed_description">Surplus that categories sent to categories with a yearly margin, following the plan.</string>
+    <string name="annual_routed_none">No surplus was sent in %1$d.</string>
+    <string name="annual_watch_description">Categories with a yearly margin that already exceeded the year, will have no room left if the remaining budgets are spent, or are spending faster than expected.</string>
+    <string name="annual_left_budget_title">Left the budget in %1$d</string>
+    <string name="annual_left_budget_description">Surplus that no category kept or received, net of what categories without a yearly margin overspent, plus balance moved out of the budget. It is money freed outside the budget, for example to invest or save.</string>
+
+    <!-- Year section of a budget category -->
+    <string name="annual_section_title">Year %1$d</string>
+    <string name="annual_ytd_range">January to %1$s</string>
+    <string name="annual_budgeted_in_year">Budgeted this year</string>
+    <string name="annual_under_budget">Under budget</string>
+    <string name="annual_over_budget">Over budget</string>
+    <string name="annual_sent_to">Sent to %1$s</string>
+    <string name="annual_received_from">Received from %1$s</string>
+    <string name="annual_no_leftover_moves">No surplus was sent or received in %1$s.</string>
+    <string name="annual_leftovers_closed_title">Surplus of %1$s</string>
+    <string name="annual_leftovers_open_title">Where %1$s’s surplus goes</string>
+    <string name="annual_leftovers_open_hint">Applied when the month closes.</string>
+    <string name="annual_left_budget_row">Left the budget</string>
+    <string name="annual_overspent_row">Spent over budget</string>
+    <string name="annual_leaves_budget">Leaves the budget</string>
+    <string name="annual_stays_in_category">Stays in the category</string>
+
+    <!-- Year to date screen -->
+    <string name="budget_year_title">Year to date</string>
+    <string name="budget_year_description">Compares what your monthly budgets planned for each category with what was actually spent, from January up to the current month. It is meant for categories with irregular spending: one expensive month doesn’t put the category off track if the year as a whole is still within plan. Star the categories you follow most to keep them at the top with more detail.</string>
+    <string name="budget_year_plan_description">For each category with a yearly margin: how much is still available this year without leaving the plan. The others show this year’s spending against what was budgeted.</string>
+    <string name="budget_year_nothing_to_date">This year has not started yet, so nothing has been spent. Only planned amounts are shown.</string>
+    <string name="budget_year_planned_to_date">Planned to date</string>
+    <string name="budget_year_planned_to_date_hint">Includes the whole plan of the current month, even though the month isn’t over yet.</string>
+    <string name="budget_year_spent_to_date">Spent to date</string>
+    <string name="budget_year_under_plan_total">Under plan</string>
+    <string name="budget_year_over_plan_total">Over plan</string>
+    <string name="budget_year_planned_rest_of_year">Planned for the coming months</string>
+    <string name="budget_year_planned_rest_of_year_hint">Expenses planned in the budgets already created for the months after this one. Months that don’t have a budget yet count as zero.</string>
+    <string name="budget_year_unbudgeted_spend">Spent without a budget</string>
+    <string name="budget_year_unbudgeted_spend_hint">Spent in months that have no budget. These months are left out of the other totals.</string>
+    <string name="budget_year_unbudgeted_short">+ %1$s in months without a budget</string>
+    <string name="budget_year_excluded_from_totals">Excluded from budget totals</string>
+    <string name="budget_year_spent_of_planned">Spent %1$s of the %2$s planned so far</string>
+    <string name="budget_year_this_month">%1$s: spent %2$s of %3$s</string>
+    <string name="budget_year_search_categories">Search categories</string>
+    <string name="budget_year_no_matches">No categories match your search.</string>
+    <string name="budget_year_add_favorite">Add to favorites</string>
+    <string name="budget_year_remove_favorite">Remove from favorites</string>
+    <string name="budget_year_favorites_hint">Long-press a category to add it to your favorites, pinned at the top with more detail. Favorites are saved on this device.</string>
+    <string name="budget_year_status_none">Nothing planned or spent</string>
+    <string name="budget_year_status_on_plan">On plan</string>
+    <string name="budget_year_status_under">%1$s under plan</string>
+    <string name="budget_year_status_over">%1$s over plan (+%2$d%%)</string>
+    <string name="budget_year_status_over_without_plan">%1$s spent with nothing planned</string>
+    <string name="budget_year_legend_under">Under plan</string>
+    <string name="budget_year_legend_on_plan">On plan (±2%)</string>
+    <string name="budget_year_legend_over">Over plan</string>
+    <string name="budget_year_legend_way_over">More than %1$d%% over</string>
+    <string name="budget_year_legend_no_budget">Month without a budget</string>
+    <string name="budget_year_no_data">No planned or spent expenses in %1$d.</string>
+    <string name="budget_year_load_failed">The year summary could not be loaded.</string>
+
+    <!-- Plan the year -->
+    <string name="budget_year_planner_open">Plan the year</string>
+    <string name="budget_year_planner_title">Plan %1$d</string>
+    <string name="budget_year_planner_subtitle">How much more each category can spend in the year, and what happens to each month’s surplus.</string>
+    <string name="budget_year_planner_help">How it works</string>
+    <string name="budget_year_planner_help_margin">The margin is extra money for the year, on top of each category’s monthly budgets.</string>
+    <string name="budget_year_planner_help_closed_months">When a month closes, the surplus stays in the category, leaves the budget or is partly sent to other categories.</string>
+    <string name="budget_year_planner_help_refill">The surplus first covers what the category overspent in earlier months. Only closed months count.</string>
+    <string name="budget_year_planner_help_moves">You can change the margin during the year, or move balance to another category when you no longer need it.</string>
+    <string name="budget_year_planner_inherited">This plan comes from %1$d. Save it to use it in %2$d.</string>
+    <string name="budget_year_planner_conflict">The plan was changed somewhere else. The latest version was loaded; check your changes.</string>
+    <string name="budget_year_planner_stats_total_margin">Total margin</string>
+    <string name="budget_year_planner_stats_in_plan">In the plan</string>
+    <plurals name="budget_year_planner_categories">
+        <item quantity="one">%1$d category</item>
+        <item quantity="other">%1$d categories</item>
+    </plurals>
+    <string name="budget_year_planner_stats_available_total">Available in total: %1$s</string>
+    <string name="budget_year_planner_stats_surplus_rules">Surplus with a destination</string>
+    <string name="budget_year_planner_stats_surplus_rules_caption">Send to another: %1$d, leave the budget: %2$d</string>
+    <string name="budget_year_planner_list_in_plan">In the plan</string>
+    <string name="budget_year_planner_list_out_of_plan">Not in the plan</string>
+    <string name="budget_year_planner_list_empty">No categories in the plan yet. Pick one below.</string>
+    <string name="budget_year_planner_list_add">Add %1$s to the plan</string>
+    <string name="budget_year_planner_item_available">Available %1$s</string>
+    <string name="budget_year_planner_surplus_destination">Destination</string>
+    <string name="budget_year_planner_item_over">Over by %1$s</string>
+    <string name="budget_year_planner_account_over">%1$s more than the year’s plan allows has already been spent.</string>
+    <string name="budget_year_planner_item_margin">Margin %1$s</string>
+    <string name="budget_year_planner_item_no_margin">No margin</string>
+    <string name="budget_year_planner_item_keeps">surplus stays</string>
+    <string name="budget_year_planner_item_leaves">surplus leaves</string>
+    <string name="budget_year_planner_item_sends">%1$d%% to %2$s</string>
+    <plurals name="budget_year_planner_item_sends_many">
+        <item quantity="one">sends to %1$d category</item>
+        <item quantity="other">sends to %1$d categories</item>
+    </plurals>
+    <string name="budget_year_planner_item_receives_from">receives from %1$s</string>
+    <plurals name="budget_year_planner_item_receives_from_many">
+        <item quantity="one">receives from %1$d category</item>
+        <item quantity="other">receives from %1$d categories</item>
+    </plurals>
+    <string name="budget_year_planner_detail_year_budget">Monthly budgets for %1$d: %2$s</string>
+    <string name="budget_year_planner_detail_remove">Remove from the plan</string>
+    <string name="budget_year_planner_account_title">Margin for the year</string>
+    <string name="budget_year_planner_account_margin">Margin set</string>
+    <string name="budget_year_planner_account_margin_for">Yearly margin for %1$s</string>
+    <string name="budget_year_planner_account_edit_for">Edit the margin for %1$s</string>
+    <string name="budget_year_planner_account_change_value">Change amount</string>
+    <string name="budget_year_planner_account_change_value_help">Raise or lower this category’s margin</string>
+    <string name="budget_year_planner_account_move">Move to another category</string>
+    <string name="budget_year_planner_account_move_help">Send part of the balance to another category or out of the budget</string>
+    <string name="budget_year_planner_account_kept">Surplus kept</string>
+    <string name="budget_year_planner_account_overspent">Spent above the monthly budgets</string>
+    <string name="budget_year_planner_account_received">Received from other categories</string>
+    <string name="budget_year_planner_account_this_month">Left to spend this month</string>
+    <string name="budget_year_planner_account_moved_to">Moved to %1$s</string>
+    <string name="budget_year_planner_account_moved_from">Received from %1$s</string>
+    <string name="budget_year_planner_account_moved_out">Moved out of the budget</string>
+    <string name="budget_year_planner_account_moved_on">on %1$s</string>
+    <string name="budget_year_planner_account_not_saved">Not saved</string>
+    <string name="budget_year_planner_account_undo_move">Undo this move</string>
+    <string name="budget_year_planner_account_available">Available until December</string>
+    <string name="budget_year_planner_account_after_save">The rest of the account shows up after saving.</string>
+    <string name="budget_year_planner_account_no_margin">No yearly margin: the surplus that is not sent leaves the budget.</string>
+    <string name="budget_year_planner_account_set_margin">Set a margin</string>
+    <string name="budget_year_planner_move_title">Move balance from %1$s</string>
+    <string name="budget_year_planner_move_available">Available: %1$s</string>
+    <string name="budget_year_planner_move_amount">Amount</string>
+    <string name="budget_year_planner_move_destination">To</string>
+    <string name="budget_year_planner_move_out_of_budget">Out of the budget</string>
+    <string name="budget_year_planner_move_invalid">Enter a positive amount, up to what is available.</string>
+    <string name="budget_year_planner_move_confirm">Move</string>
+    <string name="budget_year_planner_surplus_title">When a month closes with money left over, what happens to the surplus?</string>
+    <string name="budget_year_planner_surplus_keep">Stays in the category</string>
+    <string name="budget_year_planner_surplus_leave">Leaves the budget</string>
+    <string name="budget_year_planner_surplus_split">Send part elsewhere</string>
+    <string name="budget_year_planner_surplus_pick_destination">Pick the destination</string>
+    <string name="budget_year_planner_surplus_percent_for">Share of the surplus of %1$s</string>
+    <string name="budget_year_planner_surplus_remove">Remove destination</string>
+    <string name="budget_year_planner_surplus_add">Another destination</string>
+    <string name="budget_year_planner_surplus_rest_label">The rest</string>
+    <string name="budget_year_planner_surplus_rest">The rest (%1$d%%)</string>
+    <string name="budget_year_planner_surplus_note">What stays first covers what the category overspent. Only closed months count.</string>
+    <string name="budget_year_planner_error_percent">Each percentage must be a whole number from 1 to 100.</string>
+    <string name="budget_year_planner_error_destination">Pick the destination of each part.</string>
+    <string name="budget_year_planner_error_duplicate">Each destination can only appear once.</string>
+    <string name="budget_year_planner_error_total">You cannot send more than 100%% in total.</string>
+    <string name="budget_year_planner_error_margin">The margin must be a positive amount with at most two decimals.</string>
+    <plurals name="budget_year_planner_pending">
+        <item quantity="one">%1$d change not saved</item>
+        <item quantity="other">%1$d changes not saved</item>
+    </plurals>
+    <plurals name="budget_year_planner_fix_before_saving">
+        <item quantity="one">Fix %1$d category before saving</item>
+        <item quantity="other">Fix %1$d categories before saving</item>
+    </plurals>
+
+    <!-- Yearly plan blocks -->
+    <string name="budget_year_plan_no_planned_categories">The Year planner is on, but no category has a yearly margin for this year yet.</string>
+    <string name="budget_year_plan_other_planned_title">With a yearly margin</string>
+    <string name="budget_year_plan_unplanned_title">Other categories</string>
+    <string name="budget_year_plan_unplanned_description">No yearly margin: they show this year’s spending against what was budgeted so far.</string>
+    <string name="budget_year_plan_remaining_label">Available until December</string>
+    <string name="budget_year_plan_remaining_label_year_ended">Left over at the end of the year</string>
+    <plurals name="budget_year_plan_per_month">
+        <item quantity="one">About %1$s/month for the month left.</item>
+        <item quantity="other">About %1$s/month for the %2$d months left.</item>
+    </plurals>
+    <plurals name="budget_year_plan_per_month_with_current">
+        <item quantity="one">%1$s for the rest of %3$s.</item>
+        <item quantity="other">About %1$s/month for the %2$d months left, counting %3$s.</item>
+    </plurals>
+    <string name="budget_year_plan_pace_sentence">Spent so far: %1$s. By this point of the year, the plan expected about %2$s.</string>
+    <string name="budget_year_plan_ahead_of_plan">That is %1$s above the plan.</string>
+    <string name="budget_year_plan_behind_plan">That is %1$s below the plan.</string>
+    <string name="budget_year_plan_no_slack_hint">There is no slack left: to end the year within the plan, the coming months must stay under budget.</string>
+    <string name="budget_year_plan_pace_green">On plan</string>
+    <string name="budget_year_plan_pace_amber">Spending fast</string>
+    <string name="budget_year_plan_pace_red">No slack left</string>
+    <string name="budget_year_plan_months_title">What each month left</string>
+    <string name="budget_year_plan_months_to_spend">to spend</string>
+    <string name="budget_year_plan_breakdown_title">How we got to %1$s</string>
+    <string name="budget_year_plan_breakdown_budgets">Budgets from January to December</string>
+    <string name="budget_year_plan_breakdown_margin">Yearly margin</string>
+    <string name="budget_year_plan_breakdown_received">Received from other categories</string>
+    <string name="budget_year_plan_breakdown_routed_out">Sent to other categories</string>
+    <string name="budget_year_plan_breakdown_spent">Spent this year</string>
+    <string name="budget_year_plan_breakdown_remaining">Available</string>
+    <string name="budget_year_plan_breakdown_split">Of this, %1$s is the normal budget for the rest of the year. The other %2$s is slack: what can be spent on top without leaving the plan.</string>
+    <string name="budget_year_plan_breakdown_split_short">The normal budget for the rest of the year is %1$s, but %2$s more than the year allows has already been spent. To end within the plan, the coming months must make up that difference.</string>
+    <string name="budget_year_plan_breakdown_not_started">The year hasn’t started: for now it is just the year’s budgets plus the margin.</string>
+    <string name="budget_year_plan_bar_spent">Spent: %1$s</string>
+    <string name="budget_year_plan_bar_expected">Expected by today: %1$s</string>
+    <string name="budget_year_plan_bar_budgets">Budgets only: %1$s</string>
+    <string name="budget_year_plan_bar_total">Budgets + margin: %1$s</string>
+    <string name="budget_year_plan_flow_received_from">Received from:</string>
+    <string name="budget_year_plan_flow_sent_to">Sent to:</string>
+
+    <!-- Month details -->
+    <string name="budget_year_month_budget">Budget</string>
+    <string name="budget_year_month_spent">Spent</string>
+    <string name="budget_year_month_spent_so_far">Spent so far</string>
+    <string name="budget_year_month_to_spend">Left to spend</string>
+    <string name="budget_year_month_left_over">Left over</string>
+    <string name="budget_year_month_overspent">Overspent</string>
+    <string name="budget_year_month_current">%1$s (current month)</string>
+    <string name="budget_year_month_estimate_note">No budget yet: the latest budget is used.</string>
+    <string name="budget_year_month_no_budget_note">No budget: does not count for the year.</string>
+    <string name="budget_year_month_not_closed_note">Month not closed yet or without a budget.</string>
+
+    <!-- Year to date, redesigned layout -->
+    <string name="budget_year_favorites_title">Favorites</string>
+    <string name="budget_year_about">About this screen</string>
+    <string name="budget_year_hero_left">left the budget this year</string>
+    <string name="budget_year_hero_month_by_month">See month by month</string>
+    <string name="budget_year_hero_spent">spent this year, of %1$s planned</string>
+    <string name="budget_year_hero_on_pace">on plan</string>
+    <string name="budget_year_hero_attention">need attention</string>
+    <string name="budget_year_hero_no_margin">without a margin</string>
+    <string name="budget_year_meter_spent">%1$s spent</string>
+    <string name="budget_year_meter_cap">of %1$s with margin</string>
+    <string name="budget_year_row_until_december">until Dec.</string>
+    <string name="budget_year_row_year_end">at year end</string>
+    <string name="budget_year_row_per_month">≈ %1$s/month</string>
+    <string name="budget_year_row_spent_of">%1$s of %2$s</string>
+    <string name="budget_year_row_show_favorite">Show the favorite button</string>
+    <string name="budget_year_chip_under">Under</string>
+    <string name="budget_year_chip_on_plan">On plan</string>
+    <string name="budget_year_chip_no_plan">No plan</string>
+    <string name="budget_year_chip_over">+%1$d%%</string>
+    <string name="budget_year_colors_title">What the colors mean</string>
+    <string name="annual_left_budget_short">Leftovers of categories without a margin, minus what they overspent.</string>
+
+    <!-- The year's plan -->
+    <string name="budget_year_activity_title">Activity</string>
+    <plurals name="budget_year_activity_count">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <string name="budget_year_activity_filter_type">Type</string>
+    <string name="budget_year_activity_filter_category">Category</string>
+    <string name="budget_year_activity_filter_month">Month</string>
+    <string name="budget_year_activity_filter_all">All</string>
+    <string name="budget_year_activity_type_rule">Sent by rule</string>
+    <string name="budget_year_activity_type_left_budget">Left the budget</string>
+    <string name="budget_year_activity_type_move">Moved by you</string>
+    <string name="budget_year_activity_rule_percent">%1$d%% of %2$s’s surplus sent to %3$s, as set in your rules</string>
+    <string name="budget_year_activity_rule">Part of %1$s’s surplus sent to %2$s, as set in your rules</string>
+    <string name="budget_year_activity_left_budget">%1$s’s surplus left the budget</string>
+    <string name="budget_year_activity_move">Moved from %1$s’s available amount to %2$s</string>
+    <string name="budget_year_activity_move_out">Moved out of the budget from %1$s’s available amount</string>
+    <string name="budget_year_activity_empty">Nothing has happened yet: entries show up as months close and as you move money.</string>
+    <string name="budget_year_activity_no_matches">No entries match these filters.</string>
+    <string name="budget_year_activity_pages">%1$d–%2$d of %3$d</string>
+    <string name="budget_year_activity_previous">Previous page</string>
+    <string name="budget_year_activity_next">Next page</string>
+    <string name="budget_year_plan_balance_title">%1$d plan</string>
+    <string name="budget_year_plan_balance_leaves">Left for the year, %1$d%% of income</string>
+    <string name="budget_year_plan_balance_even">Left for the year</string>
+    <string name="budget_year_plan_balance_short">Short for the year</string>
+    <string name="budget_year_plan_balance_chart">Planned for the year: %1$s of income, %2$s of expenses and %3$s in yearly margins</string>
+    <string name="budget_year_plan_balance_income">Income planned</string>
+    <string name="budget_year_plan_balance_expenses">Expenses planned</string>
+    <string name="budget_year_plan_balance_margins">Yearly margins</string>
+</resources>

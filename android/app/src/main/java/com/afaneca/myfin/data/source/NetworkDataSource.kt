@@ -1,5 +1,10 @@
 package com.afaneca.myfin.data.source
 
+import com.afaneca.myfin.data.model.AnnualPlanConfigDto
+import com.afaneca.myfin.data.model.AnnualPlanOverviewDto
+import com.afaneca.myfin.data.model.AnnualPlanningResponseDto
+import com.afaneca.myfin.data.model.BudgetYearSummaryDto
+import com.afaneca.myfin.data.model.SaveAnnualPlanConfigRequestDto
 import com.afaneca.myfin.data.model.AddTransactionStep0ResponseDto
 import com.afaneca.myfin.data.model.AttemptLoginResponseDto
 import com.afaneca.myfin.data.model.AutoCatResponseDto
@@ -155,6 +160,19 @@ interface NetworkDataSource {
         budgetId: Int,
         isOpen: Boolean,
     ): Result<Unit, DomainError>
+
+    suspend fun getBudgetYearSummary(year: Int): Result<BudgetYearSummaryDto, DomainError>
+
+    suspend fun getAnnualPlanOverview(year: Int): Result<AnnualPlanOverviewDto, DomainError>
+
+    suspend fun getAnnualPlanConfig(year: Int): Result<AnnualPlanConfigDto, DomainError>
+
+    suspend fun saveAnnualPlanConfig(
+        year: Int,
+        request: SaveAnnualPlanConfigRequestDto,
+    ): Result<AnnualPlanConfigDto, DomainError>
+
+    suspend fun setAnnualPlanning(enabled: Boolean): Result<AnnualPlanningResponseDto, DomainError>
 
     suspend fun getMonthlyExpensesIncomeDistribution(
         month: Int,

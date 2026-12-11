@@ -1,6 +1,9 @@
 package com.afaneca.myfin.ui.settings
 
 import android.content.Intent
+import com.afaneca.myfin.domain.usecase.GetAnnualPlanningEnabledUseCase
+import com.afaneca.myfin.domain.usecase.SetAnnualPlanningEnabledUseCase
+import com.afaneca.myfin.testing.FakeAnnualPlanGateway
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -50,6 +53,8 @@ class SettingsLinksUiTest : ComposeFlowTest() {
                 GetSettingsDataUseCase(settings),
                 SetBaseApiUrlUseCase(settings),
                 SetUseDynamicThemeUseCase(settings),
+                GetAnnualPlanningEnabledUseCase(FakeAnnualPlanGateway()),
+                SetAnnualPlanningEnabledUseCase(FakeAnnualPlanGateway()),
             ),
         )
         content { SettingsScreen(viewModel = viewModel, goToLogin = {}) }

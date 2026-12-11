@@ -10,5 +10,8 @@ sealed interface DomainError {
     data object Unauthorized : DomainError
     data object ServerError : DomainError
     data object InvalidFormat : DomainError
+
+    /** The resource changed elsewhere since it was read (HTTP 409). */
+    data object Conflict : DomainError
     data object Unknown : DomainError
 }

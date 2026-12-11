@@ -52,6 +52,7 @@ fun BudgetCategoriesScreen(
         categoryIconKey: String?,
         showExpenses: Boolean,
     ) -> Unit,
+    goToBudgetYear: (Int) -> Unit = {},
     viewModel: BudgetCategoriesViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -178,6 +179,12 @@ fun BudgetCategoriesScreen(
                                     categoryDetails.showExpenses,
                                 )
                             }
+                        },
+                        annualRows = uiState.annualRows,
+                        onOpenYear = { year ->
+                            viewModel.triggerEvent(BudgetCategoriesContract.Event.CategoryDetailsDismissed)
+                            scope.launch { categoryDetailsSheetState.hide() }
+                            goToBudgetYear(year)
                         },
                     )
                 }

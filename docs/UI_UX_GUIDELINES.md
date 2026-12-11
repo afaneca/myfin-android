@@ -63,6 +63,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 
 - Offer System default, English, and Português in the app language picker. Share the preference with Android's app language settings on Android 13 and later, and refresh the current screen in place when it changes.
 - Settings opens the privacy policy in the browser and shows third-party notices in the in-app Open source licenses activity.
+- The Year planner switch shows only when signed in to an instance that reports the flag. Its longer explanation stays behind a show/hide action so the card stays compact.
 
 ### First-run setup
 
@@ -95,6 +96,28 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Transaction rows use a neutral `CategoryIconBadge` with a primary-tinted icon because transaction-list responses provide the category icon key but not category color data. Missing or unknown keys use the generic category icon.
 - Budget-details category rows use the server-provided icon key with the existing persisted color gradient; missing or unknown keys use the generic category icon.
 
+### Year to date and the Year planner
+
+- Year to date opens from the calendar action in the Budgets toolbar, the yearly card on the budgets list and the year section of a budget category. It follows the web app's grouping: favorite categories as large cards, then other categories with a yearly margin, the left-budget months, and the remaining categories.
+- The screen opens with one summary card in the accent color (`primary` / `onPrimary`): the year switcher, what left the budget this year (tapping it scrolls to the left-budget month strip) and counts of categories on plan, needing attention and without a margin. The "Plan the year" editor and the screen description live in the toolbar as icon actions.
+- Cards are tonal: `surfaceContainerLow` with 28 dp corners and no outline. Don't add colored side stripes to cards; show status with a short tonal pill (`AnnualChip`) next to the name instead.
+- Keep text short. A category's state is a pill plus one figure; longer explanations (pace sentence, color legend, screen description) open in a dialog from the pill or an info button.
+- Months are shown as a sideways strip of tiles (`MonthStripScroller`) that runs edge to edge inside its card and opens on the current month, or the last closed one. Each tile shows a small bar above or below its axis for what the month left or overspent, and opens its details on tap.
+- Categories that aren't favorites are compact rows grouped in one card. A tap opens the row's details; a long press shows its favorite button, so the star doesn't take space on every row.
+- Spending against plan uses five statuses: under plan (success), on plan within 2% (primary), over plan (warning), more than 25% over (error) and nothing planned or spent (muted). The legend sits behind the info button of the categories without a margin. Yearly pace uses green, amber and red with the same roles.
+- Never wrap a component that contains `BoxWithConstraints`, a lazy list or another subcomposing layout in an intrinsic size (`IntrinsicSize.Min`/`Max`); it crashes at runtime. Draw decorations with `drawBehind` instead.
+- Favorite categories are stored per device, per instance and user, and are not cleared on logout.
+- Mobile replaces hover tooltips with tap-to-open dialogs: month cells, alert badges and stat tiles open a `DetailDialog` with one value per line.
+- Year planner information is optional on budget screens. When the Year planner is off, or the instance doesn't support it, budget screens show nothing extra and no error, and the Year to date button is hidden too. The feature is called "Year planner" (pt "Planeador anual") in every user-facing text.
+- Monthly budgets never change from yearly margins or leftover destinations; editors say so and save only the yearly configuration. A version conflict reloads the latest configuration and keeps the editor open with an explanation.
+- Yearly margins, what happens to each month's surplus and manual balance moves are edited in the "Plan the year" screen (`YearPlanScreen`, its own Nav3 route so it gets the app transitions and predictive back), mirroring the web dialog: a list of the categories in the plan (with totals on top and the other categories as add chips) and the detail of one category at a time. The detail has two numbered steps: the margin for the year, shown as an account that adds up to what is available, and what happens to the surplus (stays, leaves the budget, or part is sent elsewhere). Going from the list to a category detail slides in, and back (button or predictive gesture) slides it out to the list before leaving the screen.
+- The margin row shows the amount with an edit pencil on its left, so amounts stay right-aligned. The pencil opens a menu with "Change amount" and "Move to another category"; moves are listed in the account until saved and can be undone.
+- Negative amounts are written with a minus sign joined to the number (−765,59 €) and shown in the error colour, with words that say what happened ("Over by 765,59 €") where a positive amount would read "available".
+- Category pickers use `MFSelectionField` (the searchable bottom sheet) with the category icon at full size, not a dropdown menu.
+- Before a year starts (no closed month), Year to date shows its plan card, built from that year's budgets in the budgets list: the balance as the big figure (planned income minus planned expenses minus the yearly margins, since a margin is money that may still be spent), a short caption ("Left for the year, 14% of income" or "Short for the year", the figure then in the error colour with "−"), a chart of planned income (success colour) and expenses (primary) added up month by month with the gap shaded the yearly margins spread evenly over the months (a twelfth each) as a band in the warning colour on top of the expenses line, and only the gap between that band and the income shaded, and the three totals, whose colour lines double as the legend. Months without a budget break the lines. The card goes away once a month closes.
+- With annual planning on, Year to date ends with an Activity card, collapsed by default: what the rules sent between categories, what left the budget and what was moved by hand, newest first, built in the app from the yearly plan (no extra endpoint). Type, category and month filters use the searchable selection sheet, and entries show 10 at a time with previous and next buttons. A field that opens to change an amount (such as the yearly margin) is focused with its value selected, so typing replaces it.
+- In Portuguese, money a month did not spend is "excedente", never "sobras". Don't use "·" as a separator in any text.
+
 ## Reusable Compose components
 
 | Component | Location | Use for |
@@ -111,6 +134,15 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 | `CategoryIconBadge` | `ui/common/CategoryIconComponents.kt` | Category icon treatment for transaction and category rows |
 | `LocalSpacing` | `ui/theme` | Consistent spacing values instead of new hard-coded spacing scales |
 | `LocalLoadingState` | `ui/main/MainContract.kt` | Reporting screen loading state to the app-level blocking overlay |
+| `AnnualColors`, `statusColor`, `paceColor` | `ui/budgets/year/AnnualPlanComponents.kt` | Spend status and yearly pace colors shared by every yearly view |
+| `DetailDialog` | `ui/budgets/year/AnnualPlanComponents.kt` | Tap-to-open breakdown of label/value lines, used instead of hover tooltips |
+| `SpendLegend`, `MonthStrip`, `MonthBars`, `SpendProgressBar` | `ui/budgets/year/AnnualPlanComponents.kt` | Year-to-date spending against plan, per month and in total |
+| `MonthStripScroller`, `MonthTileModel` | `ui/budgets/year/AnnualPlanComponents.kt` | Sideways, edge-to-edge strip of month tiles opened on the current month |
+| `PlanDetails`, `MonthResults`, `YearMeter`, `YearProgressBar`, `PaceChip`, `AnnualChip` | `ui/budgets/year/AnnualPlanComponents.kt` | A category's yearly margin: what is available until December, pace and month results; `AnnualChip` is the tonal status pill |
+| `LeftBudgetSection` | `ui/budgets/year/AnnualPlanComponents.kt` | Money that left the budget in each closed month, as a month strip |
+| `BudgetAnnualCard` | `ui/budgets/year/BudgetAnnualCard.kt` | Yearly plan summary tiles at the top of the budgets list |
+| `AnnualRowBadge`, `AnnualRowDetails` | `ui/budgets/year/BudgetRowAnnualComponents.kt` | Alert badge on a budget category row and the year section of a budget category |
+| `YearPlanContent` | `ui/budgets/year/YearPlanContent.kt` | The full-screen "Plan the year" editor: margins, surplus destinations and balance moves of a year |
 
 Before creating a new component, check this list and the `ui/common` package for an existing pattern. Extend a shared component when the behavior is genuinely common; keep feature-specific layout in the feature's Content composable.
 

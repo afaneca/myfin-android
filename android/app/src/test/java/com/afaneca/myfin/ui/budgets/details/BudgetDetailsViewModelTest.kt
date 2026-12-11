@@ -1,6 +1,8 @@
 package com.afaneca.myfin.ui.budgets.details
 
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.usecase.GetBudgetAnnualRowsUseCase
+import com.afaneca.myfin.testing.FakeAnnualPlanGateway
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.model.Budget
 import com.afaneca.myfin.domain.model.BudgetCategory
@@ -126,6 +128,7 @@ class BudgetDetailsViewModelTest {
         getBudgetDetailsUseCase = GetBudgetDetailsUseCase(gateway),
         updateBudgetDescriptionUseCase = UpdateBudgetDescriptionUseCase(gateway),
         updateBudgetStatusUseCase = UpdateBudgetStatusUseCase(gateway),
+        getBudgetAnnualRowsUseCase = GetBudgetAnnualRowsUseCase(FakeAnnualPlanGateway()),
     )
 
     private class FakeBudgetGateway(

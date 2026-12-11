@@ -18,6 +18,8 @@ data class AttemptLoginResponseDto(
     val accounts: List<UserAccountDto>?,
     @Json(name = "currency")
     val currency: String?,
+    @Json(name = "annual_planning_enabled")
+    val annualPlanningEnabled: Boolean? = null,
 )
 
 fun AttemptLoginResponseDto.toDomain(): LoginResult {
@@ -39,5 +41,6 @@ fun AttemptLoginResponseDto.toDomain(): LoginResult {
             )
         } ?: emptyList(),
         currency = currency ?: "EUR",
+        annualPlanningEnabled = annualPlanningEnabled,
     )
 }

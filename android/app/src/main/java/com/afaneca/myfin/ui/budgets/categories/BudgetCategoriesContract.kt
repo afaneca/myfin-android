@@ -1,6 +1,7 @@
 package com.afaneca.myfin.ui.budgets.categories
 
 import androidx.annotation.StringRes
+import com.afaneca.myfin.domain.model.BudgetAnnualRows
 import com.afaneca.myfin.domain.model.BudgetCategory
 import com.afaneca.myfin.domain.model.BudgetDetails
 import java.math.BigDecimal
@@ -23,6 +24,8 @@ object BudgetCategoriesContract {
         val showExpenses: Boolean = true,
         val filter: BudgetCategoryFilter = BudgetCategoryFilter.ALL,
         val categoryDetails: CategoryDetailsState? = null,
+        /** Yearly plan per category of this month; null when annual planning is off. */
+        val annualRows: BudgetAnnualRows? = null,
     ) {
         val visibleCategories: List<BudgetCategory>
             get() {

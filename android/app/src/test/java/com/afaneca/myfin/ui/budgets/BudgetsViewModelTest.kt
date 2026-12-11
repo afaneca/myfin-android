@@ -138,4 +138,60 @@ class BudgetsViewModelTest {
         vm.triggerEvent(BudgetsContract.Event.ToolbarSettingsClicked)
         assertEquals(listOf(BudgetsContract.Effect.OpenNavigationDrawer, BudgetsContract.Effect.GoToSettings), effects)
     }
+
+    @Test fun yearlyCardStaysHiddenOnServersWithoutAnnualPlanning() = runTest {
+        val annual = com.afaneca.myfin.testing.FakeAnnualPlanGateway()
+        val vm = FakeBudgetGateway().listViewModel(annual)
+        vm.triggerEvent(BudgetsContract.Event.Init)
+        runCurrent()
+        assertFalse(vm.mainState.value.isYearToDateAvailable)
+        assertNull(vm.mainState.value.annualPlan)
+        assertTrue(annual.summaryRequests.isEmpty())
+    }
+
+    @Test fun yearToDateFollowsTheAnnualPlanningSwitch() = runTest {
+        val annual = com.afaneca.myfin.testing.FakeAnnualPlanGateway().apply {
+            planningEnabled = false
+            overview = { Result.Success(AnnualPlanOverview(it, true, com.afaneca.myfin.testing.annualPlanDetails())) }
+        }
+        val vm = FakeBudgetGateway().listViewModel(annual)
+        vm.triggerEvent(BudgetsContract.Event.Init)
+        runCurrent()
+        assertFalse(vm.mainState.value.isYearToDateAvailable)
+        assertNull(vm.mainState.value.annualPlan)
+
+        // Switched on in settings, then back to the list
+        annual.planningEnabled = true
+        vm.triggerEvent(BudgetsContract.Event.Init)
+        runCurrent()
+        assertTrue(vm.mainState.value.isYearToDateAvailable)
+        assertNotNull(vm.mainState.value.annualPlan)
+
+        annual.planningEnabled = false
+        vm.triggerEvent(BudgetsContract.Event.Init)
+        runCurrent()
+        assertFalse(vm.mainState.value.isYearToDateAvailable)
+        assertNull(vm.mainState.value.annualPlan)
+    }
+
+    @Test fun yearlyCardLoadsThePlanAndSwitchesYears() = runTest {
+        val annual = com.afaneca.myfin.testing.FakeAnnualPlanGateway().apply {
+            planningEnabled = true
+            overview = { Result.Success(AnnualPlanOverview(it, true, com.afaneca.myfin.testing.annualPlanDetails())) }
+        }
+        val vm = FakeBudgetGateway().listViewModel(annual)
+        val effects = captureEffects(vm.effect)
+        vm.triggerEvent(BudgetsContract.Event.Init)
+        runCurrent()
+        val year = vm.mainState.value.annualYear
+        assertTrue(vm.mainState.value.isYearToDateAvailable)
+        assertEquals("Car", vm.mainState.value.annualCategoryNames[1])
+
+        vm.triggerEvent(BudgetsContract.Event.AnnualPreviousYearClicked)
+        runCurrent()
+        vm.triggerEvent(BudgetsContract.Event.AnnualOpenYearClicked)
+        runCurrent()
+        assertEquals(year - 1, vm.mainState.value.annualYear)
+        assertEquals(listOf(BudgetsContract.Effect.GoToBudgetYear(year - 1)), effects)
+    }
 }

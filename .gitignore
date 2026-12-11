@@ -40,6 +40,8 @@ android/.idea/*
 **/.codex/
 .agents/
 **/.agents/
+**/.claude/settings.local.json
+**/CLAUDE.local.md
 /.scratch/
 **/gradle/gradle-daemon-jvm.properties
 
