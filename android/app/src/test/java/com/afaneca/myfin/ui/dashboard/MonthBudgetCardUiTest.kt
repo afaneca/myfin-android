@@ -48,6 +48,13 @@ class MonthBudgetCardUiTest : ComposeFlowTest() {
         compose.runOnIdle { assertEquals(listOf("create"), clicks) }
     }
 
+    @Test fun spendingWithNothingPlannedShowsNoBudgetInsteadOfOverBudget() {
+        card(planned = "0", spent = "75")
+
+        compose.onNodeWithText("No budget for December").assertIsDisplayed()
+        compose.onNodeWithText("Over budget by", useUnmergedTree = true).assertDoesNotExist()
+    }
+
     @Test @Config(qualifiers = "pt-rPT") fun portugueseUsesTheMonthNameInsideTheSentence() {
         card(planned = "1850", spent = "1214.35", daysLeft = 1)
 

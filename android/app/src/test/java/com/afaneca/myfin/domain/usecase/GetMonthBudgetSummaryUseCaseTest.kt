@@ -83,6 +83,18 @@ class GetMonthBudgetSummaryUseCaseTest {
         )
     }
 
+    @Test fun spendingWithNothingPlannedMeansThereIsNoBudget() = runTest {
+        val summary = summaryOf(
+            monthlyCategory(planned = "0", spent = "75"),
+            monthlyCategory(planned = "50", spent = "10", excluded = true),
+        )
+
+        assertEquals("75", summary.spent.toPlainString())
+        assertFalse(summary.hasBudget)
+        assertFalse(summary.isOverBudget)
+        assertNull(summary.availablePerDay)
+    }
+
     @Test fun budgetIdComesFromTheBudgetOfThatMonthAndYear() = runTest {
         budgets.pageResponse = {
             Result.Success(

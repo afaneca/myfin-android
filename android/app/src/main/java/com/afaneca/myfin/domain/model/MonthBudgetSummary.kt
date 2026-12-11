@@ -11,11 +11,12 @@ data class MonthBudgetSummary(
     val spent: BigDecimal,
     val budgetId: Int? = null,
 ) {
+    /** Spending alone does not make a budget: something has to be planned. */
     val hasBudget: Boolean
-        get() = planned.signum() != 0 || spent.signum() != 0
+        get() = planned.signum() > 0
 
     val isOverBudget: Boolean
-        get() = spent > planned
+        get() = hasBudget && spent > planned
 
     /** Negative when over budget. */
     val remaining: BigDecimal
@@ -25,13 +26,13 @@ data class MonthBudgetSummary(
     val spentFraction: Float
         get() = when {
             isOverBudget -> 1f
-            planned.signum() <= 0 -> 0f
+            !hasBudget -> 0f
             else -> (spent.toFloat() / planned.toFloat()).coerceIn(0f, 1f)
         }
 
-    /** Null when over budget or on the last day of the month. */
+    /** Null without a budget, when over budget or on the last day of the month. */
     val availablePerDay: BigDecimal?
-        get() = if (isOverBudget || daysLeft <= 0) {
+        get() = if (!hasBudget || isOverBudget || daysLeft <= 0) {
             null
         } else {
             remaining.divide(daysLeft.toBigDecimal(), 2, RoundingMode.DOWN)
