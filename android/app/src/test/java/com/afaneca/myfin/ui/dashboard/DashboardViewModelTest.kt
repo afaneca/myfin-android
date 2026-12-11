@@ -63,9 +63,11 @@ class DashboardViewModelTest {
         assertFalse(vm.mainState.value.isLoading)
         assertEquals(2, vm.mainState.value.accountCount)
         assertNull(vm.mainState.value.monthBudget)
+        assertTrue(vm.mainState.value.isFirstMonthBudgetLoad)
 
         pending.complete(Result.Success(emptyList()))
         runCurrent()
+        assertFalse(vm.mainState.value.isFirstMonthBudgetLoad)
         assertFalse(vm.mainState.value.monthBudget!!.hasBudget)
     }
 
@@ -77,6 +79,7 @@ class DashboardViewModelTest {
         runCurrent()
 
         assertNull(vm.mainState.value.monthBudget)
+        assertFalse(vm.mainState.value.isFirstMonthBudgetLoad)
         assertFalse(vm.mainState.value.isLoading)
         assertEquals(2, vm.mainState.value.recentTransactions.size)
         assertTrue(effects.isEmpty())

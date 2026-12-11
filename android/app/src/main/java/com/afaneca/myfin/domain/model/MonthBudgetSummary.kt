@@ -1,7 +1,6 @@
 package com.afaneca.myfin.domain.model
 
 import java.math.BigDecimal
-import java.math.RoundingMode
 
 data class MonthBudgetSummary(
     val month: Int,
@@ -28,13 +27,5 @@ data class MonthBudgetSummary(
             isOverBudget -> 1f
             !hasBudget -> 0f
             else -> (spent.toFloat() / planned.toFloat()).coerceIn(0f, 1f)
-        }
-
-    /** Null without a budget, when over budget or on the last day of the month. */
-    val availablePerDay: BigDecimal?
-        get() = if (!hasBudget || isOverBudget || daysLeft <= 0) {
-            null
-        } else {
-            remaining.divide(daysLeft.toBigDecimal(), 2, RoundingMode.DOWN)
         }
 }

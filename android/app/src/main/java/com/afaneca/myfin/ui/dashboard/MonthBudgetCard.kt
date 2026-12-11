@@ -1,21 +1,17 @@
 package com.afaneca.myfin.ui.dashboard
 
 import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,24 +20,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.MonthBudgetSummary
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.appLocale
-import com.afaneca.myfin.ui.utils.formatLocalizedCurrency
 import com.afaneca.myfin.ui.utils.formatLocalizedCurrencyParts
 import com.afaneca.myfin.ui.utils.monthDisplayName
 import java.math.BigDecimal
@@ -56,24 +48,32 @@ internal fun MonthBudgetCard(
 ) {
     val monthName = monthDisplayName(summary.month, appLocale())
     val shape = MaterialTheme.shapes.extraLarge
-    val color = MaterialTheme.colorScheme.surfaceContainerLow
-    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val containerColor = if (summary.isOverBudget) {
+        MaterialTheme.colorScheme.errorContainer
+    } else {
+        MaterialTheme.colorScheme.primaryContainer
+    }
 
     if (summary.hasBudget) {
-        Surface(
-            onClick = onClick,
-            modifier = modifier,
-            shape = shape,
-            color = color,
-            border = border,
-        ) {
+        Surface(onClick = onClick, modifier = modifier, shape = shape, color = containerColor) {
             MonthBudgetOverview(summary = summary, monthName = monthName, currency = currency)
         }
     } else {
-        Surface(modifier = modifier, shape = shape, color = color, border = border) {
+        Surface(modifier = modifier, shape = shape, color = containerColor) {
             NoMonthBudget(monthName = monthName, onGoToBudgetsClick = onGoToBudgetsClick)
         }
     }
+}
+
+/** Holds the card's place on first load so the content below does not jump when it arrives. */
+@Composable
+internal fun MonthBudgetCardPlaceholder(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.height(244.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        content = {},
+    )
 }
 
 @Composable
@@ -82,11 +82,9 @@ private fun MonthBudgetOverview(
     monthName: String,
     currency: String,
 ) {
-    val accent = if (summary.isOverBudget) {
-        MaterialTheme.colorScheme.error
-    } else {
-        MaterialTheme.colorScheme.secondary
-    }
+    val isOverBudget = summary.isOverBudget
+    val accent = with(MaterialTheme.colorScheme) { if (isOverBudget) error else primary }
+    val onAccent = with(MaterialTheme.colorScheme) { if (isOverBudget) onError else onPrimary }
 
     Column(
         modifier = Modifier
@@ -94,33 +92,43 @@ private fun MonthBudgetOverview(
             .padding(LocalSpacing.current.large),
         verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.medium),
     ) {
-        MonthBudgetHeader(monthName = monthName, daysLeft = summary.daysLeft, accent = accent)
+        DashboardCardHeader(
+            icon = R.drawable.dashboard_24,
+            iconContainerColor = accent,
+            iconColor = onAccent,
+            title = stringResource(R.string.dashboard_month_budget_title, monthName),
+            subtitle = daysLeftLabel(summary.daysLeft),
+            subtitleColor = mutedContentColor(),
+        )
         Column {
             Text(
                 text = stringResource(
-                    if (summary.isOverBudget) {
+                    if (isOverBudget) {
                         R.string.dashboard_month_budget_over_by
                     } else {
                         R.string.dashboard_month_budget_left_to_spend
                     },
                 ),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = mutedContentColor(),
             )
             CurrencyAmount(
                 value = summary.remaining.abs().formatLocalizedCurrencyParts(currency),
-                style = MaterialTheme.typography.headlineMedium,
-                color = if (summary.isOverBudget) accent else MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontSize = 40.sp,
+                    lineHeight = 46.sp,
+                ),
+                color = LocalContentColor.current,
             )
         }
         LinearProgressIndicator(
             progress = { summary.spentFraction },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp)),
+                .height(10.dp)
+                .clip(RoundedCornerShape(5.dp)),
             color = accent,
-            trackColor = accent.copy(alpha = 0.18f),
+            trackColor = accent.copy(alpha = 0.24f),
             // Round caps would leave a notch between the bar and the track.
             strokeCap = StrokeCap.Butt,
             gapSize = 0.dp,
@@ -145,59 +153,18 @@ private fun MonthBudgetOverview(
                 horizontalAlignment = Alignment.End,
             )
         }
-        summary.availablePerDay?.let { perDay ->
-            PerDayHint(amount = perDay.formatLocalizedCurrency(currency), monthName = monthName)
-        }
     }
 }
 
 @Composable
-private fun MonthBudgetHeader(
-    monthName: String,
-    daysLeft: Int,
-    accent: Color,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .background(accent.copy(alpha = 0.18f), MaterialTheme.shapes.medium),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.dashboard_24),
-                contentDescription = null,
-                tint = accent,
-            )
-        }
-        Spacer(modifier = Modifier.width(LocalSpacing.current.small))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.dashboard_month_budget_title, monthName),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = if (daysLeft > 0) {
-                    pluralStringResource(
-                        R.plurals.dashboard_month_budget_days_left,
-                        daysLeft,
-                        daysLeft,
-                    )
-                } else {
-                    stringResource(R.string.dashboard_month_budget_last_day)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Icon(
-            painter = painterResource(R.drawable.expand_more_24),
-            contentDescription = null,
-            modifier = Modifier.size(24.dp).rotate(-90f),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+private fun daysLeftLabel(daysLeft: Int): String = if (daysLeft > 0) {
+    pluralStringResource(R.plurals.dashboard_month_budget_days_left, daysLeft, daysLeft)
+} else {
+    stringResource(R.string.dashboard_month_budget_last_day)
 }
+
+@Composable
+private fun mutedContentColor(): Color = LocalContentColor.current.copy(alpha = 0.78f)
 
 @Composable
 private fun MonthBudgetTotal(
@@ -211,39 +178,12 @@ private fun MonthBudgetTotal(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = mutedContentColor(),
         )
         CurrencyAmount(
             value = value.formatLocalizedCurrencyParts(currency),
             style = MaterialTheme.typography.titleMedium,
-        )
-    }
-}
-
-@Composable
-private fun PerDayHint(amount: String, monthName: String) {
-    val text = stringResource(R.string.dashboard_month_budget_per_day, amount, monthName)
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Text(
-            text = buildAnnotatedString {
-                append(text)
-                val start = text.indexOf(amount)
-                if (start >= 0) {
-                    addStyle(
-                        style = SpanStyle(fontWeight = FontWeight.SemiBold),
-                        start = start,
-                        end = start + amount.length,
-                    )
-                }
-            },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            style = MaterialTheme.typography.bodyMedium,
+            color = LocalContentColor.current,
         )
     }
 }
@@ -261,7 +201,6 @@ private fun NoMonthBudget(monthName: String, onGoToBudgetsClick: () -> Unit) {
             painter = painterResource(R.drawable.dashboard_24),
             contentDescription = null,
             modifier = Modifier.size(28.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = stringResource(R.string.dashboard_month_budget_empty_title, monthName),
@@ -271,7 +210,7 @@ private fun NoMonthBudget(monthName: String, onGoToBudgetsClick: () -> Unit) {
         Text(
             text = stringResource(R.string.dashboard_month_budget_empty_body),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = mutedContentColor(),
             textAlign = TextAlign.Center,
         )
         TextButton(onClick = onGoToBudgetsClick) {

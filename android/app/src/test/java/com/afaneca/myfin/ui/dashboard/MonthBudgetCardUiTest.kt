@@ -14,30 +14,27 @@ import org.robolectric.annotation.Config
 class MonthBudgetCardUiTest : ComposeFlowTest() {
     private val clicks = mutableListOf<String>()
 
-    @Test fun onTrackShowsWhatIsLeftAndTheDailyAmount() {
+    @Test fun onTrackShowsWhatIsLeftAndOpensTheBudget() {
         card(planned = "1850", spent = "1214.35")
 
-        listOf("December budget", "20 days left", "Left to spend", "€635.65", "€1,214.35", "€1,850.00",
-            "€31.78 a day until the end of December").forEach { text ->
+        listOf("December budget", "20 days left", "Left to spend", "€635.65", "€1,214.35", "€1,850.00").forEach { text ->
             compose.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed()
         }
         compose.onNode(hasText("December budget") and hasClickAction()).performClick()
         compose.runOnIdle { assertEquals(listOf("budget"), clicks) }
     }
 
-    @Test fun overBudgetShowsTheOverrunWithoutADailyAmount() {
+    @Test fun overBudgetShowsTheOverrun() {
         card(planned = "1850", spent = "1986.20")
 
         compose.onNodeWithText("Over budget by", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("€136.20", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("a day until", substring = true, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test fun lastDayOfTheMonthReplacesTheDayCount() {
         card(planned = "1850", spent = "1214.35", daysLeft = 0)
 
         compose.onNodeWithText("Last day of the month", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("a day until", substring = true, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test fun noBudgetLinksToTheBudgetsList() {

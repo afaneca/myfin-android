@@ -109,7 +109,6 @@
     <string name="no_description">No description</string>
     <string name="no_transactions">No transactions</string>
     <string name="shortcut_add_transaction">Add a transaction</string>
-    <string name="shortcut_budgets">Track my budgets</string>
     <string name="shortcut_accounts">Consult my accounts</string>
     <string name="essential">Essential</string>
     <string name="description">Description</string>
@@ -187,7 +186,6 @@
     <string name="account_delete_message">Remove %1$s? This cannot be undone.</string>
     <string name="account_edit_action">Edit</string>
     <string name="account_remove_action">Remove</string>
-    <string name="dashboard_balance_overview">Balance overview</string>
     <string name="dashboard_recent_activity">Recent activity</string>
     <string name="dashboard_view_all">View all</string>
     <string name="dashboard_across_accounts">Across all accounts</string>
@@ -203,7 +201,6 @@
     <string name="dashboard_month_budget_over_by">Over budget by</string>
     <string name="dashboard_month_budget_spent">Spent</string>
     <string name="dashboard_month_budget_planned">Planned</string>
-    <string name="dashboard_month_budget_per_day">%1$s a day until the end of %2$s</string>
     <string name="dashboard_month_budget_empty_title">No budget for %1$s</string>
     <string name="dashboard_month_budget_empty_body">Plan this month’s spending to see how much is left.</string>
     <string name="dashboard_month_budget_go_to_budgets">Go to budgets</string>

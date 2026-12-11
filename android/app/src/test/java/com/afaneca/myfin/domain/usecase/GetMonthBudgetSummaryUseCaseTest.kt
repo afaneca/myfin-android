@@ -37,18 +37,9 @@ class GetMonthBudgetSummaryUseCaseTest {
         assertEquals(0.3f, summary.spentFraction, 0.001f)
     }
 
-    @Test fun dailyAmountIsRoundedDownOverTheRemainingDays() = runTest {
-        val summary = summaryOf(monthlyCategory(planned = "100", spent = "0"), day = 25)
-
-        assertEquals(6, summary.daysLeft)
-        assertEquals("16.66", summary.availablePerDay?.toPlainString())
-    }
-
-    @Test fun lastDayOfTheMonthHasNoDailyAmount() = runTest {
-        val summary = summaryOf(monthlyCategory(planned = "100", spent = "0"), day = 31)
-
-        assertEquals(0, summary.daysLeft)
-        assertNull(summary.availablePerDay)
+    @Test fun daysLeftExcludeToday() = runTest {
+        assertEquals(6, summaryOf(day = 25).daysLeft)
+        assertEquals(0, summaryOf(day = 31).daysLeft)
     }
 
     @Test fun daysLeftAccountForLeapYears() = runTest {
@@ -63,7 +54,6 @@ class GetMonthBudgetSummaryUseCaseTest {
         assertTrue(summary.isOverBudget)
         assertEquals("-30", summary.remaining.toPlainString())
         assertEquals(1f, summary.spentFraction)
-        assertNull(summary.availablePerDay)
     }
 
     @Test fun spendingExactlyThePlanIsNotOverBudget() = runTest {
@@ -92,7 +82,6 @@ class GetMonthBudgetSummaryUseCaseTest {
         assertEquals("75", summary.spent.toPlainString())
         assertFalse(summary.hasBudget)
         assertFalse(summary.isOverBudget)
-        assertNull(summary.availablePerDay)
     }
 
     @Test fun budgetIdComesFromTheBudgetOfThatMonthAndYear() = runTest {

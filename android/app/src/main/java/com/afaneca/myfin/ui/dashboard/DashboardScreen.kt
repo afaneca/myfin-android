@@ -48,24 +48,24 @@ fun DashboardScreen(
         viewModel.triggerEvent(DashboardContract.Event.ToolbarSettingsClicked)
     }
 
-    fun onAddTransactionShortcutClicked() {
-        viewModel.triggerEvent(DashboardContract.Event.AddTransactionShortcutClicked)
+    fun onAddTransactionClicked() {
+        viewModel.triggerEvent(DashboardContract.Event.AddTransactionClicked)
     }
 
-    fun onAccountsShortcutClicked() {
-        viewModel.triggerEvent(DashboardContract.Event.AccountsShortcutClicked)
+    fun onAccountsClicked() {
+        viewModel.triggerEvent(DashboardContract.Event.AccountsClicked)
     }
 
-    fun onBudgetsShortcutClicked() {
-        viewModel.triggerEvent(DashboardContract.Event.BudgetsShortcutClicked)
+    fun onBudgetsClicked() {
+        viewModel.triggerEvent(DashboardContract.Event.BudgetsClicked)
     }
 
     fun onMonthBudgetClicked() {
         viewModel.triggerEvent(DashboardContract.Event.MonthBudgetClicked)
     }
 
-    fun onTransactionsShortcutClicked() {
-        viewModel.triggerEvent(DashboardContract.Event.TransactionsShortcutClicked)
+    fun onTransactionsClicked() {
+        viewModel.triggerEvent(DashboardContract.Event.TransactionsClicked)
     }
 
     suspend fun showGenericError(@StringRes errorMessage: Int? = null) {
@@ -114,13 +114,12 @@ fun DashboardScreen(
             contentPadding = padding,
             modifier = Modifier
                 .consumeWindowInsets(padding),
-            onAddTransactionShortcutClicked = ::onAddTransactionShortcutClicked,
-            onAccountsShortcutClicked = ::onAccountsShortcutClicked,
-            onBudgetsShortcutClicked = ::onBudgetsShortcutClicked,
+            onAddTransactionClicked = ::onAddTransactionClicked,
+            onAccountsClicked = ::onAccountsClicked,
+            onBudgetsClicked = ::onBudgetsClicked,
             onMonthBudgetClicked = ::onMonthBudgetClicked,
-            onTransactionsShortcutClicked = ::onTransactionsShortcutClicked,
+            onTransactionsClicked = ::onTransactionsClicked,
             onRefresh = { viewModel.triggerEvent(DashboardContract.Event.Refresh) },
-            onTransactionsClicked = ::onTransactionsShortcutClicked,
         )
     }
 }

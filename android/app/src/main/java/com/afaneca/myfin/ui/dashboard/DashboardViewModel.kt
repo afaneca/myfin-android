@@ -54,16 +54,16 @@ class DashboardViewModel @Inject constructor(
             DashboardContract.Event.ToolbarSettingsClicked -> {
                 _effect.tryEmit(DashboardContract.Effect.GoToSettings)
             }
-            DashboardContract.Event.AddTransactionShortcutClicked -> {
+            DashboardContract.Event.AddTransactionClicked -> {
                 _effect.tryEmit(DashboardContract.Effect.GoToAddTransaction)
             }
-            DashboardContract.Event.TransactionsShortcutClicked -> {
+            DashboardContract.Event.TransactionsClicked -> {
                 _effect.tryEmit(DashboardContract.Effect.GoToTransactions)
             }
-            DashboardContract.Event.AccountsShortcutClicked -> {
+            DashboardContract.Event.AccountsClicked -> {
                 _effect.tryEmit(DashboardContract.Effect.GoToAccounts)
             }
-            DashboardContract.Event.BudgetsShortcutClicked -> {
+            DashboardContract.Event.BudgetsClicked -> {
                 _effect.tryEmit(DashboardContract.Effect.GoToBudgets)
             }
             DashboardContract.Event.MonthBudgetClicked -> {
@@ -148,8 +148,14 @@ class DashboardViewModel @Inject constructor(
                 year = today.get(Calendar.YEAR),
             ),
         )
-        if (result is Result.Success) {
-            _mainState.update { it.copy(monthBudget = result.data) }
+        _mainState.update { state ->
+            state.copy(
+                isFirstMonthBudgetLoad = false,
+                monthBudget = when (result) {
+                    is Result.Success -> result.data
+                    is Result.Error -> state.monthBudget
+                },
+            )
         }
         result.isSuccess()
     }

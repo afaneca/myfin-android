@@ -23,6 +23,7 @@ object DashboardContract {
         val accountCount: Int = 0,
         val recentTransactions: List<Transaction> = emptyList(),
         val monthBudget: MonthBudgetSummary? = null,
+        val isFirstMonthBudgetLoad: Boolean = true,
     )
 
     sealed interface Event {
@@ -30,10 +31,10 @@ object DashboardContract {
         data object Refresh : Event
         data object NavigationIconClicked : Event
         data object ToolbarSettingsClicked : Event
-        data object AddTransactionShortcutClicked : Event
-        data object TransactionsShortcutClicked : Event
-        data object AccountsShortcutClicked : Event
-        data object BudgetsShortcutClicked : Event
+        data object AddTransactionClicked : Event
+        data object TransactionsClicked : Event
+        data object AccountsClicked : Event
+        data object BudgetsClicked : Event
         data object MonthBudgetClicked : Event
     }
 
