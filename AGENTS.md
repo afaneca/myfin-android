@@ -10,6 +10,14 @@ This repository is public. Treat every tracked file, generated artifact, command
 - Do not print secret values while investigating. Report only the filename and a redacted category, then stop and ask before rotating credentials or rewriting history.
 - Before adding a generated or IDE-owned file, verify that it is deterministic, portable, and intentionally useful to every contributor.
 
+## Git workflow
+
+The repo uses GitHub flow: `main` is the only long-lived branch.
+
+- Create branches from `origin/main` without upstream tracking, e.g. `git fetch && git switch --no-track -c feature/short-slug origin/main`. Name them `<issue id>-slug` when there is an issue, otherwise `feature/...`, `fix/...` or `chore/...`.
+- Open pull requests against `main`. The `Unit tests` and `UI tests` checks must pass before merging.
+- Merging does not release anything. Releases run manually from `main`; see docs/ANDROID_RELEASES.md.
+
 ## Repository layout
 
 - The Android project is under `android/`.
