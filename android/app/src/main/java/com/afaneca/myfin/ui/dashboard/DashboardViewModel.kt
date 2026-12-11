@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.usecase.GetAccountsUseCase
+import com.afaneca.myfin.domain.usecase.GetMonthBudgetSummaryUseCase
 import com.afaneca.myfin.domain.usecase.GetTransactionListByPageUseCase
 import com.afaneca.myfin.domain.usecase.ObserveBalanceDigestUseCase
 import com.afaneca.myfin.ui.common.EffectMutableSharedFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -16,12 +18,14 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Calendar
 import javax.inject.Inject
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     private val getAccountsUseCase: GetAccountsUseCase,
     private val getTransactionListByPageUseCase: GetTransactionListByPageUseCase,
+    private val getMonthBudgetSummaryUseCase: GetMonthBudgetSummaryUseCase,
     observeBalanceDigestUseCase: ObserveBalanceDigestUseCase,
 ) : ViewModel(), DashboardContract.ViewModel {
     private val _mainState = MutableStateFlow(DashboardContract.MainState())
@@ -62,6 +66,16 @@ class DashboardViewModel @Inject constructor(
             DashboardContract.Event.BudgetsShortcutClicked -> {
                 _effect.tryEmit(DashboardContract.Effect.GoToBudgets)
             }
+            DashboardContract.Event.MonthBudgetClicked -> {
+                val budgetId = mainState.value.monthBudget?.budgetId
+                _effect.tryEmit(
+                    if (budgetId != null) {
+                        DashboardContract.Effect.GoToBudgetDetails(budgetId)
+                    } else {
+                        DashboardContract.Effect.GoToBudgets
+                    },
+                )
+            }
         }
     }
 
@@ -82,6 +96,7 @@ class DashboardViewModel @Inject constructor(
             )
         }
 
+        val monthBudgetLoaded = loadMonthBudgetAsync()
         val accountsResult = async { getAccountsUseCase(Unit) }
         val transactionsResult = async {
             getTransactionListByPageUseCase(
@@ -99,7 +114,6 @@ class DashboardViewModel @Inject constructor(
         _mainState.update { state ->
             state.copy(
                 isLoading = false,
-                isRefreshing = false,
                 accountCount = when (accounts) {
                     is Result.Success -> accounts.data.size
                     is Result.Error -> state.accountCount
@@ -114,6 +128,30 @@ class DashboardViewModel @Inject constructor(
         if (hasError) {
             _effect.tryEmit(DashboardContract.Effect.ShowGenericError())
         }
+
+        // The budget card loads on its own so it never holds back the rest of the dashboard.
+        val isMonthBudgetLoaded = monthBudgetLoaded.await()
+        if (showRefreshIndicator) {
+            _mainState.update { it.copy(isRefreshing = false) }
+            if (!isMonthBudgetLoaded && !hasError) {
+                _effect.tryEmit(DashboardContract.Effect.ShowGenericError())
+            }
+        }
+    }
+
+    private fun loadMonthBudgetAsync(): Deferred<Boolean> = viewModelScope.async {
+        val today = Calendar.getInstance()
+        val result = getMonthBudgetSummaryUseCase(
+            GetMonthBudgetSummaryUseCase.Params(
+                day = today.get(Calendar.DAY_OF_MONTH),
+                month = today.get(Calendar.MONTH) + 1,
+                year = today.get(Calendar.YEAR),
+            ),
+        )
+        if (result is Result.Success) {
+            _mainState.update { it.copy(monthBudget = result.data) }
+        }
+        result.isSuccess()
     }
 
     private companion object {

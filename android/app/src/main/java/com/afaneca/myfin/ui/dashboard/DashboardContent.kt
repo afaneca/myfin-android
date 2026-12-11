@@ -72,6 +72,7 @@ fun DashboardContent(
     onTransactionsShortcutClicked: () -> Unit = {},
     onAccountsShortcutClicked: () -> Unit = {},
     onBudgetsShortcutClicked: () -> Unit = {},
+    onMonthBudgetClicked: () -> Unit = {},
     onTransactionsClicked: () -> Unit = {},
     onRefresh: () -> Unit = {},
 ) {
@@ -122,6 +123,19 @@ fun DashboardContent(
                     accountCount = uiState.accountCount,
                     onClick = onAccountsShortcutClicked,
                 )
+            }
+            uiState.monthBudget?.let { monthBudget ->
+                item(key = "dashboard-month-budget") {
+                    MonthBudgetCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = spacing.large),
+                        summary = monthBudget,
+                        currency = uiState.balanceDigest.currency,
+                        onClick = onMonthBudgetClicked,
+                        onCreateBudgetClick = onBudgetsShortcutClicked,
+                    )
+                }
             }
             item {
                 BalanceBreakdown(digest = uiState.balanceDigest)
@@ -556,7 +570,7 @@ private data class Quadruple<A, B, C, D>(
 )
 
 @Composable
-private fun CurrencyAmount(
+internal fun CurrencyAmount(
     value: FormattedCurrency,
     style: androidx.compose.ui.text.TextStyle,
     color: Color = MaterialTheme.colorScheme.onSurface,

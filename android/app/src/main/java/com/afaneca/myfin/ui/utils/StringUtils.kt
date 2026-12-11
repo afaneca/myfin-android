@@ -6,8 +6,10 @@ import androidx.core.os.ConfigurationCompat
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Currency
 import java.util.Date
+import java.util.GregorianCalendar
 import java.util.Locale
 import java.util.TimeZone
 
@@ -117,6 +119,12 @@ fun Long.toDisplayDate(
     formatter.timeZone = timeZone
     return formatter.format(Date(this * 1000))
 }
+
+/** Month name as it reads on its own or inside a sentence. [month] is 1-based. */
+fun monthDisplayName(month: Int, locale: Locale = Locale.getDefault()): String =
+    SimpleDateFormat("LLLL", locale).format(
+        GregorianCalendar(2000, Calendar.JANUARY + month - 1, 1).time,
+    )
 
 @Composable
 fun appLocale(): Locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()

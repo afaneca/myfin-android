@@ -33,6 +33,7 @@ fun DashboardScreen(
     goToTransactions: () -> Unit,
     goToAccounts: () -> Unit,
     goToBudgets: () -> Unit,
+    goToBudgetDetails: (Int) -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -57,6 +58,10 @@ fun DashboardScreen(
 
     fun onBudgetsShortcutClicked() {
         viewModel.triggerEvent(DashboardContract.Event.BudgetsShortcutClicked)
+    }
+
+    fun onMonthBudgetClicked() {
+        viewModel.triggerEvent(DashboardContract.Event.MonthBudgetClicked)
     }
 
     fun onTransactionsShortcutClicked() {
@@ -86,6 +91,7 @@ fun DashboardScreen(
                     DashboardContract.Effect.GoToAccounts -> goToAccounts()
                     DashboardContract.Effect.GoToTransactions -> goToTransactions()
                     DashboardContract.Effect.GoToBudgets -> goToBudgets()
+                    is DashboardContract.Effect.GoToBudgetDetails -> goToBudgetDetails(effect.budgetId)
                 }
             }
     }
@@ -111,6 +117,7 @@ fun DashboardScreen(
             onAddTransactionShortcutClicked = ::onAddTransactionShortcutClicked,
             onAccountsShortcutClicked = ::onAccountsShortcutClicked,
             onBudgetsShortcutClicked = ::onBudgetsShortcutClicked,
+            onMonthBudgetClicked = ::onMonthBudgetClicked,
             onTransactionsShortcutClicked = ::onTransactionsShortcutClicked,
             onRefresh = { viewModel.triggerEvent(DashboardContract.Event.Refresh) },
             onTransactionsClicked = ::onTransactionsShortcutClicked,

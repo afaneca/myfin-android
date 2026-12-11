@@ -189,6 +189,21 @@
     <string name="dashboard_across_accounts">Todas as contas</string>
     <string name="dashboard_accounts_count">%1$d contas</string>
     <string name="dashboard_no_activity">A sua atividade recente aparecer&#225; aqui.</string>
+    <string name="dashboard_month_budget_title">Orçamento de %1$s</string>
+    <plurals name="dashboard_month_budget_days_left">
+        <item quantity="one">Falta %1$d dia</item>
+        <item quantity="many">Faltam %1$d dias</item>
+        <item quantity="other">Faltam %1$d dias</item>
+    </plurals>
+    <string name="dashboard_month_budget_last_day">Último dia do mês</string>
+    <string name="dashboard_month_budget_left_to_spend">Disponível para gastar</string>
+    <string name="dashboard_month_budget_over_by">Excedido em</string>
+    <string name="dashboard_month_budget_spent">Gasto</string>
+    <string name="dashboard_month_budget_planned">Planeado</string>
+    <string name="dashboard_month_budget_per_day">%1$s por dia até ao fim de %2$s</string>
+    <string name="dashboard_month_budget_empty_title">Sem orçamento para %1$s</string>
+    <string name="dashboard_month_budget_empty_body">Planeie os gastos deste mês para ver quanto lhe resta.</string>
+    <string name="dashboard_month_budget_create">Criar orçamento</string>
     <string name="budgets">Or&#231;amentos</string>
     <string name="clear">Limpar</string>
     <string name="budgets_toolbar_title">Or&#231;amentos</string>

@@ -193,6 +193,20 @@
     <string name="dashboard_across_accounts">Across all accounts</string>
     <string name="dashboard_accounts_count">%1$d accounts</string>
     <string name="dashboard_no_activity">Your latest activity will appear here.</string>
+    <string name="dashboard_month_budget_title">%1$s budget</string>
+    <plurals name="dashboard_month_budget_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="dashboard_month_budget_last_day">Last day of the month</string>
+    <string name="dashboard_month_budget_left_to_spend">Left to spend</string>
+    <string name="dashboard_month_budget_over_by">Over budget by</string>
+    <string name="dashboard_month_budget_spent">Spent</string>
+    <string name="dashboard_month_budget_planned">Planned</string>
+    <string name="dashboard_month_budget_per_day">%1$s a day until the end of %2$s</string>
+    <string name="dashboard_month_budget_empty_title">No budget for %1$s</string>
+    <string name="dashboard_month_budget_empty_body">Plan this month’s spending to see how much is left.</string>
+    <string name="dashboard_month_budget_create">Create budget</string>
     <string name="budgets">Budgets</string>
     <string name="clear">Clear</string>
     <string name="budgets_toolbar_title">Budgets</string>
