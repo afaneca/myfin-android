@@ -8,6 +8,7 @@ import com.afaneca.myfin.testing.yearSummaryCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.TimeZone
 
 class AnnualPlanCalculationsTest {
     @Test fun spendStatusUsesTwoPercentToleranceAndTwentyFivePercentForWayOver() {
@@ -161,7 +162,7 @@ class AnnualPlanCalculationsTest {
             leftBudgetMonths = listOf(LeftBudgetMonth(2, money("30"), listOf(CategoryAmount(8, money("30"))))),
         )
 
-        val activity = buildYearActivity(plan, listOf(AnnualPlanRoute(7, 1, 60)), java.time.ZoneOffset.UTC)
+        val activity = buildYearActivity(plan, listOf(AnnualPlanRoute(7, 1, 60)), TimeZone.getTimeZone("UTC"))
 
         assertEquals(
             listOf(
@@ -171,6 +172,25 @@ class AnnualPlanCalculationsTest {
             ),
             activity,
         )
+    }
+
+    @Test fun yearActivityTakesTheMonthOfAMoveFromTheTimeZone() {
+        // 2026-03-31 23:30 UTC, already April in Lisbon.
+        val car = annualPlanCategory(id = 1).copy(
+            account = AnnualPlanAccount(
+                margin = money("300"), keptSurplus = money("0"), overspent = money("0"), leftBudget = money("0"),
+                received = money("0"), routedOut = money("0"),
+                moves = listOf(AnnualPlanAccountMove(id = 5, categoryId = 2, amount = money("-100"), movedTimestamp = 1_774_999_800)),
+                thisMonthRemaining = money("0"), freeNow = money("0"),
+            ),
+        )
+        val plan = annualPlanDetails(categories = listOf(car))
+
+        fun monthIn(zone: String) =
+            buildYearActivity(plan, timeZone = TimeZone.getTimeZone(zone)).single { it.key == "move-5" }.month
+
+        assertEquals(3, monthIn("UTC"))
+        assertEquals(4, monthIn("Europe/Lisbon"))
     }
 
     @Test fun yearPlanBalanceNeedsSomethingPlanned() {

@@ -2,8 +2,8 @@ package com.afaneca.myfin.domain.model
 
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.time.Instant
-import java.time.ZoneId
+import java.util.Calendar
+import java.util.TimeZone
 
 /** How a category's spending compares with its plan; drives the five status colors. */
 enum class SpendStatus { NONE, UNDER, ON_PLAN, OVER, WAY_OVER }
@@ -284,6 +284,10 @@ data class YearActivityEntry(
     val categoryIds: List<Int> get() = listOfNotNull(sourceId, destinationId)
 }
 
+/** Month (1 to 12) of a time in seconds since the epoch. */
+private fun monthOf(timestamp: Long, timeZone: TimeZone): Int =
+    Calendar.getInstance(timeZone).apply { timeInMillis = timestamp * 1000 }.get(Calendar.MONTH) + 1
+
 /**
  * The year's activity from its plan, newest month first: what each rule sent, what left the budget and what was moved
  * by hand. A move shows on both of its categories, so only its outgoing side is used.
@@ -291,7 +295,7 @@ data class YearActivityEntry(
 fun buildYearActivity(
     plan: AnnualPlanDetails,
     routes: List<AnnualPlanRoute> = emptyList(),
-    zone: ZoneId = ZoneId.systemDefault(),
+    timeZone: TimeZone = TimeZone.getDefault(),
 ): List<YearActivityEntry> {
     val percentOf = routes.associate { (it.sourceCategoryId to it.destinationCategoryId) to it.percent }
     val entries = mutableListOf<YearActivityEntry>()
@@ -312,7 +316,7 @@ fun buildYearActivity(
         category.account?.moves.orEmpty().filter { it.amount.signum() < 0 }.forEach { move ->
             entries += YearActivityEntry(
                 key = "move-${move.id}",
-                month = if (move.movedTimestamp > 0) Instant.ofEpochSecond(move.movedTimestamp).atZone(zone).monthValue else 0,
+                month = if (move.movedTimestamp > 0) monthOf(move.movedTimestamp, timeZone) else 0,
                 type = YearActivityType.MOVE,
                 sourceId = category.id,
                 destinationId = move.categoryId,
