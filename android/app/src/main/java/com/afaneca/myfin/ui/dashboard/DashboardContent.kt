@@ -1,6 +1,7 @@
 package com.afaneca.myfin.ui.dashboard
 
 import android.content.res.Configuration
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,17 +10,21 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +34,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,10 +52,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.BalanceDigest
+import com.afaneca.myfin.domain.model.MonthBudgetSummary
 import com.afaneca.myfin.domain.model.Transaction
 import com.afaneca.myfin.domain.model.TransactionType
-import com.afaneca.myfin.ui.common.MFChip
-import com.afaneca.myfin.ui.common.MFHorizontalScrollRow
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.AppTheme
 import com.afaneca.myfin.ui.theme.LocalSpacing
@@ -60,7 +63,8 @@ import com.afaneca.myfin.ui.utils.SigningBehaviour
 import com.afaneca.myfin.ui.utils.formatLocalizedCurrency
 import com.afaneca.myfin.ui.utils.formatLocalizedCurrencyParts
 import com.afaneca.myfin.ui.utils.toLocalizedDisplayDate
-import java.math.BigDecimal
+
+private val FAB_SIZE = 56.dp
 
 @androidx.compose.material3.ExperimentalMaterial3Api
 @Composable
@@ -68,16 +72,17 @@ fun DashboardContent(
     uiState: DashboardContract.MainState,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
-    onAddTransactionShortcutClicked: () -> Unit = {},
-    onTransactionsShortcutClicked: () -> Unit = {},
-    onAccountsShortcutClicked: () -> Unit = {},
-    onBudgetsShortcutClicked: () -> Unit = {},
+    onAddTransactionClicked: () -> Unit = {},
+    onAccountsClicked: () -> Unit = {},
+    onBudgetsClicked: () -> Unit = {},
+    onMonthBudgetClicked: () -> Unit = {},
     onTransactionsClicked: () -> Unit = {},
     onRefresh: () -> Unit = {},
 ) {
     val loadingState = LocalLoadingState.current
     val spacing = LocalSpacing.current
     val layoutDirection = LocalLayoutDirection.current
+    val navigationBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     LaunchedEffect(uiState.isLoading) {
         loadingState.setLoading(uiState.isLoading)
@@ -95,36 +100,43 @@ fun DashboardContent(
                 start = contentPadding.calculateStartPadding(layoutDirection),
                 top = contentPadding.calculateTopPadding() + spacing.default,
                 end = contentPadding.calculateEndPadding(layoutDirection),
-                bottom = contentPadding.calculateBottomPadding() + spacing.larger3,
+                // Lets the last row scroll clear of the add button.
+                bottom = contentPadding.calculateBottomPadding() + navigationBarPadding +
+                    FAB_SIZE + spacing.larger3,
             ),
             verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.large),
         ) {
-            stickyHeader(key = "dashboard-quick-actions") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.background),
-                ) {
-                    QuickActions(
-                    onAddTransactionClicked = onAddTransactionShortcutClicked,
-                    onTransactionsClicked = onTransactionsShortcutClicked,
-                    onAccountsClicked = onAccountsShortcutClicked,
-                    onBudgetsClicked = onBudgetsShortcutClicked,
+            uiState.monthBudget?.let { monthBudget ->
+                item(key = "dashboard-month-budget") {
+                    MonthBudgetCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = spacing.large),
+                        summary = monthBudget,
+                        currency = uiState.balanceDigest.currency,
+                        onClick = onMonthBudgetClicked,
+                        onGoToBudgetsClick = onBudgetsClicked,
+                    )
+                }
+            }
+            if (uiState.monthBudget == null && uiState.isFirstMonthBudgetLoad) {
+                item(key = "dashboard-month-budget-placeholder") {
+                    MonthBudgetCardPlaceholder(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = spacing.large),
                     )
                 }
             }
             item {
-                BalanceHeroCard(
+                NetWorthCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.large),
                     digest = uiState.balanceDigest,
                     accountCount = uiState.accountCount,
-                    onClick = onAccountsShortcutClicked,
+                    onClick = onAccountsClicked,
                 )
-            }
-            item {
-                BalanceBreakdown(digest = uiState.balanceDigest)
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
@@ -143,233 +155,141 @@ fun DashboardContent(
                         transactions = uiState.recentTransactions,
                         currency = uiState.balanceDigest.currency,
                         onClick = onTransactionsClicked,
-                        onAddTransactionClick = onAddTransactionShortcutClicked,
+                        onAddTransactionClick = onAddTransactionClicked,
                     )
                 }
             }
+        }
+
+        FloatingActionButton(
+            onClick = onAddTransactionClicked,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = spacing.large, bottom = spacing.large)
+                .navigationBarsPadding(),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.add_24),
+                contentDescription = stringResource(R.string.add_transaction),
+            )
         }
     }
 }
 
 @Composable
-private fun QuickActions(
-    onAddTransactionClicked: () -> Unit,
-    onTransactionsClicked: () -> Unit,
-    onAccountsClicked: () -> Unit,
-    onBudgetsClicked: () -> Unit,
-) {
-    MFHorizontalScrollRow(
-        contentPadding = PaddingValues(horizontal = LocalSpacing.current.large),
-        horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.small),
-        content = {
-            MFChip(
-                modifier = Modifier.heightIn(min = 44.dp),
-                onClick = onAddTransactionClicked,
-                label = stringResource(R.string.add_transaction),
-                leadingIcon = { ShortcutIcon(R.drawable.add_24) },
-                colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    leadingIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-            )
-            MFChip(
-                modifier = Modifier.heightIn(min = 44.dp),
-                onClick = onBudgetsClicked,
-                label = stringResource(R.string.shortcut_budgets),
-                leadingIcon = { ShortcutIcon(R.drawable.dashboard_24) },
-            )
-            MFChip(
-                modifier = Modifier.heightIn(min = 44.dp),
-                onClick = onTransactionsClicked,
-                label = stringResource(R.string.transactions),
-                leadingIcon = { ShortcutIcon(R.drawable.list_alt_24) },
-            )
-            MFChip(
-                modifier = Modifier.heightIn(min = 44.dp),
-                onClick = onAccountsClicked,
-                label = stringResource(R.string.accounts),
-                leadingIcon = { ShortcutIcon(R.drawable.account_balance_wallet_24) },
-            )
-        },
-    )
-}
-
-@Composable
-private fun ShortcutIcon(icon: Int) {
-    Icon(
-        painter = painterResource(icon),
-        contentDescription = null,
-        modifier = Modifier.size(18.dp),
-    )
-}
-
-@Composable
-private fun BalanceHeroCard(
+private fun NetWorthCard(
     modifier: Modifier = Modifier,
     digest: BalanceDigest,
     accountCount: Int,
     onClick: () -> Unit,
 ) {
+    val accent = MaterialTheme.colorScheme.primary
+
     Surface(
-        modifier = modifier
-            .clickable(onClick = onClick),
+        onClick = onClick,
+        modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer,
-    ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = LocalSpacing.current.large,
-                vertical = LocalSpacing.current.large,
-            ),
-            verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.small),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = MaterialTheme.shapes.medium,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.account_balance_wallet_24),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                    )
-                }
-                Spacer(modifier = Modifier.width(LocalSpacing.current.small))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.net_worth),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                    Text(
-                        text = if (accountCount > 0) {
-                            stringResource(R.string.dashboard_accounts_count, accountCount)
-                        } else {
-                            stringResource(R.string.dashboard_across_accounts)
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
-                    )
-                }
-                Icon(
-                    painter = painterResource(R.drawable.expand_more_24),
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp).rotate(-90f),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-            CurrencyAmount(
-                value = digest.netWorth.formatLocalizedCurrencyParts(digest.currency),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
-    }
-}
-
-@Composable
-private fun BalanceBreakdown(digest: BalanceDigest) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.small),
-    ) {
-        Text(
-            text = stringResource(R.string.dashboard_balance_overview),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = LocalSpacing.current.large),
-        )
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.small),
-            contentPadding = PaddingValues(horizontal = LocalSpacing.current.large),
-        ) {
-            item {
-                BalanceMetricCard(
-                    label = stringResource(R.string.operating_funds_short),
-                    icon = R.drawable.business_24,
-                    value = digest.operatingFunds,
-                    currency = digest.currency,
-                    accent = MaterialTheme.colorScheme.primary,
-                )
-            }
-            item {
-                BalanceMetricCard(
-                    label = stringResource(R.string.investing),
-                    icon = R.drawable.auto_awesome_24,
-                    value = digest.investing,
-                    currency = digest.currency,
-                    accent = MaterialTheme.colorScheme.tertiary,
-                )
-            }
-            item {
-                BalanceMetricCard(
-                    label = stringResource(R.string.debt),
-                    icon = R.drawable.sell_24,
-                    value = digest.debt,
-                    currency = digest.currency,
-                    accent = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun BalanceMetricCard(
-    label: String,
-    icon: Int,
-    value: BigDecimal,
-    currency: String,
-    accent: Color,
-) {
-    Surface(
-        modifier = Modifier.width(184.dp),
-        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(LocalSpacing.current.medium),
-            verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.small),
+            modifier = Modifier.padding(LocalSpacing.current.large),
+            verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.medium),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(accent.copy(alpha = 0.18f), MaterialTheme.shapes.small),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = accent,
-                    )
-                }
-                Spacer(modifier = Modifier.width(LocalSpacing.current.small))
+            DashboardCardHeader(
+                icon = R.drawable.account_balance_wallet_24,
+                iconContainerColor = accent.copy(alpha = 0.18f),
+                iconColor = accent,
+                title = stringResource(R.string.net_worth),
+                subtitle = if (accountCount > 0) {
+                    stringResource(R.string.dashboard_accounts_count, accountCount)
+                } else {
+                    stringResource(R.string.dashboard_across_accounts)
+                },
+                subtitleColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            CurrencyAmount(
+                value = digest.netWorth.formatLocalizedCurrencyParts(digest.currency),
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            BalanceBreakdown(digest = digest)
+        }
+    }
+}
+
+/** Wraps onto more lines rather than cutting off long amounts or large text. */
+@Composable
+private fun BalanceBreakdown(digest: BalanceDigest) {
+    val balances = listOf(
+        R.string.operating_funds_short to digest.operatingFunds,
+        R.string.investing to digest.investing,
+        R.string.debt to digest.debt,
+    )
+
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.small),
+    ) {
+        balances.forEachIndexed { index, (label, value) ->
+            Column(
+                modifier = Modifier.padding(
+                    end = if (index < balances.lastIndex) LocalSpacing.current.small else 0.dp,
+                ),
+            ) {
                 Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = stringResource(label),
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                )
+                CurrencyAmount(
+                    value = value.formatLocalizedCurrencyParts(digest.currency),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            CurrencyAmount(
-                value = value.formatLocalizedCurrencyParts(currency),
-                style = MaterialTheme.typography.titleLarge,
+        }
+    }
+}
+
+@Composable
+internal fun DashboardCardHeader(
+    @DrawableRes icon: Int,
+    iconContainerColor: Color,
+    iconColor: Color,
+    title: String,
+    subtitle: String,
+    subtitleColor: Color,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(iconContainerColor, MaterialTheme.shapes.medium),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = iconColor,
             )
         }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = subtitleColor,
+            )
+        }
+        Icon(
+            painter = painterResource(R.drawable.expand_more_24),
+            contentDescription = null,
+            modifier = Modifier.size(24.dp).rotate(-90f),
+        )
     }
 }
 
@@ -556,7 +476,7 @@ private data class Quadruple<A, B, C, D>(
 )
 
 @Composable
-private fun CurrencyAmount(
+internal fun CurrencyAmount(
     value: FormattedCurrency,
     style: androidx.compose.ui.text.TextStyle,
     color: Color = MaterialTheme.colorScheme.onSurface,
@@ -601,13 +521,36 @@ private fun FormattedCurrency.toAnnotatedString(
     }
 }
 
-@Preview(device = Devices.PIXEL_6A, showBackground = true)
+@Preview(name = "Light", device = Devices.PIXEL_6A, showBackground = true)
+@Preview(
+    name = "Dark",
+    device = Devices.PIXEL_6A,
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
 @Composable
 @androidx.compose.material3.ExperimentalMaterial3Api
 fun DashboardPreview() {
-    AppTheme {
-        DashboardContent(
-            uiState = DashboardContract.MainState(),
-        )
+    AppTheme(dynamicColor = false) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            DashboardContent(
+                uiState = DashboardContract.MainState(
+                    balanceDigest = BalanceDigest(
+                        netWorth = "18540.5".toBigDecimal(),
+                        operatingFunds = "8420.5".toBigDecimal(),
+                        investing = "12300".toBigDecimal(),
+                        debt = "-2180".toBigDecimal(),
+                    ),
+                    accountCount = 5,
+                    monthBudget = MonthBudgetSummary(
+                        month = 12,
+                        year = 2026,
+                        daysLeft = 20,
+                        planned = "1850".toBigDecimal(),
+                        spent = "1214.35".toBigDecimal(),
+                    ),
+                ),
+            )
+        }
     }
 }

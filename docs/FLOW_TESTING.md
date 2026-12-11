@@ -11,7 +11,7 @@ Tests construct real ViewModels and use cases with synthetic gateways. They neve
 | Entities | Load/refresh/error/retry, search, create/edit validation, cancel, save failures/retry, delete confirmation/cancel/failure, duplicate submissions, toolbar destinations |
 | Transactions | Debounced search/clear, paging and stopping, refresh failures, details/edit/add destinations, deletion confirmation/cancel/failure, active form options, amount/account validation, expense/income/transfer creation, edit ID preservation, field forwarding, auto-categorization, failed saves/retry, duplicate submits, discard confirmation |
 | Authentication | Saved username, invalid/blank credentials, network failures, duplicate login prevention, successful login/account digest, biometric availability/login/cancellation/failure, first-login setup destination, session loss, explicit logout without unauthorized feedback, session/balance/credential cleanup, preserved settings, login after logout |
-| Dashboard | All four quick actions measure at least 56 dp high and invoke their own destination callbacks |
+| Dashboard | The budget and net worth cards, View all and the add button each invoke their own destination callback |
 
 UI tests use the actual screens, sheet editors, selection sheets, confirmation dialogs, and lifecycle-aware effect collectors. The logout journey uses a small test navigation host around the real login and main ViewModels. It does not claim to exercise the production activity/drawer or biometric hardware. Network serialization, live backend integration, physical devices, and pixel screenshot comparisons remain outside these local suites.
 

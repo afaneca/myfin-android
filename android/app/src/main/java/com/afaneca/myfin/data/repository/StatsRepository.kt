@@ -7,6 +7,7 @@ import com.afaneca.myfin.data.model.StatsProjectionBudgetDto
 import com.afaneca.myfin.data.model.YearlyCategoryDto
 import com.afaneca.myfin.data.model.YearlyEntityDto
 import com.afaneca.myfin.data.model.YearlyTagDto
+import com.afaneca.myfin.data.model.toDomain
 import com.afaneca.myfin.data.source.NetworkDataSource
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.common.map
@@ -94,6 +95,14 @@ class StatsRepository @Inject constructor(
         )
     }
 
+    override suspend fun getMonthlyDistribution(
+        month: Int,
+        year: Int,
+    ): Result<List<StatsMonthlyCategory>, DomainError> =
+        networkDataSource.getMonthlyExpensesIncomeDistribution(month, year).map { response ->
+            response.categories.map(MonthlyCategoryStatsDto::toDomain)
+        }
+
     override suspend fun getEvolution(
         dimension: StatsDimension,
         id: Int,
@@ -139,15 +148,6 @@ private fun YearlyEntityDto.toDomain() = StatsYearlyItem(
 private fun YearlyTagDto.toDomain() = StatsYearlyItem(
     id = id ?: 0,
     name = name.orEmpty(),
-    income = income.toBigDecimalOrZero(),
-    expense = expense.toBigDecimalOrZero(),
-)
-
-private fun MonthlyCategoryStatsDto.toDomain() = StatsMonthlyCategory(
-    id = id ?: 0,
-    name = name.orEmpty(),
-    colorGradient = colorGradient,
-    iconKey = iconKey,
     income = income.toBigDecimalOrZero(),
     expense = expense.toBigDecimalOrZero(),
 )

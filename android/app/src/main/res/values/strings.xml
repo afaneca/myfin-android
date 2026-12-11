@@ -109,7 +109,6 @@
     <string name="no_description">No description</string>
     <string name="no_transactions">No transactions</string>
     <string name="shortcut_add_transaction">Add a transaction</string>
-    <string name="shortcut_budgets">Track my budgets</string>
     <string name="shortcut_accounts">Consult my accounts</string>
     <string name="essential">Essential</string>
     <string name="description">Description</string>
@@ -187,12 +186,24 @@
     <string name="account_delete_message">Remove %1$s? This cannot be undone.</string>
     <string name="account_edit_action">Edit</string>
     <string name="account_remove_action">Remove</string>
-    <string name="dashboard_balance_overview">Balance overview</string>
     <string name="dashboard_recent_activity">Recent activity</string>
     <string name="dashboard_view_all">View all</string>
     <string name="dashboard_across_accounts">Across all accounts</string>
     <string name="dashboard_accounts_count">%1$d accounts</string>
     <string name="dashboard_no_activity">Your latest activity will appear here.</string>
+    <string name="dashboard_month_budget_title">%1$s budget</string>
+    <plurals name="dashboard_month_budget_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="dashboard_month_budget_last_day">Last day of the month</string>
+    <string name="dashboard_month_budget_left_to_spend">Left to spend</string>
+    <string name="dashboard_month_budget_over_by">Over budget by</string>
+    <string name="dashboard_month_budget_spent">Spent</string>
+    <string name="dashboard_month_budget_planned">Planned</string>
+    <string name="dashboard_month_budget_empty_title">No budget for %1$s</string>
+    <string name="dashboard_month_budget_empty_body">Plan this month’s spending to see how much is left.</string>
+    <string name="dashboard_month_budget_go_to_budgets">Go to budgets</string>
     <string name="budgets">Budgets</string>
     <string name="clear">Clear</string>
     <string name="budgets_toolbar_title">Budgets</string>

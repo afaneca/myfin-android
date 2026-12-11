@@ -2,6 +2,7 @@ package com.afaneca.myfin.ui.dashboard
 
 import androidx.annotation.StringRes
 import com.afaneca.myfin.domain.model.BalanceDigest
+import com.afaneca.myfin.domain.model.MonthBudgetSummary
 import com.afaneca.myfin.domain.model.Transaction
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,17 +22,21 @@ object DashboardContract {
         val balanceDigest: BalanceDigest = BalanceDigest(),
         val accountCount: Int = 0,
         val recentTransactions: List<Transaction> = emptyList(),
+        val monthBudget: MonthBudgetSummary? = null,
+        val isFirstMonthBudgetLoad: Boolean = true,
     )
 
     sealed interface Event {
         data object Init : Event
         data object Refresh : Event
+        data object RefreshSilently : Event
         data object NavigationIconClicked : Event
         data object ToolbarSettingsClicked : Event
-        data object AddTransactionShortcutClicked : Event
-        data object TransactionsShortcutClicked : Event
-        data object AccountsShortcutClicked : Event
-        data object BudgetsShortcutClicked : Event
+        data object AddTransactionClicked : Event
+        data object TransactionsClicked : Event
+        data object AccountsClicked : Event
+        data object BudgetsClicked : Event
+        data object MonthBudgetClicked : Event
     }
 
     sealed interface Effect {
@@ -41,6 +46,7 @@ object DashboardContract {
         data object GoToTransactions : Effect
         data object GoToAccounts : Effect
         data object GoToBudgets : Effect
+        data class GoToBudgetDetails(val budgetId: Int) : Effect
         data class ShowGenericError(@StringRes val errorMessage: Int? = null) : Effect
     }
 }

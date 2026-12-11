@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -16,11 +17,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
 import com.afaneca.myfin.R
 import com.afaneca.myfin.ui.common.MFScaffoldWithNavDrawer
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 
 @Composable
@@ -33,6 +36,8 @@ fun DashboardScreen(
     goToTransactions: () -> Unit,
     goToAccounts: () -> Unit,
     goToBudgets: () -> Unit,
+    goToBudgetDetails: (Int) -> Unit,
+    transactionAddedEvents: Flow<Boolean>,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -47,20 +52,24 @@ fun DashboardScreen(
         viewModel.triggerEvent(DashboardContract.Event.ToolbarSettingsClicked)
     }
 
-    fun onAddTransactionShortcutClicked() {
-        viewModel.triggerEvent(DashboardContract.Event.AddTransactionShortcutClicked)
+    fun onAddTransactionClicked() {
+        viewModel.triggerEvent(DashboardContract.Event.AddTransactionClicked)
     }
 
-    fun onAccountsShortcutClicked() {
-        viewModel.triggerEvent(DashboardContract.Event.AccountsShortcutClicked)
+    fun onAccountsClicked() {
+        viewModel.triggerEvent(DashboardContract.Event.AccountsClicked)
     }
 
-    fun onBudgetsShortcutClicked() {
-        viewModel.triggerEvent(DashboardContract.Event.BudgetsShortcutClicked)
+    fun onBudgetsClicked() {
+        viewModel.triggerEvent(DashboardContract.Event.BudgetsClicked)
     }
 
-    fun onTransactionsShortcutClicked() {
-        viewModel.triggerEvent(DashboardContract.Event.TransactionsShortcutClicked)
+    fun onMonthBudgetClicked() {
+        viewModel.triggerEvent(DashboardContract.Event.MonthBudgetClicked)
+    }
+
+    fun onTransactionsClicked() {
+        viewModel.triggerEvent(DashboardContract.Event.TransactionsClicked)
     }
 
     suspend fun showGenericError(@StringRes errorMessage: Int? = null) {
@@ -70,8 +79,19 @@ fun DashboardScreen(
         )
     }
 
-    LaunchedEffect(Unit) {
+    LifecycleResumeEffect(Unit) {
         viewModel.triggerEvent(DashboardContract.Event.Init)
+        onPauseOrDispose { }
+    }
+
+    LaunchedEffect(transactionAddedEvents) {
+        transactionAddedEvents.collect { isEditing ->
+            viewModel.triggerEvent(DashboardContract.Event.RefreshSilently)
+            snackbarHostState.showSnackbar(
+                message = context.getString(if (isEditing) R.string.transaction_updated else R.string.transaction_added),
+                duration = SnackbarDuration.Short,
+            )
+        }
     }
 
     LaunchedEffect(lifecycleOwner) {
@@ -86,6 +106,7 @@ fun DashboardScreen(
                     DashboardContract.Effect.GoToAccounts -> goToAccounts()
                     DashboardContract.Effect.GoToTransactions -> goToTransactions()
                     DashboardContract.Effect.GoToBudgets -> goToBudgets()
+                    is DashboardContract.Effect.GoToBudgetDetails -> goToBudgetDetails(effect.budgetId)
                 }
             }
     }
@@ -108,12 +129,12 @@ fun DashboardScreen(
             contentPadding = padding,
             modifier = Modifier
                 .consumeWindowInsets(padding),
-            onAddTransactionShortcutClicked = ::onAddTransactionShortcutClicked,
-            onAccountsShortcutClicked = ::onAccountsShortcutClicked,
-            onBudgetsShortcutClicked = ::onBudgetsShortcutClicked,
-            onTransactionsShortcutClicked = ::onTransactionsShortcutClicked,
+            onAddTransactionClicked = ::onAddTransactionClicked,
+            onAccountsClicked = ::onAccountsClicked,
+            onBudgetsClicked = ::onBudgetsClicked,
+            onMonthBudgetClicked = ::onMonthBudgetClicked,
+            onTransactionsClicked = ::onTransactionsClicked,
             onRefresh = { viewModel.triggerEvent(DashboardContract.Event.Refresh) },
-            onTransactionsClicked = ::onTransactionsShortcutClicked,
         )
     }
 }
