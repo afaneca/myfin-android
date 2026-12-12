@@ -2,7 +2,9 @@ package com.afaneca.myfin.ui.budgets.categories
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.usecase.GetBudgetAnnualRowsUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetDetailsUseCase
 import com.afaneca.myfin.domain.usecase.UpdateBudgetCategoryAmountUseCase
@@ -71,6 +73,10 @@ class BudgetCategoriesViewModel @Inject constructor(
             BudgetCategoriesContract.Event.PlannedAmountSaveClicked -> {
                 savePlannedAmount()
             }
+            BudgetCategoriesContract.Event.BreakdownSaved -> {
+                val state = mainState.value
+                state.requestedBudgetId?.let { loadBudget(it, state.showExpenses, state.filter, force = true) }
+            }
         }
     }
 
@@ -81,6 +87,8 @@ class BudgetCategoriesViewModel @Inject constructor(
         val categoryDetails = state.categoryDetails ?: return
         val plannedAmount = categoryDetails.parsedPlannedAmount ?: return
         if (!categoryDetails.isPlannedAmountValid || categoryDetails.isSaving) return
+        // Items add up to their own total, so that amount only changes in the breakdown editor.
+        if (!budget.isOpen || categoryDetails.items.isNotEmpty()) return
 
         viewModelScope.launch {
             _mainState.update { currentState ->
@@ -92,7 +100,7 @@ class BudgetCategoriesViewModel @Inject constructor(
             }
 
             when (
-                updateBudgetCategoryAmountUseCase(
+                val result = updateBudgetCategoryAmountUseCase(
                     UpdateBudgetCategoryAmountUseCase.Params(
                         budgetId = budgetId,
                         budget = budget,
@@ -111,7 +119,14 @@ class BudgetCategoriesViewModel @Inject constructor(
                     loadBudget(budgetId, state.showExpenses, state.filter, force = true)
                     _effect.tryEmit(BudgetCategoriesContract.Effect.ShowCategoryUpdated)
                 }
-                is Result.Error -> {
+                is Result.Error -> if (result.error == DomainError.Conflict) {
+                    // The items changed elsewhere: this sheet is out of date.
+                    _mainState.update { it.copy(categoryDetails = null) }
+                    loadBudget(budgetId, state.showExpenses, state.filter, force = true)
+                    _effect.tryEmit(
+                        BudgetCategoriesContract.Effect.ShowGenericError(R.string.budget_breakdown_conflict),
+                    )
+                } else {
                     _mainState.update { currentState ->
                         currentState.copy(
                             categoryDetails = currentState.categoryDetails?.copy(

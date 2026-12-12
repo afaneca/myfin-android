@@ -18,12 +18,15 @@ import com.afaneca.myfin.data.model.BudgetDetailsDto
 import com.afaneca.myfin.data.model.BudgetUpdateRequestDto
 import com.afaneca.myfin.data.model.BudgetStatusUpdateRequestDto
 import com.afaneca.myfin.domain.error.DomainError
+import com.afaneca.myfin.domain.model.BudgetBreakdownUpdate
+import com.afaneca.myfin.domain.model.BudgetItem
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.common.map
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import javax.inject.Inject
 import org.json.JSONArray
 import org.json.JSONObject
+import retrofit2.HttpException
 
 /**
  * The concrete implementation of the [NetworkDataSource] that uses Retrofit to make network calls.
@@ -301,19 +304,26 @@ class RetrofitNetworkDataSource @Inject constructor(
         budgetId: Int,
         budget: com.afaneca.myfin.domain.model.BudgetDetails,
         observations: String,
+        breakdown: BudgetBreakdownUpdate?,
     ): Result<Unit, DomainError> {
         val categoryValues = JSONArray().apply {
             budget.categories.forEach { category ->
-                put(
-                    JSONObject()
-                        .put("category_id", category.id)
-                        .put("planned_value_debit", category.plannedExpenses.toPlainString())
-                        .put("planned_value_credit", category.plannedIncome.toPlainString()),
-                )
+                val values = JSONObject()
+                    .put("category_id", category.id)
+                    .put("planned_value_debit", category.plannedExpenses.toPlainString())
+                    .put("planned_value_credit", category.plannedIncome.toPlainString())
+                // Leaving the items out keeps the ones on the server.
+                if (breakdown?.categoryId == category.id) {
+                    values.put(
+                        if (breakdown.isExpenses) "expense_items" else "income_items",
+                        breakdown.items.toJson(),
+                    )
+                }
+                put(values)
             }
         }.toString()
 
-        return safeApiCall(transientDataSource) {
+        val result = safeApiCall(transientDataSource) {
             apiServices.updateBudget(
                 BudgetUpdateRequestDto(
                     budgetId = budgetId,
@@ -323,8 +333,27 @@ class RetrofitNetworkDataSource @Inject constructor(
                     categoryValues = categoryValues,
                 ),
             )
-        }.map { Unit }
+        }
+        if (result is Result.Error && result.exception.isBreakdownConflict()) {
+            return Result.Error(DomainError.Conflict, result.exception)
+        }
+        return result.map { Unit }
     }
+
+    private fun List<BudgetItem>.toJson() = JSONArray().also { array ->
+        forEachIndexed { index, item ->
+            array.put(
+                JSONObject()
+                    .put("label", item.label)
+                    .put("amount", item.amount.toPlainString())
+                    .put("sort_order", index),
+            )
+        }
+    }
+
+    private fun Throwable?.isBreakdownConflict(): Boolean = this is HttpException && code() == 400 &&
+        runCatching { response()?.errorBody()?.string() }.getOrNull()
+            ?.contains(BREAKDOWN_CONFLICT_CODE) == true
 
     override suspend fun updateBudgetStatus(
         budgetId: Int,
@@ -397,5 +426,9 @@ class RetrofitNetworkDataSource @Inject constructor(
 
     override suspend fun getTagExpensesEvolution(id: Int) = safeApiCall(transientDataSource) {
         apiServices.getTagExpensesEvolution(id)
+    }
+
+    private companion object {
+        const val BREAKDOWN_CONFLICT_CODE = "BUDGET_BREAKDOWN_CONFLICT"
     }
 }

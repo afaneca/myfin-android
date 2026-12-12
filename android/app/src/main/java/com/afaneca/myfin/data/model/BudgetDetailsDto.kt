@@ -2,6 +2,7 @@ package com.afaneca.myfin.data.model
 
 import com.afaneca.myfin.domain.model.BudgetCategory
 import com.afaneca.myfin.domain.model.BudgetDetails
+import com.afaneca.myfin.domain.model.BudgetItem
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 import java.math.BigDecimal
@@ -30,6 +31,15 @@ data class BudgetCategoryDto(
     @Json(name = "planned_amount_debit") val plannedExpenses: Double?,
     @Json(name = "current_amount_credit") val currentIncome: Double?,
     @Json(name = "current_amount_debit") val currentExpenses: Double?,
+    @Json(name = "expense_items") val expenseItems: List<BudgetItemDto>? = null,
+    @Json(name = "income_items") val incomeItems: List<BudgetItemDto>? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class BudgetItemDto(
+    @Json(name = "label") val label: String?,
+    @Json(name = "amount") val amount: Double?,
+    @Json(name = "sort_order") val sortOrder: Int? = null,
 )
 
 fun BudgetDetailsDto.toDomain(): BudgetDetails = BudgetDetails(
@@ -54,7 +64,14 @@ private fun BudgetCategoryDto.toDomain(): BudgetCategory = BudgetCategory(
     plannedExpenses = plannedExpenses.toBigDecimalOrZero(),
     currentIncome = currentIncome.toBigDecimalOrZero(),
     currentExpenses = currentExpenses.toBigDecimalOrZero(),
+    expenseItems = expenseItems.toDomainItems(),
+    incomeItems = incomeItems.toDomainItems(),
+    supportsItems = expenseItems != null || incomeItems != null,
 )
+
+private fun List<BudgetItemDto>?.toDomainItems(): List<BudgetItem> = orEmpty()
+    .sortedBy { it.sortOrder ?: 0 }
+    .map { BudgetItem(label = it.label.orEmpty(), amount = it.amount.toBigDecimalOrZero()) }
 
 private fun Double?.toBigDecimalOrZero(): BigDecimal =
     this?.let(BigDecimal::valueOf) ?: BigDecimal.ZERO

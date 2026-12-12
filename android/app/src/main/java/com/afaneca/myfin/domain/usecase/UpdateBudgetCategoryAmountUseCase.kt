@@ -7,6 +7,7 @@ import com.afaneca.myfin.domain.repository.BudgetGateway
 import java.math.BigDecimal
 import javax.inject.Inject
 
+/** Changes the planned amount of a category without items. With items, use [SaveBudgetBreakdownUseCase]. */
 class UpdateBudgetCategoryAmountUseCase @Inject constructor(
     private val budgetGateway: BudgetGateway,
 ) {

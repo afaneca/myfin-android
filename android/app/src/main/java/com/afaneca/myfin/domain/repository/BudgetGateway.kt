@@ -3,6 +3,7 @@ package com.afaneca.myfin.domain.repository
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.model.Budget
+import com.afaneca.myfin.domain.model.BudgetBreakdownUpdate
 import com.afaneca.myfin.domain.model.BudgetDetails
 import com.afaneca.myfin.domain.model.FilteredResultsByPage
 
@@ -18,10 +19,15 @@ interface BudgetGateway {
         budgetId: Int,
     ): Result<BudgetDetails, DomainError>
 
+    /**
+     * Saves the planned totals of every category. Items stay as they are, except for the category and direction
+     * in [breakdown]. Fails with [DomainError.Conflict] when a total no longer matches the items on the server.
+     */
     suspend fun updateBudget(
         budgetId: Int,
         budget: BudgetDetails,
         observations: String,
+        breakdown: BudgetBreakdownUpdate? = null,
     ): Result<Unit, DomainError>
 
     suspend fun updateBudgetStatus(

@@ -18,7 +18,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 
 - The dashboard leads with the current month's budget as its only highlighted card. It always uses `primaryContainer`; once spending passes the plan, the bar fills and the "Over budget by" label becomes a solid `primary`/`onPrimary` label. It shows what is left to spend (or the overrun), a progress bar, and the spent and planned totals. Totals cover expense amounts of categories that are not excluded from budgets.
 - Net worth sits below the budget in a plain bordered `surfaceContainerLow` card that also holds operating funds, investing and debt, so each balance appears once. Tapping it opens Accounts. Let the three balances wrap instead of truncating them.
-- The dashboard has no shortcut row. Its cards and View all lead to the related screens, and a `primary` add button opens the new transaction form. Keep enough bottom padding for the last row to scroll clear of that button.
+- The dashboard has no shortcut row. Its cards and View all lead to the related screens, and a `primary` add button opens the new transaction form. Keep enough bottom padding for the last row to scroll clear of that button. The button stays clear of the side navigation bar and display cutout in landscape.
 - Tapping the dashboard budget card opens that month's budget, or the Budgets list when the budget cannot be identified. When nothing is planned for the month, the card says there is no budget and links to the Budgets list, even if there is already spending; over budget only applies when there is a plan to exceed. It loads independently of the rest of the dashboard: hold its place with an empty card during the first load, hide it if that load fails, and keep the last value during refreshes and after later failures.
 - The dashboard reloads without hiding its content or blocking the screen after a transaction is saved from it, and each time it resumes, so changes made on other screens appear on return. Saving also shows the shared transaction-added message.
 - Dashboard remains the signed-in landing destination. Stats is an all-account overview led by current net worth and budget-based projections, followed by global account and transaction counts and yearly spending evolution by category, entity, or tag. Keep current-month budget and category cards off this screen.
@@ -28,7 +28,14 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Budget category tabs reset the category list to its first item; navigation from a budget category card preserves the selected tab and may target a specific category.
 - Over budget and Under budget shortcuts open the existing budget categories screen using the selected Expenses or Income tab. Summary cards and list filters compare current amounts with planned amounts for that tab (greater than for Over budget, less than for Under budget); excluded and exactly-on-budget categories are omitted. Under budget displays the sum of positive planned-minus-current differences. The filter stays active during search, tab changes, and planned-amount edits; the ordinary Categories shortcut remains unfiltered.
 - Budget category lists keep navigation-bar spacing in `LazyColumn` content padding so the last card remains scrollable above the system bar.
+- Scrolling screens apply the navigation-bar spacing inside the scroll, so the last card can move fully clear of the system bar.
+- Put a card's button on its own full-width row when it would squeeze the text next to it, and let a title and its tabs wrap onto two lines instead of breaking words. Check layouts in Portuguese, where labels are longer.
 - Budget category card taps open a detail sheet; planned-amount changes use the compact edit dialog and save immediately, and transaction navigation is an explicit action inside that sheet.
+- A category's planned amount can be split into named items, separately for expenses and income. The detail sheet lists them in a nested `surfaceContainer` block under the planned amount. Its pencil opens the breakdown editor when there are items and the compact amount dialog otherwise; a single amount is never editable while items exist. The dialog offers "Split into items" only when the instance supports them.
+- The breakdown editor is its own screen: plain rows without cards, a `primaryContainer` card with the calculated total, and the actions pinned above the keyboard. Moving and removing an item live in the row's menu. Show a row's errors only after its field was visited. The last item can't be removed; "Use a single amount" replaces all items with their total after a confirmation.
+- Closed budgets are read-only: the category sheet shows the planned amount and its items without the edit pencil.
+- Returning to the budget categories from another screen keeps the selected Expenses or Income tab. Saving a breakdown returns there, refreshes the list and shows the shared planned-amount message.
+- When planned totals no longer match the items on the server, reload the budget, say that it was changed somewhere else and keep any open breakdown edits.
 - The budget-details Transactions card displays the budget transaction count and a View all CTA that opens the main Transactions screen. This navigation does not apply a budget-month filter.
 - Budget category transaction screens load the selected month/category/type once and filter those returned transactions locally from the top search field.
 - Transaction rows in both the main and budget-category lists open the shared transaction detail bottom sheet; edit and delete actions keep the same confirmation and feedback behavior.
@@ -40,6 +47,10 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Disable the initiating action while its request is in progress. Keep the current content visible and show the existing generic error snackbar if the request fails.
 - Disable form submit actions until all required fields are valid, while keeping ViewModel validation as a final guard.
 - After a successful mutation, stay on the current screen and refetch the affected details when derived values may have changed.
+
+### Copy
+
+- Never use a middle dot or bullet character as a separator in any text, in any language, including text joined in code. Use a comma, words or separate sentences instead. `NoMiddleDotTest` checks this.
 
 ### Session and instance changes
 
@@ -116,14 +127,14 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Category pickers use `MFSelectionField` (the searchable bottom sheet) with the category icon at full size, not a dropdown menu.
 - Before a year starts (no closed month), Year to date shows its plan card, built from that year's budgets in the budgets list: the balance as the big figure (planned income minus planned expenses minus the yearly margins, since a margin is money that may still be spent), a short caption ("Left for the year, 14% of income" or "Short for the year", the figure then in the error colour with "−"), a chart of planned income (success colour) and expenses (primary) added up month by month with the gap shaded the yearly margins spread evenly over the months (a twelfth each) as a band in the warning colour on top of the expenses line, and only the gap between that band and the income shaded, and the three totals, whose colour lines double as the legend. Months without a budget break the lines. The card goes away once a month closes.
 - With annual planning on, Year to date ends with an Activity card, collapsed by default: what the rules sent between categories, what left the budget and what was moved by hand, newest first, built in the app from the yearly plan (no extra endpoint). Type, category and month filters use the searchable selection sheet, and entries show 10 at a time with previous and next buttons. A field that opens to change an amount (such as the yearly margin) is focused with its value selected, so typing replaces it.
-- In Portuguese, money a month did not spend is "excedente", never "sobras". Don't use "·" as a separator in any text.
+- In Portuguese, money a month did not spend is "excedente", never "sobras".
 
 ## Reusable Compose components
 
 | Component | Location | Use for |
 | --- | --- | --- |
 | `MFLoadingOverlay` | `ui/common/GlobalLoadingOverlay.kt` | Blocking, non-destructive loading over an existing layout |
-| `MFScaffoldWithBackNav` | `ui/common/MFScaffold.kt` | Screens with a consistent toolbar and back navigation |
+| `MFScaffoldWithBackNav` | `ui/common/MFScaffold.kt` | Screens with a consistent toolbar and back navigation, with an optional one-line subtitle for what the screen refers to |
 | `MFBottomSheet` | `ui/common/MFBottomSheet.kt` | Bottom-sheet title, dismissal, and standard spacing structure |
 | `TransactionDetailsBottomSheet` | `ui/transactions/details/TransactionDetailsBottomSheet.kt` | Transaction details with shared edit and delete actions |
 | `MFPrimaryButton` | `ui/common/MFButton.kt` | Primary submit/save actions |

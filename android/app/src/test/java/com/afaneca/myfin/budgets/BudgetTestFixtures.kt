@@ -8,6 +8,7 @@ import com.afaneca.myfin.domain.repository.TransactionGateway
 import com.afaneca.myfin.domain.usecase.*
 import com.afaneca.myfin.testing.FakeAnnualPlanGateway
 import com.afaneca.myfin.ui.budgets.BudgetsViewModel
+import com.afaneca.myfin.ui.budgets.breakdown.BudgetBreakdownViewModel
 import com.afaneca.myfin.ui.budgets.categories.BudgetCategoriesViewModel
 import com.afaneca.myfin.ui.budgets.categorytransactions.BudgetCategoryTransactionsViewModel
 import com.afaneca.myfin.ui.budgets.details.BudgetDetailsViewModel
@@ -21,12 +22,18 @@ fun budgetCategory(
     plannedIncome: String = "200",
     currentIncome: String = "50",
     excluded: Boolean = false,
+    expenseItems: List<BudgetItem> = emptyList(),
+    incomeItems: List<BudgetItem> = emptyList(),
+    supportsItems: Boolean = true,
 ) = BudgetCategory(
     id = id, name = name, description = "Description for $name", colorGradient = null,
     isExcludedFromBudgets = excluded, plannedExpenses = plannedExpenses.toBigDecimal(),
     currentExpenses = currentExpenses.toBigDecimal(), plannedIncome = plannedIncome.toBigDecimal(),
-    currentIncome = currentIncome.toBigDecimal(),
+    currentIncome = currentIncome.toBigDecimal(), expenseItems = expenseItems, incomeItems = incomeItems,
+    supportsItems = supportsItems,
 )
+
+fun budgetItem(label: String, amount: String) = BudgetItem(label, amount.toBigDecimal())
 
 fun budgetDetails(
     isOpen: Boolean = true,
@@ -58,7 +65,8 @@ fun budgetTransaction(id: Int = 1, description: String = "Weekly shopping") = Tr
 
 class FakeBudgetGateway : BudgetGateway {
     data class PageRequest(val page: Int, val pageSize: Int, val query: String?, val status: String?)
-    data class Update(val id: Int, val budget: BudgetDetails, val observations: String)
+    data class Update(val id: Int, val budget: BudgetDetails, val observations: String,
+        val breakdown: BudgetBreakdownUpdate? = null)
     var storedBudget = budgetDetails()
     val pageRequests = mutableListOf<PageRequest>()
     val detailRequests = mutableListOf<Int>()
@@ -82,9 +90,10 @@ class FakeBudgetGateway : BudgetGateway {
         detailRequests += budgetId
         return detailsResponse()
     }
-    override suspend fun updateBudget(budgetId: Int, budget: BudgetDetails, observations: String)
+    override suspend fun updateBudget(budgetId: Int, budget: BudgetDetails, observations: String,
+        breakdown: BudgetBreakdownUpdate?)
         : Result<Unit, DomainError> {
-        updates += Update(budgetId, budget, observations)
+        updates += Update(budgetId, budget, observations, breakdown)
         beforeUpdate()
         if (updateResult is Result.Success) storedBudget = budget.copy(observations = observations)
         return updateResult
@@ -140,6 +149,9 @@ fun FakeBudgetGateway.categoriesViewModel(annual: FakeAnnualPlanGateway = FakeAn
     BudgetCategoriesViewModel(
         GetBudgetDetailsUseCase(this), UpdateBudgetCategoryAmountUseCase(this), GetBudgetAnnualRowsUseCase(annual),
     )
+fun FakeBudgetGateway.breakdownViewModel() = BudgetBreakdownViewModel(
+    GetBudgetDetailsUseCase(this), SaveBudgetBreakdownUseCase(this),
+)
 fun FakeBudgetTransactionGateway.transactionsViewModel() = BudgetCategoryTransactionsViewModel(
     GetCategoryTransactionsUseCase(this), DeleteTransactionUseCase(this),
 )
