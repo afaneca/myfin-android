@@ -30,13 +30,15 @@ def api(endpoint, *args):
     return json.loads(gh("api", f"repos/{os.environ['GH_REPO']}/{endpoint}", *args))
 
 
-def inputs():
+def release_tag():
     tag = os.environ["RELEASE_TAG"]
-    code = os.environ["VERSION_CODE"]
     require(re.fullmatch(r"v?\d+\.\d+\.\d+", tag), "Release tag must be X.Y.Z or vX.Y.Z")
-    require(re.fullmatch(r"[1-9]\d*", code) and int(code) <= 2100000000,
-            "Version code must be a positive Play-compatible integer")
-    return tag, int(code)
+    return tag
+
+
+def prepared_code():
+    """Version code recorded by stage (or downloaded by verify-production)."""
+    return json.loads((Path("release-assets") / MANIFEST).read_text())["versionCode"]
 
 
 def release(tag):
@@ -59,7 +61,7 @@ def checked_commit(sha, fallback_sha=None):
 
 
 def resolve():
-    tag, _ = inputs()
+    tag = release_tag()
     draft = release(tag)
     require(draft["isDraft"], "Internal builds require an existing draft release")
     require(not any(a["name"] == MANIFEST or a["name"].endswith(".apk") for a in draft["assets"]),
@@ -97,14 +99,17 @@ def digest(file):
 
 
 def stage():
-    tag, code = inputs()
+    tag = release_tag()
     output = Path("release-assets")
     output.mkdir(exist_ok=True)
     metadata = json.loads(Path("source/android/app/build/outputs/apk/prod/release/output-metadata.json").read_text())
+    # The version comes from build.gradle.kts, so anyone can rebuild the tag reproducibly.
+    code = metadata["elements"][0]["versionCode"]
     found = set()
     for element in metadata["elements"]:
-        require(element["versionCode"] == code and element["versionName"] == tag.removeprefix("v"),
-                "Built APK version does not match release inputs")
+        require(element["versionName"] == tag.removeprefix("v"),
+                f"Release tag {tag} does not match versionName {element['versionName']} in build.gradle.kts")
+        require(element["versionCode"] == code, "Built APKs have different version codes")
         filters = element["filters"]
         abi = next((f["value"] for f in filters if f["filterType"] == "ABI"), "universal")
         require(abi in ABIS and abi not in found, "Unexpected or duplicate APK ABI")
@@ -123,7 +128,7 @@ def stage():
 
 
 def attach():
-    tag, _ = inputs()
+    tag = release_tag()
     draft = release(tag)
     require(draft["isDraft"], "Release was published during the build; refusing to modify it")
     manifest = json.loads((Path("release-assets") / MANIFEST).read_text())
@@ -147,16 +152,17 @@ def is_on_main(sha):
 
 
 def verify_production():
-    tag, code = inputs()
+    tag = release_tag()
     Path("release-assets").mkdir(exist_ok=True)
     try:
         gh("release", "download", tag, "--pattern", MANIFEST, "--dir", "release-assets")
     except subprocess.CalledProcessError as error:
         raise ValueError(f"Could not download {MANIFEST} for release {tag}. "
-                         f"Check the exact tag and confirm the internal stage succeeded for version {code}.") from error
+                         f"Check the exact tag and confirm the internal stage succeeded.") from error
     manifest = json.loads((Path("release-assets") / MANIFEST).read_text())
-    require(manifest["packageName"] == PACKAGE and manifest["tag"] == tag and manifest["versionCode"] == code,
-            "Requested version must match the prepared internal release")
+    code = manifest["versionCode"]
+    require(manifest["packageName"] == PACKAGE and manifest["tag"] == tag,
+            "Requested tag must match the prepared internal release")
     sha = manifest["sourceSha"]
     require(api(f"commits/{tag}")["sha"] == sha, "Release tag must identify the prepared source commit")
     if not is_on_main(sha):
@@ -213,7 +219,7 @@ def verify_auth():
 
 
 def play(operation):
-    _, code = inputs()
+    code = prepared_code()
     with play_session() as session:
         response = session.post(PLAY_EDITS, json={})
         response.raise_for_status()

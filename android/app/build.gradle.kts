@@ -41,10 +41,8 @@ android {
         applicationId = "com.afaneca.myfin"
         minSdk = 24
         targetSdk = 37
-        versionCode = providers.gradleProperty("releaseVersionCode").orNull?.toInt()
-            ?: (versionMajor * 10000 + versionMinor * 1000 + versionPatch * 100 + versionBuild)
-        versionName = providers.gradleProperty("releaseVersionName").orNull
-            ?: "${versionMajor}.${versionMinor}.${versionPatch}"
+        versionCode = versionMajor * 10000 + versionMinor * 1000 + versionPatch * 100 + versionBuild
+        versionName = "${versionMajor}.${versionMinor}.${versionPatch}"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "demo_instance_url", demoInstanceUrl)

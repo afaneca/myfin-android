@@ -14,7 +14,7 @@ import android_release as release
 
 class ReleaseTests(unittest.TestCase):
     def setUp(self):
-        self.env = patch.dict(os.environ, {"RELEASE_TAG": "3.0.0", "VERSION_CODE": "30001",
+        self.env = patch.dict(os.environ, {"RELEASE_TAG": "3.0.0",
                                           "GH_REPO": "owner/repo", "PR_NUMBER": ""})
         self.env.start()
         self.addCleanup(self.env.stop)
@@ -68,11 +68,11 @@ class ReleaseTests(unittest.TestCase):
         session.delete.assert_called_once_with(f"{release.PLAY_EDITS}/temporary-edit")
         session.post.assert_called_once_with(release.PLAY_EDITS, json={})
 
-    def test_inputs_reject_invalid_versions(self):
-        for value in ("0", "-1", "1; echo bad", "2100000001", "01"):
-            with self.subTest(value=value), patch.dict(os.environ, {"VERSION_CODE": value}):
+    def test_release_tag_rejects_invalid_values(self):
+        for value in ("3.0", "3.0.0-beta", "1; echo bad", ""):
+            with self.subTest(value=value), patch.dict(os.environ, {"RELEASE_TAG": value}):
                 with self.assertRaises(ValueError):
-                    release.inputs()
+                    release.release_tag()
 
     @patch.object(release, "gh")
     def test_release_uses_supported_cli_fields_and_numeric_rest_id(self, gh):
@@ -155,30 +155,47 @@ class ReleaseTests(unittest.TestCase):
                 release.promote(session, "https://play/edits/1", 30001)
             session.put.assert_not_called()
 
-    def test_stage_records_all_abis_and_exact_build_provenance(self):
+    def write_build_outputs(self, version_name="3.0.0", version_code=30001):
+        apk_dir = Path("source/android/app/build/outputs/apk/prod/release")
+        apk_dir.mkdir(parents=True)
+        elements = []
+        for abi in sorted(release.ABIS):
+            name = f"app-{abi}.apk"
+            (apk_dir / name).write_bytes(abi.encode())
+            elements.append({"outputFile": name, "versionCode": version_code, "versionName": version_name,
+                             "filters": [] if abi == "universal" else [{"filterType": "ABI", "value": abi}]})
+        (apk_dir / "output-metadata.json").write_text(json.dumps({"elements": elements}))
+        bundle = Path("source/android/app/build/outputs/bundle/prodRelease/app.aab")
+        bundle.parent.mkdir(parents=True)
+        bundle.write_bytes(b"bundle")
+        return bundle
+
+    def test_stage_records_all_abis_and_gradle_version_code(self):
         with tempfile.TemporaryDirectory() as directory:
             previous = Path.cwd()
             try:
                 os.chdir(directory)
-                apk_dir = Path("source/android/app/build/outputs/apk/prod/release")
-                apk_dir.mkdir(parents=True)
-                elements = []
-                for abi in sorted(release.ABIS):
-                    name = f"app-{abi}.apk"
-                    (apk_dir / name).write_bytes(abi.encode())
-                    elements.append({"outputFile": name, "versionCode": 30001, "versionName": "3.0.0",
-                                     "filters": [] if abi == "universal" else [{"filterType": "ABI", "value": abi}]})
-                (apk_dir / "output-metadata.json").write_text(json.dumps({"elements": elements}))
-                bundle = Path("source/android/app/build/outputs/bundle/prodRelease/app.aab")
-                bundle.parent.mkdir(parents=True)
-                bundle.write_bytes(b"bundle")
+                bundle = self.write_build_outputs()
                 with patch.dict(os.environ, {"SOURCE_SHA": "source", "GITHUB_RUN_ID": "123"}):
                     release.stage()
                 manifest = json.loads(Path("release-assets", release.MANIFEST).read_text())
                 self.assertEqual(manifest["sourceSha"], "source")
                 self.assertEqual(manifest["versionCode"], 30001)
+                self.assertEqual(release.prepared_code(), 30001)
                 self.assertEqual(len(manifest["apks"]), 5)
                 self.assertEqual(manifest["bundleSha256"], release.digest(bundle))
+            finally:
+                os.chdir(previous)
+
+    def test_stage_refuses_tag_that_differs_from_gradle_version(self):
+        with tempfile.TemporaryDirectory() as directory:
+            previous = Path.cwd()
+            try:
+                os.chdir(directory)
+                self.write_build_outputs(version_name="3.0.1")
+                with patch.dict(os.environ, {"SOURCE_SHA": "source", "GITHUB_RUN_ID": "123"}), \
+                        self.assertRaises(ValueError):
+                    release.stage()
             finally:
                 os.chdir(previous)
 
