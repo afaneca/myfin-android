@@ -6,11 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +49,7 @@ import com.afaneca.myfin.domain.model.BudgetDetails
 import com.afaneca.myfin.domain.model.BudgetRowAnnual
 import com.afaneca.myfin.ui.budgets.year.AnnualRowBadge
 import com.afaneca.myfin.ui.common.ColorGradientIcon
+import com.afaneca.myfin.ui.common.MFSecondaryButton
 import com.afaneca.myfin.ui.common.categoryIconForKey
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
@@ -92,6 +94,8 @@ fun BudgetDetailsContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            // Inside the scroll, so the last card can move clear of the navigation bar.
+            .navigationBarsPadding()
             .padding(horizontal = spacing.large, vertical = spacing.medium),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
@@ -552,13 +556,18 @@ private fun BudgetCategoriesCard(
     Column(
         modifier = Modifier.fillMaxWidth(),
     ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The tabs move below the title when both don't fit on one line.
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(spacing.small),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     text = stringResource(R.string.budget_details_top_categories),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
-                Spacer(modifier = Modifier.weight(1f))
                 CategoryToggle(
                     showExpenses = showExpenses,
                     onExpensesSelected = { onShowExpensesChanged(true) },
@@ -635,6 +644,8 @@ private fun CategoryToggle(
                 .clickable(onClick = onExpensesSelected)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            softWrap = false,
             color = if (showExpenses) colors.onPrimaryContainer else colors.onSurfaceVariant,
         )
         Text(
@@ -645,6 +656,8 @@ private fun CategoryToggle(
                 .clickable(onClick = onIncomeSelected)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            softWrap = false,
             color = if (!showExpenses) colors.onTertiaryContainer else colors.onSurfaceVariant,
         )
     }
@@ -758,48 +771,49 @@ private fun BudgetStatusCard(
         color = colors.surfaceContainerLow,
         border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(spacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(spacing.medium),
         ) {
-            Surface(
-                modifier = Modifier.size(54.dp),
-                shape = CircleShape,
-                color = statusColor.copy(alpha = 0.16f),
-                contentColor = statusColor,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.lock_24),
-                    contentDescription = null,
-                    modifier = Modifier.padding(14.dp),
-                )
+                Surface(
+                    modifier = Modifier.size(54.dp),
+                    shape = CircleShape,
+                    color = statusColor.copy(alpha = 0.16f),
+                    contentColor = statusColor,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.lock_24),
+                        contentDescription = null,
+                        modifier = Modifier.padding(14.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.width(spacing.medium))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.budget_details_status),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(
+                            if (budget.isOpen) R.string.budget_details_open_message
+                            else R.string.budget_details_closed_message,
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
             }
-            Spacer(modifier = Modifier.width(spacing.medium))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.budget_details_status),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(
-                        if (budget.isOpen) R.string.budget_details_open_message
-                        else R.string.budget_details_closed_message,
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-            OutlinedButton(
-                enabled = !isSavingStatus,
+            MFSecondaryButton(
+                text = stringResource(
+                    if (budget.isOpen) R.string.budget_details_close_budget
+                    else R.string.budget_details_reopen_budget,
+                ),
+                isEnabled = !isSavingStatus,
                 onClick = onStatusClicked,
-            ) {
-                Text(
-                    text = stringResource(
-                        if (budget.isOpen) R.string.budget_details_close_budget
-                        else R.string.budget_details_reopen_budget,
-                    ),
-                )
-            }
+            )
         }
     }
 }

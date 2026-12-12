@@ -32,6 +32,8 @@ class BudgetDetailsScreenUiTest : BudgetUiTest() {
         show(gateway)
         compose.onNodeWithText("Close budget").performScrollTo().performClick()
         compose.onNodeWithText("Close budget").assertDoesNotExist()
+        // The shared button ignores a second tap within half a second.
+        Thread.sleep(600)
         compose.onNodeWithText("Reopen budget").performScrollTo().performClick()
         compose.onNodeWithText("Close budget").assertIsDisplayed()
         compose.runOnIdle { assertEquals(listOf(42 to false, 42 to true), gateway.statusUpdates) }

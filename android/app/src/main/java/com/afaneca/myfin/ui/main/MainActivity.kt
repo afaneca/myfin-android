@@ -53,6 +53,7 @@ import com.afaneca.myfin.ui.common.nav.rememberNavigationState
 import com.afaneca.myfin.ui.common.nav.toEntries
 import com.afaneca.myfin.ui.budgets.BudgetsScreen
 import com.afaneca.myfin.ui.budgets.details.BudgetDetailsScreen
+import com.afaneca.myfin.ui.budgets.breakdown.BudgetBreakdownScreen
 import com.afaneca.myfin.ui.budgets.categories.BudgetCategoryFilter
 import com.afaneca.myfin.ui.budgets.categories.BudgetCategoriesScreen
 import com.afaneca.myfin.ui.budgets.categorytransactions.BudgetCategoryTransactionsScreen
@@ -70,7 +71,9 @@ import com.afaneca.myfin.ui.transactions.list.TransactionListScreen
 import com.afaneca.myfin.ui.stats.StatsScreen
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.serialization.Serializable
 
@@ -135,6 +138,15 @@ sealed interface AppRoute : NavKey {
         val categoryId: Int? = null,
         val filter: BudgetCategoryFilter = BudgetCategoryFilter.ALL,
     ) : AppRoute
+
+    @Serializable
+    data class BudgetBreakdown(
+        val budgetId: Int,
+        val categoryId: Int,
+        val categoryName: String,
+        val showExpenses: Boolean,
+    ) : AppRoute
+
     @Serializable
     data class BudgetCategoryTransactions(
         val month: Int,
@@ -233,6 +245,9 @@ class MainActivity : AppCompatActivity() {
             val transactionAddedEvents = remember {
                 MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
             }
+            // A channel keeps the event until the categories screen is shown again behind the editor.
+            val breakdownSavedChannel = remember { Channel<Unit>(Channel.CONFLATED) }
+            val breakdownSavedEvents = remember { breakdownSavedChannel.receiveAsFlow() }
 
             val navigator = remember(navigationState) { Navigator(navigationState) }
             val hasPrivateEntries = navigationState.backStacks.values.any { stack ->
@@ -449,6 +464,18 @@ class MainActivity : AppCompatActivity() {
                                             ),
                                         )
                                     },
+                                    goToBudgetBreakdown = { budgetId, categoryId, categoryName, showExpenses ->
+                                        navigator.navigate(
+                                            AppRoute.BudgetBreakdown(
+                                                budgetId = budgetId,
+                                                categoryId = categoryId,
+                                                categoryName = categoryName,
+                                                showExpenses = showExpenses,
+                                            ),
+                                        )
+                                    },
+                                    breakdownSavedEvents = breakdownSavedEvents,
+                                    onBreakdownSaved = { breakdownSavedChannel.trySend(Unit) },
                                     goToCategoryTransactions = { month, year, categoryId, categoryName, categoryIconKey, showExpenses ->
                                         navigator.navigate(
                                             AppRoute.BudgetCategoryTransactions(
@@ -544,6 +571,9 @@ class MainActivity : AppCompatActivity() {
         goToBudgetYear: (Int) -> Unit,
         goToYearPlan: (Int) -> Unit,
         goToBudgetCategories: (Int, Boolean, Int?, BudgetCategoryFilter) -> Unit,
+        goToBudgetBreakdown: (Int, Int, String, Boolean) -> Unit,
+        breakdownSavedEvents: Flow<Unit>,
+        onBreakdownSaved: () -> Unit,
         goToCategoryTransactions: (Int, Int, Int, String, String?, Boolean) -> Unit,
         currency: String,
         goToAddTransaction: () -> Unit,
@@ -629,6 +659,21 @@ class MainActivity : AppCompatActivity() {
                     )
                 },
                 goToBudgetYear = goToBudgetYear,
+                goToBreakdown = { categoryId, categoryName, showExpenses ->
+                    goToBudgetBreakdown(key.budgetId, categoryId, categoryName, showExpenses)
+                },
+                breakdownSavedEvents = breakdownSavedEvents,
+            )
+        }
+        entry<AppRoute.BudgetBreakdown> { key ->
+            BudgetBreakdownScreen(
+                budgetId = key.budgetId,
+                categoryId = key.categoryId,
+                categoryName = key.categoryName,
+                showExpenses = key.showExpenses,
+                currency = currency,
+                goBack = goBack,
+                onSaved = onBreakdownSaved,
             )
         }
         entry<AppRoute.BudgetCategoryTransactions> { key ->

@@ -2,7 +2,9 @@ package com.afaneca.myfin.ui.budgets.details
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.usecase.GetBudgetAnnualRowsUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetDetailsUseCase
 import com.afaneca.myfin.domain.usecase.UpdateBudgetDescriptionUseCase
@@ -82,7 +84,12 @@ class BudgetDetailsViewModel @Inject constructor(
 
                 is Result.Error -> {
                     _mainState.update { it.copy(isSavingDescription = false) }
-                    _effect.tryEmit(Effect.ShowGenericError())
+                    if (result.error == DomainError.Conflict) {
+                        loadBudget(budgetId)
+                        _effect.tryEmit(Effect.ShowGenericError(R.string.budget_breakdown_conflict))
+                    } else {
+                        _effect.tryEmit(Effect.ShowGenericError())
+                    }
                 }
             }
         }

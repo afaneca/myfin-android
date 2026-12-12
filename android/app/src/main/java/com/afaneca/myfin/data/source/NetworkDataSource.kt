@@ -22,6 +22,7 @@ import com.afaneca.myfin.data.model.StatsCountersDto
 import com.afaneca.myfin.data.model.StatsEvolutionPointDto
 import com.afaneca.myfin.data.model.YearlyIncomeExpenseDistributionDto
 import com.afaneca.myfin.domain.error.DomainError
+import com.afaneca.myfin.domain.model.BudgetBreakdownUpdate
 import com.afaneca.myfin.domain.model.BudgetDetails
 import com.afaneca.myfin.domain.common.Result
 
@@ -154,6 +155,7 @@ interface NetworkDataSource {
         budgetId: Int,
         budget: BudgetDetails,
         observations: String,
+        breakdown: BudgetBreakdownUpdate? = null,
     ): Result<Unit, DomainError>
 
     suspend fun updateBudgetStatus(

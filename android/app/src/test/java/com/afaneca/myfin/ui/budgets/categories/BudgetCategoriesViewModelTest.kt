@@ -157,4 +157,52 @@ class BudgetCategoriesViewModelTest {
         pending.complete(Unit)
         runCurrent()
     }
+
+    @Test fun aSingleAmountIsNeverSavedForACategoryWithItemsOrInAClosedBudget() = runTest {
+        val withItems = budgetCategory(expenseItems = listOf(budgetItem("Market", "100")))
+        listOf(
+            budgetDetails(categories = listOf(withItems)),
+            budgetDetails(isOpen = false),
+        ).forEach { budget ->
+            val gateway = FakeBudgetGateway().apply { storedBudget = budget }
+            val vm = gateway.categoriesViewModel()
+            vm.triggerEvent(init)
+            runCurrent()
+            vm.triggerEvent(BudgetCategoriesContract.Event.CategoryClicked(budget.categories.first()))
+            vm.triggerEvent(BudgetCategoriesContract.Event.PlannedAmountUpdated("150"))
+            vm.triggerEvent(BudgetCategoriesContract.Event.PlannedAmountSaveClicked)
+            runCurrent()
+            assertTrue(gateway.updates.isEmpty())
+        }
+    }
+
+    @Test fun aConflictClosesTheOutdatedSheetReloadsAndExplains() = runTest {
+        val gateway = FakeBudgetGateway().apply { updateResult = Result.Error(DomainError.Conflict) }
+        val vm = gateway.categoriesViewModel()
+        val effects = captureEffects(vm.effect)
+        vm.triggerEvent(init)
+        runCurrent()
+        vm.triggerEvent(BudgetCategoriesContract.Event.CategoryClicked(gateway.storedBudget.categories.first()))
+        vm.triggerEvent(BudgetCategoriesContract.Event.PlannedAmountUpdated("150"))
+        vm.triggerEvent(BudgetCategoriesContract.Event.PlannedAmountSaveClicked)
+        runCurrent()
+        assertNull(vm.mainState.value.categoryDetails)
+        assertEquals(2, gateway.detailRequests.size)
+        assertEquals(
+            listOf(BudgetCategoriesContract.Effect.ShowGenericError(com.afaneca.myfin.R.string.budget_breakdown_conflict)),
+            effects,
+        )
+    }
+
+    @Test fun aSavedBreakdownReloadsTheBudgetAndKeepsTheSelectedTab() = runTest {
+        val gateway = FakeBudgetGateway()
+        val vm = gateway.categoriesViewModel()
+        vm.triggerEvent(init)
+        runCurrent()
+        vm.triggerEvent(BudgetCategoriesContract.Event.CategoryTypeSelected(false))
+        vm.triggerEvent(BudgetCategoriesContract.Event.BreakdownSaved)
+        runCurrent()
+        assertEquals(2, gateway.detailRequests.size)
+        assertFalse(vm.mainState.value.showExpenses)
+    }
 }

@@ -5,6 +5,7 @@ import com.afaneca.myfin.domain.usecase.GetBudgetAnnualRowsUseCase
 import com.afaneca.myfin.testing.FakeAnnualPlanGateway
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.model.Budget
+import com.afaneca.myfin.domain.model.BudgetBreakdownUpdate
 import com.afaneca.myfin.domain.model.BudgetCategory
 import com.afaneca.myfin.domain.model.BudgetDetails
 import com.afaneca.myfin.domain.model.FilteredResultsByPage
@@ -152,6 +153,7 @@ class BudgetDetailsViewModelTest {
             budgetId: Int,
             budget: BudgetDetails,
             observations: String,
+            breakdown: BudgetBreakdownUpdate?,
         ): Result<Unit, DomainError> = error("Not used")
 
         override suspend fun updateBudgetStatus(

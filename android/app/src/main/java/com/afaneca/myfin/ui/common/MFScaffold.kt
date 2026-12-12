@@ -1,5 +1,6 @@
 package com.afaneca.myfin.ui.common
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,8 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.afaneca.myfin.R
 
 
@@ -29,6 +32,7 @@ fun MFScaffold(
     navigationIcon: @Composable (() -> Unit) = {},
     snackbarHost: @Composable (() -> Unit) = {},
     actions: @Composable RowScope.() -> Unit = {},
+    subtitle: String? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -41,7 +45,22 @@ fun MFScaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     scrolledContainerColor = MaterialTheme.colorScheme.background,
                 ),
-                title = { Text(text = title) },
+                title = {
+                    if (subtitle == null) {
+                        Text(text = title)
+                    } else {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                },
                 actions = actions,
                 navigationIcon = navigationIcon,
                 scrollBehavior = scrollBehavior,
@@ -86,6 +105,7 @@ fun MFScaffoldWithBackNav(
     onNavigationIconClicked: () -> Unit = {},
     snackbarHost: @Composable (() -> Unit) = {},
     actions: @Composable RowScope.() -> Unit = {},
+    subtitle: String? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     MFScaffold(
@@ -100,6 +120,7 @@ fun MFScaffoldWithBackNav(
         },
         snackbarHost = snackbarHost,
         actions = actions,
+        subtitle = subtitle,
         content = content,
     )
 }
