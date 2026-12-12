@@ -165,7 +165,12 @@ fun DashboardContent(
             onClick = onAddTransactionClicked,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = spacing.large, bottom = spacing.large)
+                .padding(
+                    // The screen already consumed the side insets, so a landscape navigation bar or cutout
+                    // only reaches the button through the content padding.
+                    end = contentPadding.calculateEndPadding(layoutDirection) + spacing.large,
+                    bottom = spacing.large,
+                )
                 .navigationBarsPadding(),
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
