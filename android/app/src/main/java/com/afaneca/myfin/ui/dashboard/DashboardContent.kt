@@ -414,7 +414,7 @@ private fun RecentTransactionRow(
         transaction.categoryName?.takeIf { it.isNotBlank() },
         transaction.entityName?.takeIf { it.isNotBlank() },
         transaction.dateTimestamp.toLocalizedDisplayDate("dd MMM"),
-    ).joinToString(" · ")
+    ).joinToString(", ")
 
     Row(
         modifier = Modifier

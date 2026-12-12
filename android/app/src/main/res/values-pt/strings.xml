@@ -257,8 +257,8 @@
     <string name="budget_breakdown_single_amount_message">Os itens são removidos e o seu total, %1$s, fica como um montante único que pode editar.</string>
     <string name="budget_breakdown_single_amount_confirm">Remover itens</string>
     <string name="budget_breakdown_conflict">Este orçamento foi alterado noutro local. Verifique os montantes e tente novamente.</string>
-    <string name="budget_categories_open_sorting">Or&#231;amento aberto &#183; ordenado pelo valor planeado</string>
-    <string name="budget_categories_closed_sorting">Or&#231;amento fechado &#183; ordenado pelo valor atual</string>
+    <string name="budget_categories_open_sorting">Or&#231;amento aberto, ordenado pelo valor planeado</string>
+    <string name="budget_categories_closed_sorting">Or&#231;amento fechado, ordenado pelo valor atual</string>
     <string name="budget_categories_no_search_results">Nenhuma categoria corresponde &#224; pesquisa</string>
     <string name="budget_details_categories">Categorias</string>
     <string name="budget_details_transactions">Transa&#231;&#245;es</string>

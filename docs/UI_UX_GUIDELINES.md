@@ -46,6 +46,10 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Disable form submit actions until all required fields are valid, while keeping ViewModel validation as a final guard.
 - After a successful mutation, stay on the current screen and refetch the affected details when derived values may have changed.
 
+### Copy
+
+- Never use a middle dot or bullet character as a separator in any text, in any language, including text joined in code. Use a comma, words or separate sentences instead. `NoMiddleDotTest` checks this.
+
 ### Session and instance changes
 
 - Keep passwords in memory-only form state. Restore only non-secret input such as the username after process recreation; never restore a password or place one in navigation keys/effects.
@@ -121,7 +125,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Category pickers use `MFSelectionField` (the searchable bottom sheet) with the category icon at full size, not a dropdown menu.
 - Before a year starts (no closed month), Year to date shows its plan card, built from that year's budgets in the budgets list: the balance as the big figure (planned income minus planned expenses minus the yearly margins, since a margin is money that may still be spent), a short caption ("Left for the year, 14% of income" or "Short for the year", the figure then in the error colour with "−"), a chart of planned income (success colour) and expenses (primary) added up month by month with the gap shaded the yearly margins spread evenly over the months (a twelfth each) as a band in the warning colour on top of the expenses line, and only the gap between that band and the income shaded, and the three totals, whose colour lines double as the legend. Months without a budget break the lines. The card goes away once a month closes.
 - With annual planning on, Year to date ends with an Activity card, collapsed by default: what the rules sent between categories, what left the budget and what was moved by hand, newest first, built in the app from the yearly plan (no extra endpoint). Type, category and month filters use the searchable selection sheet, and entries show 10 at a time with previous and next buttons. A field that opens to change an amount (such as the yearly margin) is focused with its value selected, so typing replaces it.
-- In Portuguese, money a month did not spend is "excedente", never "sobras". Don't use "·" as a separator in any text.
+- In Portuguese, money a month did not spend is "excedente", never "sobras".
 
 ## Reusable Compose components
 

@@ -259,8 +259,8 @@
     <string name="budget_breakdown_single_amount_message">The items are removed and their total, %1$s, stays as a single amount that you can edit.</string>
     <string name="budget_breakdown_single_amount_confirm">Remove items</string>
     <string name="budget_breakdown_conflict">This budget was changed somewhere else. Check the amounts and try again.</string>
-    <string name="budget_categories_open_sorting">Budget open &#183; sorted by planned amount</string>
-    <string name="budget_categories_closed_sorting">Budget closed &#183; sorted by current amount</string>
+    <string name="budget_categories_open_sorting">Budget open, sorted by planned amount</string>
+    <string name="budget_categories_closed_sorting">Budget closed, sorted by current amount</string>
     <string name="budget_categories_no_search_results">No categories match your search</string>
     <string name="budget_details_categories">Categories</string>
     <string name="budget_details_transactions">Transactions</string>
