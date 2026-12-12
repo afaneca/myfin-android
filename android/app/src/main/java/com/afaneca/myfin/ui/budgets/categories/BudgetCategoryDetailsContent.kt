@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.BudgetAnnualRows
+import com.afaneca.myfin.domain.model.BudgetItem
 import com.afaneca.myfin.ui.budgets.year.AnnualRowDetails
 import com.afaneca.myfin.ui.common.MFSecondaryButton
 import com.afaneca.myfin.ui.theme.LocalSpacing
@@ -40,6 +41,7 @@ fun BudgetCategoryDetailsContent(
     onViewTransactionsClicked: () -> Unit,
     annualRows: BudgetAnnualRows? = null,
     onOpenYear: (Int) -> Unit = {},
+    isBudgetOpen: Boolean = true,
 ) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
@@ -81,8 +83,11 @@ fun BudgetCategoryDetailsContent(
                         SigningBehaviour.NEGATIVE_ONLY,
                     ),
                     isEnabled = !state.isSaving,
-                    onEditClicked = onEditPlannedAmountClicked,
+                    onEditClicked = onEditPlannedAmountClicked.takeIf { isBudgetOpen },
                 )
+                if (state.items.isNotEmpty()) {
+                    PlannedItems(items = state.items, currency = currency)
+                }
                 CategoryMetric(
                     label = stringResource(R.string.budget_category_current_amount),
                     value = state.currentAmount.formatLocalizedCurrency(
@@ -120,7 +125,7 @@ fun BudgetCategoryDetailsContent(
 private fun PlannedAmountMetric(
     value: String,
     isEnabled: Boolean,
-    onEditClicked: () -> Unit,
+    onEditClicked: (() -> Unit)?,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -132,23 +137,57 @@ private fun PlannedAmountMetric(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        IconButton(
-            onClick = onEditClicked,
-            enabled = isEnabled,
-            modifier = Modifier.size(32.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.edit_24),
-                contentDescription = stringResource(R.string.edit),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
-            )
+        onEditClicked?.let { onClick ->
+            IconButton(
+                onClick = onClick,
+                enabled = isEnabled,
+                modifier = Modifier.size(32.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.edit_24),
+                    contentDescription = stringResource(R.string.edit),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+/** The items the planned amount is split into, read-only. */
+@Composable
+private fun PlannedItems(items: List<BudgetItem>, currency: String) {
+    val spacing = LocalSpacing.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
+        ) {
+            items.forEach { item ->
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+                    Text(
+                        text = item.label,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = item.amount.formatLocalizedCurrency(currency, SigningBehaviour.NEGATIVE_ONLY),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.afaneca.myfin.domain.model.BudgetAnnualRows
 import com.afaneca.myfin.domain.model.BudgetCategory
 import com.afaneca.myfin.domain.model.BudgetDetails
+import com.afaneca.myfin.domain.model.BudgetItem
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -80,7 +81,10 @@ object BudgetCategoriesContract {
             get() = if (showExpenses) category.currentExpenses else category.currentIncome
 
         val originalPlannedAmount: BigDecimal
-            get() = if (showExpenses) category.plannedExpenses else category.plannedIncome
+            get() = category.plannedAmount(showExpenses)
+
+        val items: List<BudgetItem>
+            get() = category.items(showExpenses)
 
         val parsedPlannedAmount: BigDecimal?
             get() = plannedAmountInput.replace(',', '.').toBigDecimalOrNull()
@@ -109,6 +113,7 @@ object BudgetCategoriesContract {
         data object CategoryDetailsDismissed : Event
         data class PlannedAmountUpdated(val amount: String) : Event
         data object PlannedAmountSaveClicked : Event
+        data object BreakdownSaved : Event
     }
 
     sealed interface Effect {

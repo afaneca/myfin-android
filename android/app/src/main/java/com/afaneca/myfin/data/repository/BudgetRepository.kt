@@ -6,6 +6,7 @@ import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.common.map
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.model.Budget
+import com.afaneca.myfin.domain.model.BudgetBreakdownUpdate
 import com.afaneca.myfin.domain.model.BudgetDetails
 import com.afaneca.myfin.domain.model.FilteredResultsByPage
 import com.afaneca.myfin.domain.repository.BudgetGateway
@@ -39,11 +40,13 @@ class BudgetRepository @Inject constructor(
         budgetId: Int,
         budget: BudgetDetails,
         observations: String,
+        breakdown: BudgetBreakdownUpdate?,
     ): Result<Unit, DomainError> {
         return networkDataSource.updateBudget(
             budgetId = budgetId,
             budget = budget,
             observations = observations,
+            breakdown = breakdown,
         )
     }
 

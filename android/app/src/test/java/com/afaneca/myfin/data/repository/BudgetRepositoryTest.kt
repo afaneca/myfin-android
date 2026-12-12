@@ -5,6 +5,7 @@ import com.afaneca.myfin.data.model.*
 import com.afaneca.myfin.data.source.NetworkDataSource
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.error.DomainError
+import com.afaneca.myfin.domain.model.BudgetBreakdownUpdate
 import com.afaneca.myfin.domain.model.BudgetDetails
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.test.runTest
@@ -93,7 +94,8 @@ class BudgetRepositoryTest {
                 balanceValue = 100.0, creditAmount = 350.5, debitAmount = 250.5, savingsRatePercentage = 28.5,
             )), 7, 12))
         }
-        override suspend fun updateBudget(budgetId: Int, budget: BudgetDetails, observations: String)
+        override suspend fun updateBudget(budgetId: Int, budget: BudgetDetails, observations: String,
+            breakdown: BudgetBreakdownUpdate?)
             : Result<Unit, DomainError> {
             update = Triple(budgetId, budget, observations)
             return failure?.let { Result.Error(it) } ?: Result.Success(Unit)

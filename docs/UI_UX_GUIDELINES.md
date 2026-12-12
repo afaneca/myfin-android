@@ -29,6 +29,11 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - Over budget and Under budget shortcuts open the existing budget categories screen using the selected Expenses or Income tab. Summary cards and list filters compare current amounts with planned amounts for that tab (greater than for Over budget, less than for Under budget); excluded and exactly-on-budget categories are omitted. Under budget displays the sum of positive planned-minus-current differences. The filter stays active during search, tab changes, and planned-amount edits; the ordinary Categories shortcut remains unfiltered.
 - Budget category lists keep navigation-bar spacing in `LazyColumn` content padding so the last card remains scrollable above the system bar.
 - Budget category card taps open a detail sheet; planned-amount changes use the compact edit dialog and save immediately, and transaction navigation is an explicit action inside that sheet.
+- A category's planned amount can be split into named items, separately for expenses and income. The detail sheet lists them in a nested `surfaceContainer` block under the planned amount. Its pencil opens the breakdown editor when there are items and the compact amount dialog otherwise; a single amount is never editable while items exist. The dialog offers "Split into items" only when the instance supports them.
+- The breakdown editor is its own screen: plain rows without cards, a `primaryContainer` card with the calculated total, and the actions pinned above the keyboard. Moving and removing an item live in the row's menu. Show a row's errors only after its field was visited. The last item can't be removed; "Use a single amount" replaces all items with their total after a confirmation.
+- Closed budgets are read-only: the category sheet shows the planned amount and its items without the edit pencil.
+- Returning to the budget categories from another screen keeps the selected Expenses or Income tab. Saving a breakdown returns there, refreshes the list and shows the shared planned-amount message.
+- When planned totals no longer match the items on the server, reload the budget, say that it was changed somewhere else and keep any open breakdown edits.
 - The budget-details Transactions card displays the budget transaction count and a View all CTA that opens the main Transactions screen. This navigation does not apply a budget-month filter.
 - Budget category transaction screens load the selected month/category/type once and filter those returned transactions locally from the top search field.
 - Transaction rows in both the main and budget-category lists open the shared transaction detail bottom sheet; edit and delete actions keep the same confirmation and feedback behavior.
@@ -123,7 +128,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 | Component | Location | Use for |
 | --- | --- | --- |
 | `MFLoadingOverlay` | `ui/common/GlobalLoadingOverlay.kt` | Blocking, non-destructive loading over an existing layout |
-| `MFScaffoldWithBackNav` | `ui/common/MFScaffold.kt` | Screens with a consistent toolbar and back navigation |
+| `MFScaffoldWithBackNav` | `ui/common/MFScaffold.kt` | Screens with a consistent toolbar and back navigation, with an optional one-line subtitle for what the screen refers to |
 | `MFBottomSheet` | `ui/common/MFBottomSheet.kt` | Bottom-sheet title, dismissal, and standard spacing structure |
 | `TransactionDetailsBottomSheet` | `ui/transactions/details/TransactionDetailsBottomSheet.kt` | Transaction details with shared edit and delete actions |
 | `MFPrimaryButton` | `ui/common/MFButton.kt` | Primary submit/save actions |

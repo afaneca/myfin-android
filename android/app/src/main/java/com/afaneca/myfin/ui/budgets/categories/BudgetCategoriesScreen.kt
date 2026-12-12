@@ -32,7 +32,9 @@ import androidx.lifecycle.flowWithLifecycle
 import com.afaneca.myfin.R
 import com.afaneca.myfin.ui.common.MFBottomSheet
 import com.afaneca.myfin.ui.common.MFScaffoldWithBackNav
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,6 +55,8 @@ fun BudgetCategoriesScreen(
         showExpenses: Boolean,
     ) -> Unit,
     goToBudgetYear: (Int) -> Unit = {},
+    goToBreakdown: (categoryId: Int, categoryName: String, showExpenses: Boolean) -> Unit = { _, _, _ -> },
+    breakdownSavedEvents: Flow<Unit> = emptyFlow(),
     viewModel: BudgetCategoriesViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -73,13 +77,23 @@ fun BudgetCategoriesScreen(
     }
 
     LaunchedEffect(budgetId, initialShowExpenses, initialFilter) {
-        viewModel.triggerEvent(
-            BudgetCategoriesContract.Event.Init(
-                budgetId = budgetId,
-                showExpenses = initialShowExpenses,
-                filter = initialFilter,
-            ),
-        )
+        // Coming back from another screen keeps the selected tab.
+        if (uiState.requestedBudgetId != budgetId || uiState.budget == null) {
+            viewModel.triggerEvent(
+                BudgetCategoriesContract.Event.Init(
+                    budgetId = budgetId,
+                    showExpenses = initialShowExpenses,
+                    filter = initialFilter,
+                ),
+            )
+        }
+    }
+
+    LaunchedEffect(breakdownSavedEvents) {
+        breakdownSavedEvents.collect {
+            viewModel.triggerEvent(BudgetCategoriesContract.Event.BreakdownSaved)
+            showSnackbar(R.string.budget_category_updated)
+        }
     }
 
     LaunchedEffect(lifecycleOwner) {
@@ -95,6 +109,13 @@ fun BudgetCategoriesScreen(
                     }
                 }
             }
+    }
+
+    fun openBreakdown(details: BudgetCategoriesContract.CategoryDetailsState) {
+        isPlannedAmountDialogVisible = false
+        viewModel.triggerEvent(BudgetCategoriesContract.Event.CategoryDetailsDismissed)
+        scope.launch { categoryDetailsSheetState.hide() }
+        goToBreakdown(details.category.id, details.category.name, details.showExpenses)
     }
 
     MFScaffoldWithBackNav(
@@ -162,7 +183,11 @@ fun BudgetCategoriesScreen(
                         state = categoryDetails,
                         currency = currency,
                         onEditPlannedAmountClicked = {
-                            isPlannedAmountDialogVisible = true
+                            if (categoryDetails.items.isEmpty()) {
+                                isPlannedAmountDialogVisible = true
+                            } else {
+                                openBreakdown(categoryDetails)
+                            }
                         },
                         onViewTransactionsClicked = {
                             uiState.budget?.let { budget ->
@@ -181,6 +206,7 @@ fun BudgetCategoriesScreen(
                             }
                         },
                         annualRows = uiState.annualRows,
+                        isBudgetOpen = uiState.budget?.isOpen == true,
                         onOpenYear = { year ->
                             viewModel.triggerEvent(BudgetCategoriesContract.Event.CategoryDetailsDismissed)
                             scope.launch { categoryDetailsSheetState.hide() }
@@ -207,6 +233,11 @@ fun BudgetCategoriesScreen(
                             BudgetCategoriesContract.Event.PlannedAmountSaveClicked,
                         )
                         isPlannedAmountDialogVisible = false
+                    },
+                    onSplitIntoItems = if (categoryDetails.category.supportsItems) {
+                        { openBreakdown(categoryDetails) }
+                    } else {
+                        null
                     },
                 )
             }

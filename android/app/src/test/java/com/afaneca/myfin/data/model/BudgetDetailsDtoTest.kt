@@ -46,4 +46,33 @@ class BudgetDetailsDtoTest {
         assertEquals(false, details?.categories?.single()?.isExcludedFromBudgets)
         assertEquals("groceries", details?.categories?.single()?.iconKey)
     }
+
+    @Test
+    fun mapsItemsInTheirSortOrderForEachDirection() {
+        val category = category("""
+            "expense_items": [
+              {"label": "Water", "amount": 28, "sort_order": 1},
+              {"label": "Electricity", "amount": 62.5, "sort_order": 0}
+            ],
+            "income_items": []
+        """)
+
+        assertEquals(listOf("Electricity", "Water"), category.expenseItems.map { it.label })
+        assertEquals("62.5", category.expenseItems.first().amount.toPlainString())
+        assertTrue(category.incomeItems.isEmpty())
+        assertTrue(category.supportsItems)
+    }
+
+    @Test
+    fun anInstanceThatDoesNotSendItemsDoesNotSupportThem() {
+        val category = category(""" "planned_amount_debit": 600 """)
+
+        assertTrue(category.expenseItems.isEmpty())
+        assertEquals(false, category.supportsItems)
+    }
+
+    private fun category(fields: String) = Moshi.Builder().build()
+        .adapter(BudgetDetailsDto::class.java)
+        .fromJson("""{"month": 7, "year": 2026, "categories": [{"category_id": 12, $fields}]}""")!!
+        .toDomain().categories.single()
 }
