@@ -4,6 +4,11 @@ import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -215,6 +220,8 @@ fun TransactionListContent(
             onClick = onAddTransactionClicked,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                // Outside the list's padded column, so it needs the side insets itself.
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
                 .padding(vertical = LocalSpacing.current.larger3),
         ) {
             Icon(
