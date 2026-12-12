@@ -125,7 +125,7 @@ variables in both environments. Environment values override repository values.
 
 Once this workflow is merged into `main`, open **Actions → Android release →
 Run workflow**, choose branch **main** and operation **verify-auth**. Leave the
-release tag, version code, and PR number empty. The workflow checks both release
+release tag and PR number empty. The workflow checks both release
 environments sequentially. The production environment check also waits for approval.
 It authenticates, opens a temporary Play edit, reads
 tracks, and deletes the edit without committing. It does not upload a build or
@@ -147,9 +147,11 @@ Merge the workflow setup into `main` first. For **Actions → Android release �
    a test build without queuing a production job.
 2. Enter the exact draft release tag created by Release Drafter, e.g. `3.0.0`.
    Rename the draft tag first if its suggested version differs from the app release.
-3. Enter a version code greater than every code already uploaded to Google Play.
-   The workflow sets the AAB/APK version name from the tag and version code from
-   this input without editing the committed Gradle defaults.
+3. The version name and code come from `android/app/build.gradle.kts`
+   (`versionMajor`, `versionMinor`, `versionPatch`, `versionBuild`), so the
+   published APKs can be rebuilt reproducibly from the tag (IzzyOnDroid checks
+   this). The workflow refuses to release if the tag differs from that
+   `versionName`. Bump the version in a PR before preparing the release.
 4. Optionally enter an open PR number targeting `main`. Only trusted PRs from
    this repository are accepted; inspect all changes before dispatching because
    that code executes while signing credentials are available. Update the PR
@@ -168,8 +170,9 @@ Treat a pinned draft/tag as frozen. Release Drafter pauses updates when a draft
 targets an exact commit or has `android-release.json`, preserving its version and
 notes until publication.
 It resumes on its next normal event after publication. Further code changes require a new
-draft/tag and Play version code. If upload succeeds but attaching assets fails,
-retry using the same draft tag and version code. The workflow can reuse a pinned
+draft/tag and version (bump `versionPatch`, or `versionBuild` for a rebuild of
+the same version). If upload succeeds but attaching assets fails, retry using
+the same draft tag. The workflow can reuse a pinned
 draft source that is on main, even if main has advanced. It reuses an existing
 Play bundle only when its SHA-256 matches. A partially attached draft needs its incomplete
 Android assets removed before retrying. Never change an already published tag.
@@ -183,7 +186,7 @@ click **Approve and deploy**. The waiting run holds the Play release concurrency
 group. Cancel or reject it if you need to prepare a different version.
 
 For a build prepared with **internal**, or if the original run is no longer waiting,
-dispatch **production-review** from **main** with the same tag and version code.
+dispatch **production-review** from **main** with the same tag.
 Leave the PR number empty and approve the production job in that run.
 
 Production downloads the build manifest, verifies the tag and merged content,

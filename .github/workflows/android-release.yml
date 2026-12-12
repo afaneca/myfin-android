@@ -1,5 +1,5 @@
 name: Android release
-run-name: ${{ inputs.operation }} ${{ inputs.release_tag }} (version ${{ inputs.version_code }})
+run-name: ${{ inputs.operation }} ${{ inputs.release_tag }}
 
 on:
   workflow_dispatch:
@@ -12,9 +12,6 @@ on:
         required: true
       release_tag:
         description: Release stages only - exact draft tag (for example 3.0.0)
-        type: string
-      version_code:
-        description: Release stages only - unique Play version code (reuse for production review)
         type: string
       pr_number:
         description: Optional trusted, same-repository PR targeting main (release and internal only)
@@ -76,7 +73,6 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ inputs.release_tag }}
-      VERSION_CODE: ${{ inputs.version_code }}
       PR_NUMBER: ${{ inputs.pr_number }}
       GH_REPO: ${{ github.repository }}
     steps:
@@ -120,8 +116,7 @@ jobs:
           export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/play-upload.jks"
           trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
-          bash gradlew :app:bundleProdRelease --no-configuration-cache --no-build-cache \
-            -PreleaseVersionCode="$VERSION_CODE" -PreleaseVersionName="${RELEASE_TAG#v}"
+          bash gradlew :app:bundleProdRelease --no-configuration-cache --no-build-cache
       - name: Build standalone APKs
         working-directory: source/android
         env:
@@ -135,7 +130,7 @@ jobs:
           trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
           bash gradlew :app:assembleProdRelease --no-configuration-cache --no-build-cache \
-            -PreleaseApkSplits=true -PreleaseVersionCode="$VERSION_CODE" -PreleaseVersionName="${RELEASE_TAG#v}"
+            -PreleaseApkSplits=true
       - name: Stage APKs and build provenance
         env:
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
@@ -172,7 +167,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RELEASE_TAG: ${{ inputs.release_tag }}
-      VERSION_CODE: ${{ inputs.version_code }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
