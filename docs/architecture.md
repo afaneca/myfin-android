@@ -45,4 +45,5 @@ Below the UI: `GetEntitiesUseCase` calls `EntityGateway`, which `EntityRepositor
 
 ## Decisions
 
+- **Every feature uses the same Contract + ViewModel + Screen + Content split,** the maintainer's chosen architecture, so every feature looks the same and is easy to test: a test drives the ViewModel through events and checks state and effects.
 - **Tests use fakes, not a mocking library:** fake gateways with the real use cases and ViewModels, and Robolectric for Compose UI, so no account, credentials, API server or device is needed.
