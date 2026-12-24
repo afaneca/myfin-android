@@ -60,6 +60,12 @@ For a new feature or a change across layers:
 
 When asked for an investigation or a plan, don't change feature code.
 
+## Keeping the docs current
+
+- Before changing an area, read this file and the doc for that area in `docs/` (for UI, `docs/UI_UX_GUIDELINES.md`, see below).
+- In the same commit, update the doc or this file when your change makes it wrong (a command, path, workflow or rule) or adds a rule or decision that can't be seen in the code. Why: contributors and agents follow these files, so a stale line causes the next mistake.
+- Skip doc updates for routine changes that follow existing patterns, such as a bug fix, a new field or a copy tweak, so the docs stay short.
+
 ## Living UI/UX documentation
 
 - Before changing UI, UX, or reusable Compose components, read docs/UI_UX_GUIDELINES.md.
