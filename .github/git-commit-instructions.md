@@ -1,0 +1,1 @@
+Write the commit message as `[#123] <type>: what changed`. Take the issue id from the branch name when it starts with a number (for example `123-short-slug`), otherwise leave out the `[#…]` prefix. The type is `feature`, `fix`, `chore` or `doc`. Describe the change only, with no tool signatures or trailers. Example: `[#111] fix: use the build.gradle version for releases`.

@@ -1,6 +1,6 @@
-# MyFin Android Codex Instructions
+# MyFin Android
 
-This repository is public. Treat every tracked file, generated artifact, command, and example as public code.
+Guidance for anyone working on this repository, including AI coding agents. This repository is public. Treat every tracked file, generated artifact, command, and example as public code.
 
 ## Public-repository safety
 
@@ -17,6 +17,7 @@ The repo uses GitHub flow: `main` is the only long-lived branch.
 - Create branches from `origin/main` without upstream tracking, e.g. `git fetch && git switch --no-track -c feature/short-slug origin/main`. Name them `<issue id>-slug` when there is an issue, otherwise `feature/...`, `fix/...` or `chore/...`.
 - Open pull requests against `main`. The `Unit tests` and `UI tests` checks must pass before merging.
 - Merging does not release anything. Releases run manually from `main`; see docs/ANDROID_RELEASES.md.
+- Commit messages: `[#123] <type>: what changed`, where the issue prefix is optional and the type is `feature`, `fix`, `chore` or `doc`. For example `[#111] fix: use the build.gradle version for releases`. Describe the change only, with no tool signatures or trailers.
 
 ## Repository layout
 
@@ -42,20 +43,22 @@ Follow the established hybrid MVVM/MVI pattern. Do not substitute a generic Andr
 - `MainActivity.kt` and `ui/common/nav/` own the custom Navigation 3 route and entry wiring. Do not introduce a standard `NavHost` or a second navigation system. Use the existing bottom-sheet scene pattern for sheet destinations.
 - Reuse the centralized loading, authentication, persistence, networking, and error mechanisms before adding another path.
 
-## Required workflow for feature work
+## Workflow
 
-Before changing code for a feature:
+Size the work to the task. For a small fix (a few lines, one screen, no new API call), read the code you touch, make the change, run the focused tests and say what you checked.
 
-1. Check `git status --short --branch` and preserve unrelated user changes.
-2. Inspect at least two existing sibling features, including their Contract, ViewModel, Screen, Content, use cases, gateways, and repository/data-source path where applicable.
-3. Trace the API operation in the OpenAPI contract and existing networking conventions before changing DTOs or services.
-4. State the chosen pattern, affected files, behavior, edge cases, and validation commands in a short implementation plan.
-5. Implement only the requested behavior. Do not add dependencies, abstractions, model-generation tooling, or broad refactors without explicit need.
-6. Add tests at the real behavior boundary, especially for ViewModel and use-case transformations, using the project’s existing testing stack.
-7. Run the smallest meaningful focused tests, build/lint checks, and `git diff --check`.
-8. Re-scan changed and newly tracked files for secrets, machine paths, IDE state, and generated private data before handoff.
+For a new feature or a change across layers:
 
-When the user asks for investigation or a plan, do not implement feature code. When the user asks for implementation, the reconnaissance and plan above are still required.
+1. Check `git status --short --branch` and leave uncommitted changes you didn't make alone.
+2. Read at least one similar existing feature end to end (Contract, ViewModel, Screen, Content, use case, gateway, repository) and follow its pattern.
+3. Check the API operation in the OpenAPI contract before changing DTOs or services.
+4. Before editing, say in a few lines which pattern you follow, which files change and how you will check it.
+5. Implement only the requested behavior. Don't add dependencies, abstractions, code generation or broad refactors without a clear need.
+6. Add tests where the behavior lives, especially ViewModel and use-case transformations, with the existing test stack.
+7. Run the focused tests, the build or lint check that fits, and `git diff --check`.
+8. Before handing over, check new and changed files for secrets, machine paths, IDE state and private data.
+
+When asked for an investigation or a plan, don't change feature code.
 
 ## Living UI/UX documentation
 
@@ -67,6 +70,7 @@ When the user asks for investigation or a plan, do not implement feature code. W
 ## API contract workflow
 
 - Use `http://localhost:3001/docs.json` as the live contract when the local API is running.
+- To try the app against a working API without a real account, start `npm run dev:sandbox` in myfin-api and use `http://10.0.2.2:3011` as the server address in the dev flavor on an emulator. Log in as `demo` / `demo1234`. Don't create test data on an API that uses a real database.
 - Use `docs/openapi-spec.json` as the offline fallback.
 - Run `python3 scripts/openapi_contract.py check` before API integration work. Use `python3 scripts/openapi_contract.py sync` only when intentionally refreshing the committed snapshot.
 - The workflow must use no credentials or authenticated headers and must print only safe metadata such as version, path count, and operation count.
