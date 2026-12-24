@@ -31,14 +31,14 @@ Below the UI: `GetEntitiesUseCase` calls `EntityGateway`, which `EntityRepositor
 
 ## Navigation
 
-`MainActivity.kt` declares every destination as an `AppRoute` and registers it with `entry<AppRoute.X> { … }`. `ui/common/nav/` holds the `Navigator`, the `NavigationState` and `MFNavDisplay`, which shows sheet destinations through `BottomSheetScene`. New destinations go through this setup: no standard `NavHost` and no second navigation system. Sheet destinations use the existing bottom-sheet scene.
+`MainActivity.kt` declares every destination as an `AppRoute` and registers it with `entry<AppRoute.X> { … }`. `ui/common/nav/` holds the `Navigator`, the `NavigationState` and `MFNavDisplay`, which shows sheet destinations through `BottomSheetScene`. New destinations go through this setup. The app uses the Navigation 3 library, whose screen container is `NavDisplay` (wrapped by `MFNavDisplay`); `NavHost` belongs to the older Navigation Compose library, so adding one would mean running two navigation systems. Sheet destinations use the existing bottom-sheet scene.
 
 ## Adding a feature
 
 1. Read a similar feature end to end (Contract, ViewModel, Screen, Content, use case, gateway, repository) and follow it.
 2. Check the API operation in the OpenAPI contract (see [`development.md`](development.md#api-contract)) before writing DTOs or services.
 3. Before editing, say in a few lines which pattern you follow, which files change and how you will check it.
-4. Write the API models by hand, layer by layer (no Kotlin models generated from the OpenAPI document): the DTO and its `toDomain()` in `data/model/`, the call in the Retrofit service and data source, the repository method, the gateway method and a use case. Bind any new gateway in `di/RepositoryModule.kt`.
+4. Write the API models by hand, layer by layer. That is how all of them are written today, rather than generated from the OpenAPI document: the DTO and its `toDomain()` in `data/model/`, the call in the Retrofit service and data source, the repository method, the gateway method and a use case. Bind any new gateway in `di/RepositoryModule.kt`.
 5. Add the contract, ViewModel, screen and content under `ui/<feature>/`, and the route in `MainActivity.kt`.
 6. Reuse the existing loading, authentication, persistence, networking and error handling before adding another path.
 7. Test the ViewModel and use-case behavior with fake gateways and the real use cases and ViewModels, and add a `*UiTest` (Robolectric) for a new screen flow. Tests never call a real API or use real credentials.
