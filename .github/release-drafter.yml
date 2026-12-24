@@ -18,18 +18,18 @@ autolabeler:
     branch:
       - '/^(fix|bugfix|hotfix)[\/-]/i'
     title:
-      - '/^fix\b/i'
+      - '/^(\[?#?\d+\]?\s*)?(fix|bugfix|hotfix)\b/i'
   - label: 'enhancement'
     branch:
       - '/^feat(ure)?[\/-]/i'
     title:
-      - '/^(add|support|feat(ure)?)\b/i'
+      - '/^(\[?#?\d+\]?\s*)?(add|support|feat(ure)?)\b/i'
   - label: 'maintenance'
     branch:
       - '/^(chore|refactor|docs?)[\/-]/i'
       - '/^dependabot\//'
     title:
-      - '/^(refactor|docs?|chore|bump|ci)\b/i'
+      - '/^(\[?#?\d+\]?\s*)?(refactor|docs?|chore|bump|ci)\b/i'
 change-template: '- $TITLE by @$AUTHOR (#$NUMBER)'
 change-title-escapes: '\<*_&' # You can add # and @ to disable mentions, and add ` to disable code blocks.
 version-resolver:
