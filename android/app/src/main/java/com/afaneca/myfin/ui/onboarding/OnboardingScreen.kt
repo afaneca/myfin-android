@@ -29,7 +29,7 @@ import com.afaneca.myfin.R
 import com.afaneca.myfin.ui.common.MFNoToolbarScaffold
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 
-private const val SETUP_DOCS_URL = "http://myfinbudget.com/goto/wiki-initial-setup"
+private const val SETUP_DOCS_URL = "http://go.myfinbudget.com/wiki-initial-setup"
 
 @Composable
 fun OnboardingScreen(

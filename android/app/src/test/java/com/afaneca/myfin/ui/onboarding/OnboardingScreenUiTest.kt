@@ -68,7 +68,7 @@ class OnboardingScreenUiTest : ComposeFlowTest() {
             }
         }
         compose.onNodeWithText("Read the setup guide").performScrollTo().performClick()
-        compose.runOnIdle { assertEquals("http://myfinbudget.com/goto/wiki-initial-setup", opened.single()) }
+        compose.runOnIdle { assertEquals("http://go.myfinbudget.com/wiki-initial-setup", opened.single()) }
         compose.onNodeWithText("Connect and continue").performClick()
         compose.onNodeWithText("Instance isn’t accessible").assertIsDisplayed()
         compose.onAllNodesWithText("Read the setup guide").onLast().performClick()
