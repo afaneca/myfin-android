@@ -13,6 +13,9 @@ import com.afaneca.myfin.data.network.MyFinApiServices
 import com.afaneca.myfin.data.common.safeApiCall
 import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.TransactionDto
+import com.afaneca.myfin.data.common.API_VERSION_HEADER
+import com.afaneca.myfin.data.model.GoalRequestDto
+import com.afaneca.myfin.data.model.GoalsResponseDto
 import com.afaneca.myfin.data.model.BudgetListItemDto
 import com.afaneca.myfin.data.model.BudgetDetailsDto
 import com.afaneca.myfin.data.model.BudgetUpdateRequestDto
@@ -275,6 +278,29 @@ class RetrofitNetworkDataSource @Inject constructor(
     override suspend fun deleteEntity(entityId: Int): Result<Unit, DomainError> =
         safeApiCall(transientDataSource) {
             apiServices.deleteEntity(entityId)
+        }.map { Unit }
+
+    override suspend fun getGoals(onlyActive: Boolean): Result<Pair<GoalsResponseDto, String?>, DomainError> =
+        safeApiCall(transientDataSource) {
+            val response = apiServices.getGoals(onlyActive)
+            val body = response.body()
+            if (!response.isSuccessful || body == null) throw HttpException(response)
+            body to response.headers()[API_VERSION_HEADER]
+        }
+
+    override suspend fun createGoal(request: GoalRequestDto): Result<Unit, DomainError> =
+        safeApiCall(transientDataSource) {
+            apiServices.createGoal(request)
+        }.map { Unit }
+
+    override suspend fun updateGoal(goalId: Int, request: GoalRequestDto): Result<Unit, DomainError> =
+        safeApiCall(transientDataSource) {
+            apiServices.updateGoal(goalId, request)
+        }.map { Unit }
+
+    override suspend fun deleteGoal(goalId: Int): Result<Unit, DomainError> =
+        safeApiCall(transientDataSource) {
+            apiServices.deleteGoal(goalId)
         }.map { Unit }
 
     override suspend fun getBudgetsListByPage(

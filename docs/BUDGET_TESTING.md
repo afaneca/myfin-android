@@ -33,7 +33,7 @@ From `android/` (use `gradlew.bat` on Windows):
 ./gradlew :app:assembleDevDebug :app:lintDevDebug
 ```
 
-Test execution uses a Java 21 toolchain because modern Robolectric Android runtimes need Java 17+. App compilation and bytecode targets stay at Java 11. The UI runner uses SDK 35 and native graphics. Tests use synthetic data, virtual coroutine time, and UI idling; they contain no network calls or sleeps.
+Test execution uses a Java 21 toolchain because modern Robolectric Android runtimes need Java 17+. App compilation and bytecode targets stay at Java 11. The UI runner uses SDK 35 and native graphics. Gradle downloads the SDK 35 framework jar (`robolectricAndroidAll` in `gradle/libs.versions.toml`) and Robolectric runs offline from it, so a test run never fetches it from Maven itself. Changing the SDK in `@Config` or the Robolectric version means updating that version too. Tests use synthetic data, virtual coroutine time, and UI idling; they contain no network calls or sleeps.
 
 Window-size variations use Compose `DeviceConfigurationOverride`, not Robolectric width qualifiers. Width qualifiers with dialog text fields can trigger an upstream rendering/idling loop ([Robolectric issue 8460](https://github.com/robolectric/robolectric/issues/8460)).
 

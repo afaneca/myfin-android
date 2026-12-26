@@ -197,8 +197,21 @@ tasks.register<JacocoReport>("budgetCoverageReport") {
     }
 }
 
+// Gradle downloads the Android framework jar Robolectric needs (with retries and the CI cache), and Robolectric runs
+// offline from it, instead of fetching it from Maven itself while the tests start.
+val robolectricAndroidAll: Configuration by configurations.creating { isTransitive = false }
+dependencies { robolectricAndroidAll(libs.robolectric.android.all) }
+val robolectricDependencyDir = layout.buildDirectory.dir("robolectric-deps")
+val syncRobolectricAndroidAll by tasks.registering(Sync::class) {
+    from(robolectricAndroidAll)
+    into(robolectricDependencyDir)
+}
+
 // Robolectric's modern Android SDKs require Java 17+; app bytecode remains Java 11.
 tasks.withType<Test>().configureEach {
+    dependsOn(syncRobolectricAndroidAll)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricDependencyDir.get().asFile.absolutePath)
     when (providers.gradleProperty("ciTestSuite").orNull) {
         "unit" -> filter { excludeTestsMatching("*UiTest") }
         "ui" -> filter { includeTestsMatching("*UiTest") }

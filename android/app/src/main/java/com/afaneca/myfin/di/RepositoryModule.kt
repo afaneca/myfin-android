@@ -12,6 +12,7 @@ import com.afaneca.myfin.data.repository.BiometricRepository
 import com.afaneca.myfin.data.repository.BudgetRepository
 import com.afaneca.myfin.data.repository.CategoryRepository
 import com.afaneca.myfin.data.repository.EntityRepository
+import com.afaneca.myfin.data.repository.GoalRepository
 import com.afaneca.myfin.data.repository.SettingsRepository
 import com.afaneca.myfin.data.repository.StatsRepository
 import com.afaneca.myfin.data.repository.TransactionRepository
@@ -23,6 +24,7 @@ import com.afaneca.myfin.domain.repository.BiometricGateway
 import com.afaneca.myfin.domain.repository.BudgetGateway
 import com.afaneca.myfin.domain.repository.CategoryGateway
 import com.afaneca.myfin.domain.repository.EntityGateway
+import com.afaneca.myfin.domain.repository.GoalGateway
 import com.afaneca.myfin.domain.repository.SettingsGateway
 import com.afaneca.myfin.domain.repository.StatsGateway
 import com.afaneca.myfin.domain.repository.TransactionGateway
@@ -77,6 +79,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindEntityRepository(entityRepositoryImpl: EntityRepository): EntityGateway
+
+    @Binds
+    @Singleton
+    abstract fun bindGoalRepository(goalRepositoryImpl: GoalRepository): GoalGateway
 
     @Binds
     @Singleton

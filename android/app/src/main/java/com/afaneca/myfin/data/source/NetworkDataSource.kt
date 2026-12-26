@@ -15,6 +15,8 @@ import com.afaneca.myfin.data.model.TransactionDto
 import com.afaneca.myfin.data.model.AccountListItemDto
 import com.afaneca.myfin.data.model.CategoryDto
 import com.afaneca.myfin.data.model.EntityDto
+import com.afaneca.myfin.data.model.GoalRequestDto
+import com.afaneca.myfin.data.model.GoalsResponseDto
 import com.afaneca.myfin.data.model.MonthByMonthStatsDto
 import com.afaneca.myfin.data.model.MonthlyExpensesIncomeDistributionDto
 import com.afaneca.myfin.data.model.MonthlyPatrimonyProjectionsDto
@@ -139,6 +141,15 @@ interface NetworkDataSource {
     suspend fun updateEntity(entityId: Int, name: String): Result<Unit, DomainError>
 
     suspend fun deleteEntity(entityId: Int): Result<Unit, DomainError>
+
+    /** The goals and the API version the response reported, if any. */
+    suspend fun getGoals(onlyActive: Boolean): Result<Pair<GoalsResponseDto, String?>, DomainError>
+
+    suspend fun createGoal(request: GoalRequestDto): Result<Unit, DomainError>
+
+    suspend fun updateGoal(goalId: Int, request: GoalRequestDto): Result<Unit, DomainError>
+
+    suspend fun deleteGoal(goalId: Int): Result<Unit, DomainError>
 
     suspend fun getBudgetsListByPage(
         page: Int,
