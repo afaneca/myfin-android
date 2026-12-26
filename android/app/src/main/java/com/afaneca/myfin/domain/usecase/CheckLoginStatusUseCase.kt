@@ -15,6 +15,7 @@ class CheckLoginStatusUseCase @Inject constructor(
         val isAvailable = biometricGateway.isBiometricAvailable()
         val isEnrolled = biometricGateway.isBiometricEnrolled()
         val isEnabled = biometricGateway.isBiometricEnabled()
+        val biometricUsername = if (isEnabled) biometricGateway.getBiometricCredentials()?.username else null
 
         return Result.Success(
             LoginStatus(
@@ -22,7 +23,8 @@ class CheckLoginStatusUseCase @Inject constructor(
                 biometricStatus = BiometricStatus(
                     isAvailable = isAvailable,
                     isEnrolled = isEnrolled,
-                    isEnabled = isEnabled,
+                    isEnabled = isEnabled && biometricUsername != null,
+                    username = biometricUsername,
                     canUseBiometric = isAvailable && isEnrolled
                 )
             )
@@ -38,6 +40,8 @@ class CheckLoginStatusUseCase @Inject constructor(
         val isAvailable: Boolean,
         val isEnrolled: Boolean,
         val isEnabled: Boolean,
+        /** The user whose login is saved for biometrics, when [isEnabled]. */
+        val username: String? = null,
         val canUseBiometric: Boolean
     )
 

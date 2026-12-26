@@ -1,6 +1,9 @@
 package com.afaneca.myfin.data.common
 
+import com.afaneca.myfin.data.network.MyFinApiServices
 import com.afaneca.myfin.data.source.InMemoryDataSource
+import com.afaneca.myfin.data.source.RetrofitNetworkDataSource
+import java.lang.reflect.Proxy
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.model.SessionData
@@ -26,6 +29,23 @@ class SessionResponseTest {
         assertNull(memory.getSessionData())
         assertFalse(memory.observeIsAuthenticated().first())
         assertEquals(BalanceDigest(), memory.observeBalanceDigest().first())
+    }
+
+    @Test fun rejectedLoginDoesNotEndTheSessionItIsTryingToStart() = runBlocking {
+        // A wrong password on the login request must reach the caller as an error. Ending the session
+        // here would cancel the login and send the app back to a fresh login screen.
+        val memory = InMemoryDataSource()
+        val version = memory.sessionVersion
+        val invalidation = memory.observeSessionInvalidation().first()
+        val service = Proxy.newProxyInstance(MyFinApiServices::class.java.classLoader,
+            arrayOf(MyFinApiServices::class.java)) { _, method, _ ->
+            if (method.name == "attemptLogin") throw unauthorized() else error("Not used")
+        } as MyFinApiServices
+        val result = RetrofitNetworkDataSource(service, memory)
+            .attemptLogin("synthetic", "synthetic", "https://first.invalid/") as Result.Error
+        assertEquals(DomainError.Unauthorized, result.error)
+        assertEquals(version, memory.sessionVersion)
+        assertEquals(invalidation, memory.observeSessionInvalidation().first())
     }
 
     @Test fun lateUnauthorizedResponseDoesNotLogOutANewerSession() = runBlocking {

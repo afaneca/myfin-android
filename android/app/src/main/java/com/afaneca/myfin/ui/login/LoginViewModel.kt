@@ -22,7 +22,7 @@ import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 private const val KEY_MAIN_STATE = "mainState"
-private const val KEY_SAVED_USERNAME = "savedUsername"
+private const val KEY_BIOMETRIC_USERNAME = "biometricUsername"
 private const val KEY_CAN_USE_BIOMETRIC = "canUseBiometric"
 
 @HiltViewModel
@@ -44,11 +44,18 @@ class LoginViewModel @Inject constructor(
     private val _effect = EffectMutableSharedFlow<LoginContract.Effect>()
     override val effect = _effect.asSharedFlow()
 
-    private var savedUsername: String?
-        get() = savedStateHandle[KEY_SAVED_USERNAME]
+    /** The user whose login is saved for biometrics, or null when biometric login is off. */
+    private var biometricUsername: String?
+        get() = savedStateHandle[KEY_BIOMETRIC_USERNAME]
         set(value) {
-            savedStateHandle[KEY_SAVED_USERNAME] = value
+            savedStateHandle[KEY_BIOMETRIC_USERNAME] = value
         }
+
+    /** Biometrics only ever log in as the user they were set up for, so they show only for that username. */
+    private fun isBiometricUser(usernameInput: String?): Boolean {
+        val biometricUser = biometricUsername ?: return false
+        return usernameInput?.trim()?.equals(biometricUser, ignoreCase = true) == true
+    }
 
     private var canUseBiometric: Boolean
         get() = savedStateHandle[KEY_CAN_USE_BIOMETRIC] ?: false
@@ -86,8 +93,7 @@ class LoginViewModel @Inject constructor(
                         isLoginButtonEnabled = isInputValid(
                             usernameInput = event.input,
                         ),
-                        // biometrics can never be enabled if current user input is not the saved username
-                        isBiometricEnabled = if (!it.isBiometricEnabled) false else event.input == savedUsername,
+                        isBiometricEnabled = isBiometricUser(event.input),
                     )
                 }
             }
@@ -102,26 +108,18 @@ class LoginViewModel @Inject constructor(
         } catch (_: Exception) {
             Result.Error(CheckLoginStatusUseCase.FeatureError.GenericError)
         }
-        val (savedUsername, canUseBiometric, isBiometricEnabled) = when (statusResult) {
-            is Result.Success -> {
-                Triple(
-                    statusResult.data.savedUsername,
-                    statusResult.data.biometricStatus.canUseBiometric,
-                    statusResult.data.biometricStatus.isEnabled,
-                )
-            }
-
-            is Result.Error -> Triple(null, false, false)
-        }
-        this@LoginViewModel.savedUsername = savedUsername
-        this@LoginViewModel.canUseBiometric = canUseBiometric
+        val status = (statusResult as? Result.Success)?.data
+        val savedUsername = status?.savedUsername
+        canUseBiometric = status?.biometricStatus?.canUseBiometric ?: false
+        biometricUsername = status?.biometricStatus?.takeIf { it.isEnabled }?.username
 
         _mainState.update {
+            val usernameInput = it.usernameInput ?: savedUsername
             it.copy(
                 isInitialized = true,
                 isLoading = false,
-                isBiometricEnabled = isBiometricEnabled,
-                usernameInput = it.usernameInput ?: savedUsername,
+                isBiometricEnabled = isBiometricUser(usernameInput),
+                usernameInput = usernameInput,
             )
         }
 
@@ -204,6 +202,7 @@ class LoginViewModel @Inject constructor(
                     is BiometricLoginUseCase.FeatureError.AuthenticationFailed -> {
                         // Check if key was invalidated
                         if (result.error.errorCode == BiometricAuthManager.ERROR_KEY_INVALIDATED) {
+                            biometricUsername = null
                             _mainState.update { it.copy(isBiometricEnabled = false) }
                             _effect.tryEmit(LoginContract.Effect.ShowBiometricKeyInvalidatedError)
                         } else {
@@ -215,8 +214,11 @@ class LoginViewModel @Inject constructor(
                         _effect.tryEmit(LoginContract.Effect.ShowSecureConnectionError)
                     }
 
-                    BiometricLoginUseCase.FeatureError.InvalidCredentials -> {
-                        _effect.tryEmit(LoginContract.Effect.ShowInvalidCredentialsError)
+                    BiometricLoginUseCase.FeatureError.SavedLoginRejected -> {
+                        // The saved login was removed; the next password login offers biometric setup again.
+                        biometricUsername = null
+                        _mainState.update { it.copy(isBiometricEnabled = false) }
+                        _effect.tryEmit(LoginContract.Effect.ShowBiometricSavedLoginRejectedError)
                     }
 
                     BiometricLoginUseCase.FeatureError.CredentialsNotFound,

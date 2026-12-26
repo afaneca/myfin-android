@@ -48,5 +48,6 @@ object LoginContract {
         data object ShowInvalidCredentialsError : Effect
         data object ShowBiometricError : Effect
         data object ShowBiometricKeyInvalidatedError : Effect
+        data object ShowBiometricSavedLoginRejectedError : Effect
     }
 }

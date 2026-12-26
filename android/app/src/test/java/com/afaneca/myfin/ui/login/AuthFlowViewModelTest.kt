@@ -77,7 +77,10 @@ class AuthFlowViewModelTest {
 
     @Test fun initializationPrefillsTheSavedUserAndReportsAvailableBiometrics() = runTest {
         val auth = FakeAuth().apply { savedUser = FIXTURE_USERNAME }
-        val bio = FakeBiometrics().apply { available = true; enrolled = true; enabled = true }
+        val bio = FakeBiometrics().apply {
+            available = true; enrolled = true; enabled = true
+            credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic", "https://example.invalid/")
+        }
         val vm = auth.loginViewModel(bio = bio)
         vm.triggerEvent(LoginContract.Event.Init(FragmentActivity())); runCurrent()
         assertEquals(FIXTURE_USERNAME, vm.mainState.value.usernameInput)
@@ -85,6 +88,55 @@ class AuthFlowViewModelTest {
         assertFalse(vm.mainState.value.isLoginButtonEnabled)
         vm.triggerEvent(LoginContract.Event.UsernameUpdated("different-user"))
         assertFalse(vm.mainState.value.isBiometricEnabled)
+        vm.triggerEvent(LoginContract.Event.UsernameUpdated(FIXTURE_USERNAME))
+        assertTrue(vm.mainState.value.isBiometricEnabled)
+    }
+
+    @Test fun rejectedSavedPasswordIsForgottenAndTheNextPasswordLoginOffersBiometricSetupAgain() = runTest {
+        // The password was changed elsewhere, so the password saved for biometrics is now wrong.
+        val auth = FakeAuth().apply { savedUser = FIXTURE_USERNAME; result = Result.Error(DomainError.Unauthorized) }
+        val bio = FakeBiometrics().apply {
+            available = true; enrolled = true; enabled = true
+            credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic", "https://example.invalid/")
+            authentication = BiometricAuthResult.Success("outdated-synthetic-password")
+        }
+        val vm = auth.loginViewModel(bio = bio)
+        val effects = captureFlowEffects(vm.effect)
+        val activity = FragmentActivity()
+        vm.triggerEvent(LoginContract.Event.Init(activity)); runCurrent()
+        vm.triggerEvent(LoginContract.Event.BiometricLoginClicked(activity)); runCurrent()
+
+        assertEquals(LoginContract.Effect.ShowBiometricSavedLoginRejectedError, effects.single())
+        assertEquals(1, bio.disables)
+        assertNull(bio.credential)
+        assertFalse(vm.mainState.value.isBiometricEnabled)
+
+        // Logging in with the new password asks to set biometrics up again with that password.
+        auth.result = Result.Success(LoginResult("synthetic-session", FIXTURE_USERNAME, 0, listOf(account()), "EUR"))
+        credentials(vm)
+        vm.triggerEvent(LoginContract.Event.LoginClicked); runCurrent()
+        assertEquals(LoginContract.Effect.GoToBiometricSetup, effects.last())
+        val setup = bio.takeSetupCredentials()
+        assertEquals(FIXTURE_USERNAME, setup?.username)
+        assertEquals(FIXTURE_PASSWORD, setup?.password)
+    }
+
+    @Test fun biometricsAreNotOfferedWhenTheLastUserIsNotTheBiometricUser() = runTest {
+        // Another user logged in with a password since biometrics were set up.
+        val auth = FakeAuth().apply { savedUser = "different-user" }
+        val bio = FakeBiometrics().apply {
+            available = true; enrolled = true; enabled = true
+            credential = BiometricCredentials(FIXTURE_USERNAME, "synthetic", "synthetic", "https://example.invalid/")
+            authentication = BiometricAuthResult.Success(FIXTURE_PASSWORD)
+        }
+        val vm = auth.loginViewModel(bio = bio)
+        val activity = FragmentActivity()
+        vm.triggerEvent(LoginContract.Event.Init(activity)); runCurrent()
+        vm.triggerEvent(LoginContract.Event.ScreenResumed(activity)); runCurrent()
+        assertEquals("different-user", vm.mainState.value.usernameInput)
+        assertFalse(vm.mainState.value.isBiometricEnabled)
+        assertEquals(0, bio.prompts)
+        assertTrue(auth.attempts.isEmpty())
     }
 
     @Test fun blankCredentialsDoNotCallLogin() = runTest {

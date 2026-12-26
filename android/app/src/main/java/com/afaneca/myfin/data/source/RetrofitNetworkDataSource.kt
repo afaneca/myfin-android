@@ -44,7 +44,7 @@ class RetrofitNetworkDataSource @Inject constructor(
         password: String,
         baseApiUrl: String,
     ): Result<AttemptLoginResponseDto, DomainError> {
-        return safeApiCall(transientDataSource) {
+        return safeApiCall(transientDataSource, invalidateSessionOnUnauthorized = false) {
             apiServices.attemptLogin(username, password, baseApiUrl.toHttpUrl())
         }
     }
