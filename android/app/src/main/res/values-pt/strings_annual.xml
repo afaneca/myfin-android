@@ -163,7 +163,7 @@
     <string name="budget_year_planner_move_out_of_budget">Fora do orçamento</string>
     <string name="budget_year_planner_move_invalid">Indique um valor positivo, até ao disponível.</string>
     <string name="budget_year_planner_move_confirm">Mover</string>
-    <string name="budget_year_planner_surplus_title">Quando um mês fecha com dinheiro a sobrar, o que acontece ao excedente?</string>
+    <string name="budget_year_planner_surplus_title">Quando um mês fecha com excedente, o que lhe acontece?</string>
     <string name="budget_year_planner_surplus_keep">Fica na categoria</string>
     <string name="budget_year_planner_surplus_leave">Sai do orçamento</string>
     <string name="budget_year_planner_surplus_split">Envia parte para outra</string>
@@ -209,7 +209,7 @@
     <string name="budget_year_plan_pace_green">Dentro do plano</string>
     <string name="budget_year_plan_pace_amber">A gastar depressa</string>
     <string name="budget_year_plan_pace_red">Sem folga</string>
-    <string name="budget_year_plan_months_title">Sobras de cada mês</string>
+    <string name="budget_year_plan_months_title">Excedente de cada mês</string>
     <string name="budget_year_plan_months_to_spend">por gastar</string>
     <string name="budget_year_plan_breakdown_title">Como chegámos aos %1$s</string>
     <string name="budget_year_plan_breakdown_title_over">Como gastámos %1$s a mais</string>
@@ -238,7 +238,7 @@
     <!-- Year to date, redesigned layout -->
     <string name="budget_year_favorites_title">Favoritas</string>
     <string name="budget_year_about">Sobre este ecrã</string>
-    <string name="annual_left_budget_short">Sobras das categorias sem margem, menos o que gastaram a mais.</string>
+    <string name="annual_left_budget_short">Excedente das categorias sem margem, menos o que gastaram a mais.</string>
 
     <!-- The year's plan -->
     <string name="budget_year_activity_title">Atividade</string>
