@@ -281,25 +281,27 @@
         <item quantity="other">%1$d above plan</item>
     </plurals>
     <string name="budget_year_left_in_month">left in %1$s</string>
-    <string name="budget_year_over_in_month">over in %1$s</string>
+    <string name="budget_year_over_in_month">over %1$s’s budget</string>
     <string name="budget_year_left_until_december">left until December</string>
     <string name="budget_year_left_at_end">left at the end of %1$d</string>
     <string name="budget_year_over_at_end">over at the end of %1$d</string>
     <string name="budget_year_to_spend_in">to spend in %1$d</string>
     <string name="budget_year_spent_in">spent in %1$d</string>
     <string name="budget_year_until_december_with_margin">%1$s until December, with margin</string>
-    <string name="budget_year_over_for_year">%1$s over for the year</string>
+    <string name="budget_year_over_budget">%1$s over budget</string>
+    <string name="budget_year_over_budget_this_year">%1$s this year: %2$s of %3$s</string>
+    <string name="budget_year_over_budget_this_year_short">%1$s this year</string>
     <string name="budget_year_no_budget_in_month">no budget in %1$s</string>
     <string name="budget_year_spent_of">%1$s spent of %2$s</string>
     <string name="budget_year_spent_of_this_year">%1$s spent of %2$s this year</string>
     <string name="budget_year_of_budgeted">of %1$s budgeted</string>
     <string name="budget_year_per_month">≈ %1$s/month</string>
-    <string name="budget_year_pill_below">%1$s below</string>
-    <string name="budget_year_pill_above">%1$s over</string>
-    <string name="budget_year_pill_on_plan">On plan</string>
-    <string name="budget_year_status_chip_under">Under plan</string>
-    <string name="budget_year_status_chip_on_plan">On plan</string>
-    <string name="budget_year_status_chip_over">%1$d%% over</string>
+    <string name="budget_year_pill_below">%1$s below this year</string>
+    <string name="budget_year_pill_above">%1$s over this year</string>
+    <string name="budget_year_pill_on_plan">On plan this year</string>
+    <string name="budget_year_status_chip_under">Under this year</string>
+    <string name="budget_year_status_chip_on_plan">On plan this year</string>
+    <string name="budget_year_status_chip_over">%1$d%% over this year</string>
     <string name="budget_year_status_chip_no_plan">No budget</string>
     <string name="budget_year_row_left">left</string>
     <string name="budget_year_row_over">over</string>
@@ -310,7 +312,7 @@
     <string name="budget_year_favorites_star_hint">Open a category and tap the star to pin it here.</string>
     <!-- Year to date: one category -->
     <string name="budget_year_detail_left_in_month">Left in %1$s</string>
-    <string name="budget_year_detail_over_in_month">Over in %1$s</string>
+    <string name="budget_year_detail_over_in_month">Over %1$s’s budget</string>
     <string name="budget_year_detail_left_until_december">Left until December</string>
     <string name="budget_year_detail_left_at_end">Left at the end of %1$d</string>
     <string name="budget_year_detail_over_at_end">Over at the end of %1$d</string>
@@ -320,11 +322,10 @@
         <item quantity="one">≈ %1$s in the month left</item>
         <item quantity="other">≈ %1$s/month over the %2$d months left</item>
     </plurals>
-    <string name="budget_year_detail_below_plan">%1$s below plan</string>
-    <string name="budget_year_detail_above_plan">%1$s above plan</string>
+    <string name="budget_year_detail_below_plan">%1$s below plan this year</string>
+    <string name="budget_year_detail_above_plan">%1$s above plan this year</string>
     <string name="budget_year_detail_months">Month by month</string>
     <string name="budget_year_detail_month_spent_of">%1$s of %2$s</string>
-    <string name="budget_year_detail_month_running">in progress</string>
     <string name="budget_year_detail_month_left">%1$s left</string>
     <string name="budget_year_detail_month_over">%1$s over</string>
     <string name="budget_year_detail_month_budget">budget</string>
@@ -334,6 +335,13 @@
     <string name="budget_year_detail_create_for">Create the %1$s budget</string>
     <string name="budget_year_detail_create_title">Create the %1$s %2$d budget?</string>
     <string name="budget_year_detail_create_text">It starts empty, ready to plan.</string>
+    <string name="budget_year_no_budgets_title">No budgets for %1$d yet</string>
+    <string name="budget_year_no_budgets_create">Create budget</string>
+    <plurals name="budget_year_no_budgets_to_spend">
+        <item quantity="one">To spend this year %1$s in %2$d category, based on the last budget</item>
+        <item quantity="other">To spend this year %1$s in %2$d categories, based on the last budget</item>
+    </plurals>
+    <string name="budget_year_breakdown_estimated">Months without a budget: based on the last one</string>
     <string name="budget_year_breakdown_left_budget">Left the budget</string>
     <string name="budget_year_breakdown_moved">Moved by hand</string>
     <string name="budget_year_breakdown_other">Other adjustments</string>

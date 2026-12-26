@@ -3,6 +3,7 @@ package com.afaneca.myfin.ui.budgets.year
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.usecase.CreateBudgetUseCase
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanConfigUseCase
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanOverviewUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetYearSummaryUseCase
@@ -26,6 +27,7 @@ class BudgetYearViewModel @Inject constructor(
     private val getAnnualPlanOverviewUseCase: GetAnnualPlanOverviewUseCase,
     private val getFavoriteCategoriesUseCase: GetFavoriteCategoriesUseCase,
     private val getAnnualPlanConfigUseCase: GetAnnualPlanConfigUseCase,
+    private val createBudgetUseCase: CreateBudgetUseCase,
 ) : ViewModel(), BudgetYearContract.ViewModel {
     private val _mainState = MutableStateFlow(MainState())
     override val mainState = _mainState.asStateFlow()
@@ -66,6 +68,24 @@ class BudgetYearViewModel @Inject constructor(
             is Event.ActivityCategorySelected -> updateActivity { it.copy(categoryId = event.categoryId, page = 0) }
             is Event.ActivityMonthSelected -> updateActivity { it.copy(month = event.month, page = 0) }
             is Event.ActivityPageChanged -> updateActivity { it.copy(page = event.page.coerceAtLeast(0)) }
+            Event.CreateBudgetClicked -> if (!mainState.value.isCreatingBudget) {
+                _effect.tryEmit(BudgetYearContract.Effect.ConfirmCreateBudget(mainState.value.year))
+            }
+            Event.CreateBudgetConfirmed -> createJanuaryBudget()
+        }
+    }
+
+    private fun createJanuaryBudget() {
+        val state = mainState.value
+        if (state.isCreatingBudget) return
+        viewModelScope.launch {
+            _mainState.update { it.copy(isCreatingBudget = true) }
+            val result = createBudgetUseCase(CreateBudgetUseCase.Params(month = 1, year = state.year))
+            _mainState.update { it.copy(isCreatingBudget = false) }
+            when (result) {
+                is Result.Success -> _effect.tryEmit(BudgetYearContract.Effect.GoToBudget(result.data))
+                is Result.Error -> _effect.tryEmit(BudgetYearContract.Effect.ShowGenericError())
+            }
         }
     }
 

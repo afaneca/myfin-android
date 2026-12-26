@@ -145,6 +145,58 @@ class YearCategoryFiguresTest {
         assertEquals(0, overview.above)
     }
 
+    @Test fun monthsTheServerEstimatedFromTheLastBudgetAreFlagged() {
+        val category = annualPlanCategory()
+        assertEquals(false, category.hasEstimatedMonths)
+        val estimated = category.copy(months = category.months.map { it.copy(isEstimate = it.month > 6) })
+        assertEquals(true, estimated.hasEstimatedMonths)
+    }
+
+    @Test fun withoutAMarginTheMonthLeadsAndTheYearIsWhatIsLeftOfItsBudgets() {
+        val december = YearTime(YearPhase.RUNNING, 12)
+        val category = yearSummaryCategory(1, "Café", plannedYtd = "120", actualYtd = "95").let { summary ->
+            summary.copy(months = summary.months.map { if (it.month == 12) it.copy(actual = money("15")) else it })
+        }
+
+        val figures = category.figures(december)
+
+        assertEquals(12, figures.month?.month)
+        assertEquals(money("-5"), figures.month?.left)
+        assertEquals(1f, figures.month!!.spentShare)
+        assertNull(figures.untilDecember)
+        // Twelve budgets of 10 minus what was spent this year.
+        assertEquals(money("25"), figures.yearLeft)
+        assertEquals(money("120"), figures.yearBudget)
+    }
+
+    @Test fun withoutAMarginOrABudgetThisMonthThereIsNoMonthAndTheYearStillHasAFigure() {
+        val december = YearTime(YearPhase.RUNNING, 12)
+        val category = yearSummaryCategory(1, "Gifts", plannedYtd = "110", actualYtd = "40").let { summary ->
+            summary.copy(months = summary.months.map { if (it.month == 12) it.copy(hasBudget = false, planned = money("0")) else it })
+        }
+
+        val figures = category.figures(december)
+
+        assertNull(figures.month)
+        assertEquals(money("70"), figures.yearLeft)
+    }
+
+    @Test fun aMonthWhoseBudgetPlansNothingForTheCategoryCountsAsWithoutABudget() {
+        val category = yearSummaryCategory(1, "Gifts", plannedYtd = "110", actualYtd = "0").let { summary ->
+            summary.copy(months = summary.months.map { if (it.month == 12) it.copy(planned = money("0")) else it })
+        }
+
+        assertNull(category.figures(YearTime(YearPhase.RUNNING, 12)).month)
+    }
+
+    @Test fun aCategoryWithoutAnyBudgetHasNoYearFigure() {
+        val category = yearSummaryCategory(1, "Gifts", plannedYtd = "0", actualYtd = "40").let { summary ->
+            summary.copy(months = summary.months.map { it.copy(hasBudget = false, planned = money("0")) })
+        }
+
+        assertNull(category.figures(YearTime(YearPhase.ENDED, 0)).yearLeft)
+    }
+
     @Test fun withoutMarginsTheOverviewIsTheSpendingAgainstTheBudgets() {
         val summary = yearSummary(
             categories = listOf(

@@ -660,6 +660,7 @@ class MainActivity : AppCompatActivity() {
                 goBack = goBack,
                 goToYearPlan = { year -> goToYearPlan(year, null) },
                 goToCategory = goToYearCategory,
+                goToBudget = goToBudgetDetails,
             )
         }
         entry<AppRoute.YearCategory> { key ->

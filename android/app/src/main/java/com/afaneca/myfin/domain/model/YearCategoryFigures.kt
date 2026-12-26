@@ -61,6 +61,11 @@ private fun stageOf(month: Int, time: YearTime): MonthStage = when (time.phase) 
     }
 }
 
+/** The month in progress, when its budget plans or spent something for the category: an empty line is no budget. */
+internal fun List<CategoryMonth>.currentWithBudget(): CategoryMonth? = firstOrNull {
+    it.stage == MonthStage.CURRENT && it.hasBudget && (it.planned.signum() > 0 || it.spent.signum() > 0)
+}
+
 /** The twelve months of a category with a yearly margin. A month without a budget plans nothing. */
 fun AnnualPlanCategory.categoryMonths(time: YearTime): List<CategoryMonth> = (1..12).map { month ->
     val data = months.firstOrNull { it.month == month }
@@ -73,6 +78,10 @@ fun AnnualPlanCategory.categoryMonths(time: YearTime): List<CategoryMonth> = (1.
         spent = data?.actual ?: BigDecimal.ZERO,
     )
 }
+
+/** Whether the server estimated some of the year's budgets from the last one, for months without a budget yet. */
+val AnnualPlanCategory.hasEstimatedMonths: Boolean
+    get() = months.any { it.isEstimate }
 
 /** The twelve months of a category without a yearly margin. */
 fun YearSummaryCategory.categoryMonths(time: YearTime): List<CategoryMonth> = (1..12).map { month ->
@@ -106,8 +115,16 @@ data class CategoryFigures(
     /** What the plan expected to be spent by now minus what was spent: positive when spending is below plan. */
     val belowPlan: BigDecimal?,
     val status: SpendStatus,
+    /** Without a yearly margin: the budgets of the whole year, or null when the year has none. */
+    val fullYearBudget: BigDecimal? = null,
 ) {
     val hasMargin: Boolean get() = untilDecember != null
+
+    /** What is left until December: with the margin for a category that has one, of the year's budgets otherwise. */
+    val yearLeft: BigDecimal? get() = untilDecember ?: fullYearBudget?.let { it - spentYear }
+
+    /** What the year's figure is measured against: budgets plus margin and moves, or the year's budgets. */
+    val yearBudget: BigDecimal get() = fullYearBudget ?: plannedYear
 
     /** Share of the year already spent, from 0 to 1. */
     val yearSpentShare: Float get() = share(spentYear, plannedYear)
@@ -119,7 +136,7 @@ fun AnnualPlanCategory.figures(time: YearTime): CategoryFigures {
     val monthsLeft = if (time.phase == YearPhase.ENDED) 0 else months.count { !it.isClosed }
     return CategoryFigures(
         time = time,
-        month = categoryMonths(time).firstOrNull { it.stage == MonthStage.CURRENT && it.hasBudget },
+        month = categoryMonths(time).currentWithBudget(),
         spentYear = spentYtd,
         plannedYear = envelope,
         untilDecember = remaining,
@@ -138,7 +155,7 @@ fun AnnualPlanCategory.figures(time: YearTime): CategoryFigures {
 
 fun YearSummaryCategory.figures(time: YearTime): CategoryFigures = CategoryFigures(
     time = time,
-    month = categoryMonths(time).firstOrNull { it.stage == MonthStage.CURRENT && it.hasBudget },
+    month = categoryMonths(time).currentWithBudget(),
     spentYear = actualYtd,
     plannedYear = plannedYtd,
     untilDecember = null,
@@ -146,6 +163,8 @@ fun YearSummaryCategory.figures(time: YearTime): CategoryFigures = CategoryFigur
     perMonth = null,
     belowPlan = null,
     status = if (isExcludedFromBudgets) SpendStatus.NONE else spendStatus(plannedYtd, actualYtd),
+    fullYearBudget = months.filter { it.hasBudget }.fold(BigDecimal.ZERO) { sum, month -> sum + month.planned }
+        .takeIf { it.signum() > 0 },
 )
 
 /** Percentage spent above the plan, for categories over it; null when nothing was planned. */

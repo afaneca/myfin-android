@@ -17,7 +17,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -115,6 +119,8 @@ fun BudgetYearContent(
                         time = time,
                         overview = entry.overview,
                         hasMargins = entry.hasMargins,
+                        hasNoBudgets = entry.hasNoBudgets,
+                        isCreatingBudget = uiState.isCreatingBudget,
                         plannedYtd = uiState.summary?.totals?.plannedYtd,
                         currency = currency,
                         onEvent = onEvent,
@@ -422,6 +428,8 @@ private fun YearHero(
     time: YearTime,
     overview: YearOverview?,
     hasMargins: Boolean,
+    hasNoBudgets: Boolean,
+    isCreatingBudget: Boolean,
     plannedYtd: java.math.BigDecimal?,
     currency: String,
     onEvent: (Event) -> Unit,
@@ -445,6 +453,36 @@ private fun YearHero(
             IconButton(onClick = { onEvent(Event.NextYearClicked) }) {
                 Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.annual_next_year))
             }
+        }
+        if (hasNoBudgets) {
+            // The server estimates every month from the last budget: no totals, never "spent", an offer to start.
+            Text(
+                text = stringResource(R.string.budget_year_no_budgets_title, year),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (hasMargins && overview != null) {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.budget_year_no_budgets_to_spend,
+                        overview.categories,
+                        overview.total.wholeMoney(currency),
+                        overview.categories,
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            FilledTonalButton(
+                onClick = { onEvent(Event.CreateBudgetClicked) },
+                enabled = !isCreatingBudget,
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.budget_year_no_budgets_create))
+            }
+            return@Column
         }
         overview ?: return@Column
         val isOver = hasMargins && overview.total.signum() < 0
@@ -549,7 +587,10 @@ private fun RowGroup(items: List<YearCategoryItem>, row: @Composable (YearCatego
     }
 }
 
-/** A category with a yearly margin: its note, what is left until December and how much of the year is spent. */
+/**
+ * A category with a yearly margin: its note and the year with margin, what is left of this month's budget
+ * and a bar of this month's share spent. Without a budget this month, the year leads instead.
+ */
 @Composable
 private fun MarginRow(
     item: YearCategoryItem,
@@ -561,11 +602,14 @@ private fun MarginRow(
 ) {
     val plan = item.plan ?: return
     val figures = item.figures(time)
-    val remaining = figures.untilDecember ?: java.math.BigDecimal.ZERO
+    val month = figures.month
+    val remaining = month?.left ?: figures.untilDecember ?: java.math.BigDecimal.ZERO
     val isOver = remaining.signum() < 0
+    val note = marginNoteText(plan.marginNote(routes, figures), categoryNames, currency)
+    val yearLine = if (month != null) yearLineText(figures, currency, isShort = true)?.first else null
     CategoryRowLayout(
         item = item,
-        subtitle = marginNoteText(plan.marginNote(routes, figures), categoryNames, currency),
+        subtitle = listOfNotNull(note, yearLine).joinToString("\n").ifEmpty { null },
         onClick = onClick,
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
@@ -577,7 +621,11 @@ private fun MarginRow(
                     maxLines = 1,
                 )
                 Text(
-                    text = stringResource(if (isOver) R.string.budget_year_row_over else R.string.budget_year_row_left),
+                    text = when {
+                        isOver -> stringResource(R.string.budget_year_row_over)
+                        month != null -> stringResource(R.string.budget_year_left_in_month, monthInText(month.month))
+                        else -> stringResource(R.string.budget_year_row_left)
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -585,7 +633,7 @@ private fun MarginRow(
         },
         below = {
             CategoryProgressBar(
-                progress = figures.yearSpentShare,
+                progress = month?.spentShare ?: figures.yearSpentShare,
                 colorGradient = item.category.colorGradient,
                 isOver = isOver,
                 modifier = Modifier.padding(start = 52.dp, top = 10.dp),

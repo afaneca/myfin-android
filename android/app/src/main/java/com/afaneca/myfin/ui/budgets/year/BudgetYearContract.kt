@@ -9,6 +9,7 @@ import com.afaneca.myfin.domain.model.CategoryFigures
 import com.afaneca.myfin.domain.model.YearActivityEntry
 import com.afaneca.myfin.domain.model.YearActivityType
 import com.afaneca.myfin.domain.model.YearOverview
+import com.afaneca.myfin.domain.model.YearPhase
 import com.afaneca.myfin.domain.model.YearSummaryCategory
 import com.afaneca.myfin.domain.model.YearSummaryMonth
 import com.afaneca.myfin.domain.model.YearTime
@@ -45,6 +46,8 @@ object BudgetYearContract {
         /** The plan's surplus rules, for the notes under each category and the activity log; empty until loaded. */
         val routes: List<AnnualPlanRoute> = emptyList(),
         val activity: ActivityState = ActivityState(),
+        /** While January's budget is being created, to keep the action from running twice. */
+        val isCreatingBudget: Boolean = false,
         val thisYear: Int = Calendar.getInstance().get(Calendar.YEAR),
         val thisMonth: Int = Calendar.getInstance().get(Calendar.MONTH) + 1,
     ) {
@@ -85,12 +88,18 @@ object BudgetYearContract {
         data class ActivityCategorySelected(val categoryId: Int?) : Event
         data class ActivityMonthSelected(val month: Int?) : Event
         data class ActivityPageChanged(val page: Int) : Event
+        /** For a year without budgets: asks before creating January's. */
+        data object CreateBudgetClicked : Event
+        data object CreateBudgetConfirmed : Event
     }
 
     sealed interface Effect {
         data class ShowGenericError(@StringRes val errorMessage: Int? = null) : Effect
         data class GoToYearPlan(val year: Int) : Effect
         data class GoToCategory(val year: Int, val categoryId: Int) : Effect
+        data class GoToBudget(val budgetId: Int) : Effect
+        /** Asks before creating an empty budget for January of [year]. */
+        data class ConfirmCreateBudget(val year: Int) : Effect
     }
 }
 
@@ -214,8 +223,11 @@ fun YearCategoryItem.figures(time: YearTime): CategoryFigures = plan?.figures(ti
 sealed interface YearEntry {
     val key: String
 
-    /** [overview] is null until the year loads. */
-    data class Hero(val overview: YearOverview?, val hasMargins: Boolean) : YearEntry {
+    /**
+     * [overview] is null until the year loads. [hasNoBudgets] is a year still to come or running without any budget:
+     * the server estimates its months from the last budget, so the top offers to create one instead of showing totals.
+     */
+    data class Hero(val overview: YearOverview?, val hasMargins: Boolean, val hasNoBudgets: Boolean = false) : YearEntry {
         override val key = "hero"
     }
 
@@ -278,11 +290,12 @@ fun buildYearEntries(state: BudgetYearContract.MainState, favoritesPerRow: Int =
         summary != null -> yearOverview(summary)
         else -> null
     }
-    add(YearEntry.Hero(overview, hasMargins))
+    val hasNoBudgets = summary != null && summary.budgetMonths.isEmpty() && state.time.phase != YearPhase.ENDED
+    add(YearEntry.Hero(overview, hasMargins, hasNoBudgets))
     if (state.hasLoadFailed) add(YearEntry.LoadFailed)
     if (summary == null) return@buildList
     val sections = state.sections
-    if (summary.lastMonthToDate == 0 && !hasMargins) add(YearEntry.NothingToDate)
+    if (summary.lastMonthToDate == 0 && !hasMargins && !hasNoBudgets) add(YearEntry.NothingToDate)
     if (plan != null && plan.categories.isEmpty()) add(YearEntry.NoPlannedCategories)
     if (sections.hasCategories) add(YearEntry.Search) else add(YearEntry.NoData)
     if (sections.hasCategories && !sections.hasMatches) add(YearEntry.NoMatches)

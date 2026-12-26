@@ -1,5 +1,6 @@
 package com.afaneca.myfin.ui.budgets.year
 
+import com.afaneca.myfin.budgets.FakeBudgetGateway
 import com.afaneca.myfin.budgets.MainDispatcherRule
 import com.afaneca.myfin.budgets.captureEffects
 import com.afaneca.myfin.domain.common.Result
@@ -11,6 +12,7 @@ import com.afaneca.myfin.domain.model.AnnualPlanRoute
 import com.afaneca.myfin.domain.model.CategoryAmount
 import com.afaneca.myfin.domain.model.LeftBudgetMonth
 import com.afaneca.myfin.domain.model.YearActivityType
+import com.afaneca.myfin.domain.usecase.CreateBudgetUseCase
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanConfigUseCase
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanOverviewUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetYearSummaryUseCase
@@ -45,12 +47,36 @@ class BudgetYearViewModelTest {
         ),
     )
 
+    private val budgetGateway = FakeBudgetGateway()
+
     private fun viewModel(gateway: FakeAnnualPlanGateway) = BudgetYearViewModel(
         GetBudgetYearSummaryUseCase(gateway),
         GetAnnualPlanOverviewUseCase(gateway),
         GetFavoriteCategoriesUseCase(gateway),
         GetAnnualPlanConfigUseCase(gateway),
+        CreateBudgetUseCase(budgetGateway),
     )
+
+    @Test fun aYearWithoutBudgetsCreatesJanuarysAfterAskingAndOpensIt() = runTest {
+        val gateway = FakeAnnualPlanGateway().apply {
+            this.summary = { Result.Success(this@BudgetYearViewModelTest.summary.copy(year = it, budgetMonths = emptyList())) }
+        }
+        val vm = viewModel(gateway)
+        val effects = captureEffects(vm.effect)
+        vm.triggerEvent(Event.Init(2028))
+        runCurrent()
+
+        vm.triggerEvent(Event.CreateBudgetClicked)
+        runCurrent()
+        assertEquals(listOf<BudgetYearContract.Effect>(BudgetYearContract.Effect.ConfirmCreateBudget(2028)), effects)
+        assertTrue(budgetGateway.createdBudgets.isEmpty())
+
+        vm.triggerEvent(Event.CreateBudgetConfirmed)
+        runCurrent()
+        assertEquals(listOf(1 to 2028), budgetGateway.createdBudgets)
+        assertEquals(BudgetYearContract.Effect.GoToBudget(99), effects.last())
+        assertFalse(vm.mainState.value.isCreatingBudget)
+    }
 
     @Test fun theActivityLogOpensWithTheRulesAndFiltersFromTheFirstPage() = runTest {
         val plan = annualPlanDetails(

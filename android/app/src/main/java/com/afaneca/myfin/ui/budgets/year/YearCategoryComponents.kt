@@ -82,14 +82,20 @@ data class CategoryHeadline(
     val detailEmphasis: String? = null,
 )
 
+/**
+ * The figures a favourite tile or a category header leads with. While the year runs and this month has a budget,
+ * that is what is left of it (or what it is over), with the year on the line under it, for every category. Without a
+ * budget this month, a past year or a year that hasn't started, the year's figure leads.
+ */
 @Composable
 fun categoryHeadline(figures: CategoryFigures, year: Int, currency: String, isHeader: Boolean = false): CategoryHeadline {
     val month = figures.month
     val time = figures.time
+    val yearLeft = figures.yearLeft
     fun pick(tile: Int, header: Int) = if (isHeader) header else tile
     if (month != null) {
         val isOver = month.left.signum() < 0
-        val untilDecember = figures.untilDecember
+        val yearLine = if (isHeader) null else yearLineText(figures, currency, isShort = true)
         return CategoryHeadline(
             amount = month.left.abs().wholeMoney(currency),
             caption = stringResource(
@@ -100,27 +106,22 @@ fun categoryHeadline(figures: CategoryFigures, year: Int, currency: String, isHe
                 },
                 monthInText(month.month),
             ),
-            detail = when {
-                isHeader -> stringResource(
+            detail = if (isHeader) {
+                stringResource(
                     R.string.budget_year_spent_of,
                     month.spent.wholeMoney(currency),
                     month.planned.wholeMoney(currency),
                 )
-                untilDecember == null -> stringResource(
-                    R.string.budget_year_spent_of_this_year,
-                    figures.spentYear.wholeMoney(currency),
-                    figures.plannedYear.wholeMoney(currency),
-                )
-                else -> untilDecemberText(untilDecember, currency)
+            } else {
+                yearLine?.first
             },
             pill = figurePill(figures, currency),
             fill = month.spentShare,
             isOver = isOver,
-            detailEmphasis = if (isHeader) null else untilDecember?.abs()?.wholeMoney(currency),
+            detailEmphasis = if (isHeader) null else yearLine?.second,
         )
     }
-    val untilDecember = figures.untilDecember
-    if (untilDecember == null) {
+    if (yearLeft == null) {
         return CategoryHeadline(
             amount = figures.spentYear.wholeMoney(currency),
             caption = stringResource(pick(R.string.budget_year_spent_in, R.string.budget_year_detail_spent_in), year),
@@ -130,7 +131,7 @@ fun categoryHeadline(figures: CategoryFigures, year: Int, currency: String, isHe
             isOver = false,
         )
     }
-    val isOver = untilDecember.signum() < 0
+    val isOver = yearLeft.signum() < 0
     val caption = when (time.phase) {
         YearPhase.RUNNING -> stringResource(
             if (isOver) {
@@ -157,12 +158,12 @@ fun categoryHeadline(figures: CategoryFigures, year: Int, currency: String, isHe
         YearPhase.ENDED -> stringResource(
             R.string.budget_year_spent_of,
             figures.spentYear.wholeMoney(currency),
-            figures.plannedYear.wholeMoney(currency),
+            figures.yearBudget.wholeMoney(currency),
         )
         YearPhase.NOT_STARTED -> figures.perMonth?.let { stringResource(R.string.budget_year_per_month, it.wholeMoney(currency)) }
     }
     return CategoryHeadline(
-        amount = untilDecember.abs().wholeMoney(currency),
+        amount = yearLeft.abs().wholeMoney(currency),
         caption = caption,
         detail = detail,
         pill = figurePill(figures, currency),
@@ -171,11 +172,30 @@ fun categoryHeadline(figures: CategoryFigures, year: Int, currency: String, isHe
     )
 }
 
+/** What is left until December: "with margin" for a category with a yearly margin, plain without one. */
+/**
+ * The year under the month's figures, with the part to put in bold: how much the year went over its budget,
+ * what is left with a margin, or what was spent of the budgets. [isShort] leaves out what was spent of what.
+ */
 @Composable
-fun untilDecemberText(untilDecember: BigDecimal, currency: String): String = if (untilDecember.signum() < 0) {
-    stringResource(R.string.budget_year_over_for_year, untilDecember.abs().wholeMoney(currency))
-} else {
-    stringResource(R.string.budget_year_until_december_with_margin, untilDecember.wholeMoney(currency))
+fun yearLineText(figures: CategoryFigures, currency: String, isShort: Boolean): Pair<String, String>? {
+    val yearLeft = figures.yearLeft ?: return null
+    val spent = figures.spentYear.wholeMoney(currency)
+    return when {
+        yearLeft.signum() < 0 -> {
+            val over = stringResource(R.string.budget_year_over_budget, yearLeft.abs().wholeMoney(currency))
+            val text = if (isShort || figures.hasMargin) {
+                stringResource(R.string.budget_year_over_budget_this_year_short, over)
+            } else {
+                stringResource(R.string.budget_year_over_budget_this_year, over, spent, figures.yearBudget.wholeMoney(currency))
+            }
+            text to over
+        }
+        figures.hasMargin -> yearLeft.wholeMoney(currency).let {
+            stringResource(R.string.budget_year_until_december_with_margin, it) to it
+        }
+        else -> stringResource(R.string.budget_year_spent_of_this_year, spent, figures.yearBudget.wholeMoney(currency)) to spent
+    }
 }
 
 /** How spending compares with the plan, as a short pill: in money with a margin, as a status without one. */

@@ -41,6 +41,7 @@ fun BudgetYearScreen(
     goBack: () -> Unit,
     goToYearPlan: (Int) -> Unit,
     goToCategory: (year: Int, categoryId: Int) -> Unit,
+    goToBudget: (Int) -> Unit,
     viewModel: BudgetYearViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -48,6 +49,7 @@ fun BudgetYearScreen(
     val uiState by viewModel.mainState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showAbout by rememberSaveable { mutableStateOf(false) }
+    var showCreateBudget by rememberSaveable { mutableStateOf(false) }
 
     suspend fun showSnackbar(@StringRes message: Int) {
         snackbarHostState.showSnackbar(message = context.getString(message), duration = SnackbarDuration.Short)
@@ -66,6 +68,8 @@ fun BudgetYearScreen(
                 when (effect) {
                     is BudgetYearContract.Effect.GoToYearPlan -> goToYearPlan(effect.year)
                     is BudgetYearContract.Effect.GoToCategory -> goToCategory(effect.year, effect.categoryId)
+                    is BudgetYearContract.Effect.GoToBudget -> goToBudget(effect.budgetId)
+                    is BudgetYearContract.Effect.ConfirmCreateBudget -> showCreateBudget = true
                     is BudgetYearContract.Effect.ShowGenericError -> {
                         showSnackbar(effect.errorMessage ?: R.string.error_generic)
                     }
@@ -96,6 +100,24 @@ fun BudgetYearScreen(
                 .padding(padding)
                 .consumeWindowInsets(padding),
         )
+        if (showCreateBudget) {
+            AlertDialog(
+                onDismissRequest = { showCreateBudget = false },
+                title = { Text(stringResource(R.string.budget_year_detail_create_title, monthInText(1), uiState.year)) },
+                text = { Text(stringResource(R.string.budget_year_detail_create_text)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showCreateBudget = false
+                            viewModel.triggerEvent(Event.CreateBudgetConfirmed)
+                        },
+                    ) { Text(stringResource(R.string.budget_year_detail_create)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showCreateBudget = false }) { Text(stringResource(R.string.cancel)) }
+                },
+            )
+        }
         if (showAbout) {
             AlertDialog(
                 onDismissRequest = { showAbout = false },

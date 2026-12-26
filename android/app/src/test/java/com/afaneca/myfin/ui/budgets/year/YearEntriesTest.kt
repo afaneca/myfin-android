@@ -12,6 +12,32 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class YearEntriesTest {
+    @Test
+    fun `a year to come without budgets says so instead of totals and drops the nothing-spent banner`() {
+        val state = BudgetYearContract.MainState(
+            year = 2028,
+            summary = summary.copy(year = 2028, lastMonthToDate = 0, budgetMonths = emptyList()),
+            thisYear = 2026,
+            thisMonth = 12,
+        )
+        val entries = buildYearEntries(state)
+
+        assertTrue((entries.first() as YearEntry.Hero).hasNoBudgets)
+        assertTrue(entries.none { it is YearEntry.NothingToDate })
+    }
+
+    @Test
+    fun `a past year without budgets is not offered a budget`() {
+        val state = BudgetYearContract.MainState(
+            year = 2024,
+            summary = summary.copy(year = 2024, budgetMonths = emptyList()),
+            thisYear = 2026,
+            thisMonth = 12,
+        )
+
+        assertEquals(false, (buildYearEntries(state).first() as YearEntry.Hero).hasNoBudgets)
+    }
+
     private val summary = yearSummary(
         categories = listOf(
             yearSummaryCategory(id = 1, name = "Car", plannedYtd = "500", actualYtd = "500"),
@@ -50,6 +76,7 @@ class YearEntriesTest {
         )
         val hero = entries.first() as YearEntry.Hero
         assertTrue(hero.hasMargins)
+        assertEquals(false, hero.hasNoBudgets)
         // Car: 400 free now plus 600 of budgets to come; Fun: 100 plus 600. Car is below plan, Fun above.
         assertEquals(money("1700"), hero.overview?.total)
         assertEquals(2, hero.overview?.categories)

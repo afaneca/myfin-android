@@ -69,6 +69,7 @@ import com.afaneca.myfin.domain.model.CategoryMonth
 import com.afaneca.myfin.domain.model.MonthStage
 import com.afaneca.myfin.domain.model.RemainingBreakdown
 import com.afaneca.myfin.domain.model.YearPhase
+import com.afaneca.myfin.domain.model.hasEstimatedMonths
 import com.afaneca.myfin.ui.budgets.year.AnnualColors
 import com.afaneca.myfin.ui.budgets.year.FigureGoalPill
 import com.afaneca.myfin.ui.budgets.year.YearCategoryItem
@@ -78,7 +79,7 @@ import com.afaneca.myfin.ui.budgets.year.figurePill
 import com.afaneca.myfin.ui.budgets.year.monthFullName
 import com.afaneca.myfin.ui.budgets.year.monthInText
 import com.afaneca.myfin.ui.budgets.year.perMonthLine
-import com.afaneca.myfin.ui.budgets.year.untilDecemberText
+import com.afaneca.myfin.ui.budgets.year.yearLineText
 import com.afaneca.myfin.ui.budgets.year.wholeMoney
 import com.afaneca.myfin.ui.goals.GOAL_SECONDARY_ALPHA
 import com.afaneca.myfin.ui.goals.GoalColors
@@ -179,7 +180,12 @@ fun YearCategoryContent(
                         ),
                         Modifier.padding(top = spacing.small),
                     )
-                    BreakdownCard(breakdown = it, isYearEnded = figures.time.phase == YearPhase.ENDED, currency = currency)
+                    BreakdownCard(
+                        breakdown = it,
+                        isYearEnded = figures.time.phase == YearPhase.ENDED,
+                        hasEstimatedMonths = item.plan?.hasEstimatedMonths == true,
+                        currency = currency,
+                    )
                 }
             }
         }
@@ -230,11 +236,11 @@ private fun CategoryHeader(
 ) {
     val headline = categoryHeadline(figures, year, currency, isHeader = true)
     val secondary = colors.content.copy(alpha = GOAL_SECONDARY_ALPHA)
-    val untilDecember = figures.untilDecember
-    // The lines under the big figure, without repeating what the headline already says.
+    val yearLeft = figures.yearLeft
+    // Under the month's figures, the year's; when the year already leads, nothing is repeated.
     val yearLine = when {
         figures.month == null -> null
-        untilDecember != null -> withBold(untilDecemberText(untilDecember, currency), untilDecember.abs().wholeMoney(currency))
+        yearLeft != null -> yearLineText(figures, currency, isShort = false)?.let { (text, bold) -> withBold(text, bold) }
         else -> AnnotatedString(
             stringResource(
                 R.string.budget_year_spent_of_this_year,
@@ -390,13 +396,6 @@ private fun MonthRow(
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
                 color = content,
             )
-            if (isCurrent) {
-                Text(
-                    text = stringResource(R.string.budget_year_detail_month_running),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = muted,
-                )
-            }
             if (middleBelow) Text(text = middle, style = MaterialTheme.typography.bodySmall, color = muted)
         }
         if (!middleBelow) {
@@ -464,11 +463,18 @@ private fun MonthFigure(month: CategoryMonth, currency: String) {
 
 /** How the money left until December adds up, one line per part; parts that are zero are left out. */
 @Composable
-private fun BreakdownCard(breakdown: RemainingBreakdown, isYearEnded: Boolean, currency: String) {
+private fun BreakdownCard(breakdown: RemainingBreakdown, isYearEnded: Boolean, hasEstimatedMonths: Boolean, currency: String) {
     val isOver = breakdown.total.setScale(0, java.math.RoundingMode.HALF_UP).signum() < 0
     Surface(modifier = Modifier.fillMaxWidth(), shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             BreakdownLine(stringResource(R.string.budget_year_plan_breakdown_budgets), breakdown.budgets.wholeMoney(currency))
+            if (hasEstimatedMonths) {
+                Text(
+                    text = stringResource(R.string.budget_year_breakdown_estimated),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             BreakdownLine(stringResource(R.string.budget_year_plan_breakdown_margin), breakdown.margin, currency)
             BreakdownLine(stringResource(R.string.budget_year_plan_breakdown_received), breakdown.received, currency)
             BreakdownLine(stringResource(R.string.budget_year_plan_breakdown_routed_out), breakdown.sent.negate(), currency)
