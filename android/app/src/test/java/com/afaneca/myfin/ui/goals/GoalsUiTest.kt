@@ -7,6 +7,10 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onAllNodesWithText
 import com.afaneca.myfin.domain.model.Goal
 import com.afaneca.myfin.domain.model.GoalUnallocatedFunding
 import com.afaneca.myfin.domain.model.GoalsOverview
@@ -115,6 +119,26 @@ class GoalsUiTest : ComposeFlowTest() {
         ).assertIsDisplayed()
         compose.onNodeWithText("Close").performClick()
         compose.onNodeWithText("With the same number", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun theAccountPickerSearchesTheAccountsNotUsedYet() {
+        val state = GoalEditorContract.MainState(
+            isInitialized = true,
+            accounts = listOf(account(), account(2, "Revolut"), account(3, "Savings")),
+            funding = listOf(GoalEditorContract.FundingRow(accountId = 1, amount = "10")),
+            priority = "1",
+        )
+        content { GoalEditorContent(uiState = state, currency = "EUR", onEvent = {}) }
+
+        compose.onNodeWithText("Add account").performScrollTo().performClick()
+        compose.onNodeWithText("Revolut").assertIsDisplayed()
+        compose.onAllNodesWithText("Balance €100.50").assertCountEquals(3)
+        compose.onNodeWithText("Search").performTextInput("every")
+        compose.onNodeWithText("No matches found").assertIsDisplayed()
+        compose.onNodeWithText("Search").performTextClearance()
+        compose.onNodeWithText("Search").performTextInput("sav")
+        compose.onNodeWithText("Savings").assertIsDisplayed()
+        compose.onNodeWithText("Revolut").assertDoesNotExist()
     }
 
     @Test fun anOlderApiHasNoIconPicker() {

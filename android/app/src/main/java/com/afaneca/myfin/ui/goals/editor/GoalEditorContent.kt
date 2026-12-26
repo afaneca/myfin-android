@@ -192,6 +192,9 @@ fun GoalEditorContent(
             selectedItems = emptyList(),
             itemLabel = { it.name },
             itemLeadingContent = { account -> AccountIcon(account) },
+            itemSupportingContent = { account ->
+                Text(stringResource(R.string.goals_balance, account.balance.formatLocalizedCurrency(currency)))
+            },
             onSelectionChange = { selected ->
                 selected.firstOrNull()?.let { onEvent(GoalEditorContract.Event.AccountAdded(it.id)) }
             },

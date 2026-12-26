@@ -180,6 +180,7 @@ fun <T> MFSelectionBottomSheet(
     onDismissRequest: () -> Unit,
     multiSelect: Boolean = false,
     itemLeadingContent: (@Composable (T) -> Unit)? = null,
+    itemSupportingContent: (@Composable (T) -> Unit)? = null,
 ) {
     val spacing = LocalSpacing.current
     var query by rememberSaveable { mutableStateOf("") }
@@ -307,6 +308,7 @@ fun <T> MFSelectionBottomSheet(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 },
+                                supportingContent = itemSupportingContent?.let { content -> { content(item) } },
                                 trailingContent = {
                                     if (multiSelect) {
                                         Checkbox(
