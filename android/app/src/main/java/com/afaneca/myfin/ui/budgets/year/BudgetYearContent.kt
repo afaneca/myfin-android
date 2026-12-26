@@ -261,7 +261,12 @@ private fun ActivityLog(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = pluralStringResource(R.plurals.budget_year_activity_count, entries.size, entries.size),
+                    // Portuguese counts 0 as "one", so zero gets its own string.
+                    text = if (entries.isEmpty()) {
+                        stringResource(R.string.budget_year_activity_count_zero)
+                    } else {
+                        pluralStringResource(R.plurals.budget_year_activity_count, entries.size, entries.size)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),

@@ -242,6 +242,7 @@
 
     <!-- The year's plan -->
     <string name="budget_year_activity_title">Atividade</string>
+    <string name="budget_year_activity_count_zero">0 registos</string>
     <plurals name="budget_year_activity_count">
         <item quantity="one">%1$d registo</item>
         <item quantity="other">%1$d registos</item>

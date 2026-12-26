@@ -232,6 +232,7 @@
 
     <!-- The year's plan -->
     <string name="budget_year_activity_title">Activity</string>
+    <string name="budget_year_activity_count_zero">0 entries</string>
     <plurals name="budget_year_activity_count">
         <item quantity="one">%1$d entry</item>
         <item quantity="other">%1$d entries</item>
