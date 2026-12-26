@@ -15,8 +15,7 @@ import java.math.BigDecimal
 import javax.inject.Inject
 
 /**
- * The first myfin-api version that accepts goal icons and colours. Older APIs reject the fields with a 400.
- * TODO: set this to the exact myfin-api release that ships goal icons and colours.
+ * The first myfin-api version that accepts goal icons and colours (5.9.0). Older APIs reject the fields with a 400.
  */
 internal const val MIN_GOAL_APPEARANCE_API_VERSION = "5.9.0"
 
