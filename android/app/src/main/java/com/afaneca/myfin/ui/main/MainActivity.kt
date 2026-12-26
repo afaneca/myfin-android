@@ -60,6 +60,9 @@ import com.afaneca.myfin.ui.budgets.categorytransactions.BudgetCategoryTransacti
 import com.afaneca.myfin.ui.accounts.AccountsScreen
 import com.afaneca.myfin.ui.categories.CategoriesScreen
 import com.afaneca.myfin.ui.entities.EntitiesScreen
+import com.afaneca.myfin.ui.goals.details.GoalDetailsScreen
+import com.afaneca.myfin.ui.goals.editor.GoalEditorScreen
+import com.afaneca.myfin.ui.goals.list.GoalsScreen
 import com.afaneca.myfin.ui.login.LoginScreen
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.login.biometric.BiometricSetupScreen
@@ -124,6 +127,16 @@ sealed interface AppRoute : NavKey {
     data object Budgets : AppRoute
     @Serializable
     data class BudgetDetails(val budgetId: Int) : AppRoute
+
+    @Serializable
+    data object Goals : AppRoute
+
+    @Serializable
+    data class GoalDetails(val goalId: Int) : AppRoute
+
+    /** [goalId] is null for a new goal. */
+    @Serializable
+    data class GoalEditor(val goalId: Int? = null) : AppRoute
 
     @Serializable
     data class BudgetYear(val year: Int) : AppRoute
@@ -362,6 +375,16 @@ class MainActivity : AppCompatActivity() {
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 MFNavigationDrawerItem(
+                                    label = stringResource(R.string.goals),
+                                    icon = R.drawable.track_changes_24,
+                                    selected = navigationState.currentRoute == AppRoute.Goals,
+                                    onClick = {
+                                        navigator.navigate(AppRoute.Goals)
+                                        scope.launch { drawerState.close() }
+                                    },
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                MFNavigationDrawerItem(
                                     label = stringResource(R.string.accounts),
                                     icon = R.drawable.account_balance_wallet_24,
                                     selected = navigationState.currentRoute == AppRoute.Accounts || navigationState.currentRoute is AppRoute.AccountsFiltered,
@@ -489,6 +512,11 @@ class MainActivity : AppCompatActivity() {
                                         )
                                     },
                                     currency = uiState.balanceDigest.currency,
+                                    goToGoalDetails = { goalId -> navigator.navigate(AppRoute.GoalDetails(goalId)) },
+                                    goToGoalEditor = { goalId -> navigator.navigate(AppRoute.GoalEditor(goalId)) },
+                                    showAppMessage = { message ->
+                                        scope.launch { snackbarHostState.showSnackbar(getString(message)) }
+                                    },
                                     goToEditTransaction = { transaction ->
                                         navigator.navigate(
                                             route = transaction.toEditTransactionRoute(),
@@ -576,6 +604,9 @@ class MainActivity : AppCompatActivity() {
         onBreakdownSaved: () -> Unit,
         goToCategoryTransactions: (Int, Int, Int, String, String?, Boolean) -> Unit,
         currency: String,
+        goToGoalDetails: (Int) -> Unit,
+        goToGoalEditor: (Int?) -> Unit,
+        showAppMessage: (Int) -> Unit,
         goToAddTransaction: () -> Unit,
         transactionAddedEvents: Flow<Boolean>,
         onTransactionAdded: (Boolean) -> Unit,
@@ -687,6 +718,34 @@ class MainActivity : AppCompatActivity() {
                 goBack = goBack,
                 transactionAddedEvents = transactionAddedEvents,
                 goToEditTransaction = goToEditTransaction,
+            )
+        }
+        entry<AppRoute.Goals> { _ ->
+            GoalsScreen(
+                currency = currency,
+                openNavigationDrawer = openNavigationDrawer,
+                goToGoal = goToGoalDetails,
+                goToNewGoal = { goToGoalEditor(null) },
+            )
+        }
+        entry<AppRoute.GoalDetails> { key ->
+            GoalDetailsScreen(
+                goalId = key.goalId,
+                currency = currency,
+                goBack = goBack,
+                goToEdit = goToGoalEditor,
+                onGoalDeleted = {
+                    showAppMessage(R.string.goals_deleted)
+                    goBack()
+                },
+            )
+        }
+        entry<AppRoute.GoalEditor> { key ->
+            GoalEditorScreen(
+                goalId = key.goalId,
+                currency = currency,
+                goBack = goBack,
+                onSaved = { isNew -> showAppMessage(if (isNew) R.string.goals_added else R.string.goals_updated) },
             )
         }
         entry<AppRoute.Accounts> { key ->

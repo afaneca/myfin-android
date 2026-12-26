@@ -1,0 +1,116 @@
+package com.afaneca.myfin.ui.goals
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.afaneca.myfin.domain.model.Goal
+import com.afaneca.myfin.domain.model.GoalUnallocatedFunding
+import com.afaneca.myfin.domain.model.GoalsOverview
+import com.afaneca.myfin.testing.ComposeFlowTest
+import com.afaneca.myfin.testing.account
+import com.afaneca.myfin.testing.goal
+import com.afaneca.myfin.ui.goals.editor.GoalEditorContent
+import com.afaneca.myfin.ui.goals.editor.GoalEditorContract
+import com.afaneca.myfin.ui.goals.list.GoalsContent
+import com.afaneca.myfin.ui.goals.list.GoalsContract
+import java.math.BigDecimal
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class GoalsUiTest : ComposeFlowTest() {
+    private val opened = mutableListOf<Int>()
+
+    private fun hasClickLabel(label: String) = SemanticsMatcher("click label is $label") {
+        it.config.getOrElseNullable(SemanticsActions.OnClick) { null }?.label == label
+    }
+
+    private fun list(goals: List<Goal>) {
+        val state = GoalsContract.MainState(
+            isInitialized = true,
+            overview = GoalsOverview(
+                goals = goals,
+                unallocatedTotal = BigDecimal("1240"),
+                unallocatedAccounts = listOf(
+                    GoalUnallocatedFunding(1, BigDecimal("1000")),
+                    GoalUnallocatedFunding(2, BigDecimal("240")),
+                ),
+                supportsAppearance = true,
+            ),
+            accounts = listOf(account(), account(2, "Revolut")).associateBy { it.id },
+        )
+        content {
+            GoalsContent(
+                uiState = state,
+                currency = "EUR",
+                onRefresh = {},
+                onQueryUpdated = {},
+                onClearQueryClicked = {},
+                onGoalClicked = { opened += it.id },
+                onAddGoalClicked = { opened += 0 },
+            )
+        }
+    }
+
+    @Test fun tilesShowProgressAndOpenTheGoal() {
+        list(listOf(goal(1, amount = "10000", funded = "8000"), goal(3, name = "Bike", amount = "300", funded = "300")))
+
+        compose.onNodeWithText("€8,300", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("saved toward 2 goals", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("80%").assertIsDisplayed()
+        compose.onNodeWithText("€8,000 of €10,000").assertIsDisplayed()
+        compose.onNodeWithText("Done!").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Funded").assertIsDisplayed()
+        compose.onNodeWithText("€1,240 not in any goal").assertIsDisplayed()
+        compose.onNodeWithText("In Everyday account and Revolut").assertIsDisplayed()
+
+        compose.onNodeWithText("Holiday").performClick()
+        compose.runOnIdle { assertEquals(listOf(1), opened) }
+    }
+
+    @Test fun theUnallocatedRowOpensItsSheet() {
+        list(listOf(goal(1)))
+        compose.onNodeWithText("€1,240 not in any goal").performClick()
+        compose.onNodeWithText("Not in any goal yet").assertIsDisplayed()
+        compose.onNodeWithText("Total").assertIsDisplayed()
+    }
+
+    @Test fun noGoalsShowsTheEmptyState() {
+        list(emptyList())
+        compose.onNodeWithText("No goals yet").assertIsDisplayed()
+        compose.onNodeWithText("New goal").performClick()
+        compose.runOnIdle { assertEquals(listOf(0), opened) }
+    }
+
+    private fun editor(supportsAppearance: Boolean) {
+        val state = GoalEditorContract.MainState(
+            isInitialized = true,
+            activeGoals = listOf(goal(1, name = "Holiday", priority = 50), goal(4, priority = 10)),
+            accounts = listOf(account()),
+            supportsAppearance = supportsAppearance,
+            priority = "50",
+        )
+        content { GoalEditorContent(uiState = state, currency = "EUR", onEvent = {}) }
+    }
+
+    @Test fun theEditorExplainsWhereTheGoalSits() {
+        editor(supportsAppearance = true)
+        compose.onNodeWithText(
+            "Higher numbers get money first. With 50, this goal is 2nd of 3. " +
+                "Same as Holiday, which is older, so it goes first.",
+        ).assertIsDisplayed()
+        compose.onNodeWithText("Optional. Leave empty if there is no deadline.").assertIsDisplayed()
+        compose.onNodeWithText("No accounts yet. Progress shows once an account pays into this goal.")
+            .assertExists()
+        compose.onNodeWithText("Add goal", useUnmergedTree = true).assertExists()
+        compose.onAllNodes(hasClickLabel("Change icon and colour")).assertCountEquals(1)
+    }
+
+    @Test fun anOlderApiHasNoIconPicker() {
+        editor(supportsAppearance = false)
+        compose.onAllNodes(hasClickLabel("Change icon and colour")).assertCountEquals(0)
+    }
+}
