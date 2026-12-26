@@ -18,6 +18,8 @@ import com.afaneca.myfin.data.model.TransactionDto
 import com.afaneca.myfin.data.model.AccountListItemDto
 import com.afaneca.myfin.data.model.CategoryDto
 import com.afaneca.myfin.data.model.EntityDto
+import com.afaneca.myfin.data.model.GoalRequestDto
+import com.afaneca.myfin.data.model.GoalsResponseDto
 import com.afaneca.myfin.data.model.MonthByMonthStatsDto
 import com.afaneca.myfin.data.model.MonthlyExpensesIncomeDistributionDto
 import com.afaneca.myfin.data.model.MonthlyPatrimonyProjectionsDto
@@ -26,6 +28,7 @@ import com.afaneca.myfin.data.model.StatsEvolutionPointDto
 import com.afaneca.myfin.data.model.YearlyIncomeExpenseDistributionDto
 import retrofit2.http.*
 import okhttp3.HttpUrl
+import retrofit2.Response
 
 /**
  * Created by me on 09/12/2020
@@ -200,6 +203,30 @@ interface MyFinApiServices {
     @HTTP(method = "DELETE", path = "entities/", hasBody = true)
     suspend fun deleteEntity(
         @Field("entity_id") entityId: Int,
+    ): String
+    /*endregion*/
+
+    /*region Goals*/
+    // The whole response, so the repository can read the API version header.
+    @GET("goals/")
+    suspend fun getGoals(
+        @Query("only_active") onlyActive: Boolean,
+    ): Response<GoalsResponseDto>
+
+    @POST("goals/")
+    suspend fun createGoal(
+        @Body request: GoalRequestDto,
+    ): String
+
+    @PUT("goals/{id}")
+    suspend fun updateGoal(
+        @Path(value = "id", encoded = true) goalId: Int,
+        @Body request: GoalRequestDto,
+    ): String
+
+    @DELETE("goals/{id}")
+    suspend fun deleteGoal(
+        @Path(value = "id", encoded = true) goalId: Int,
     ): String
     /*endregion*/
 
