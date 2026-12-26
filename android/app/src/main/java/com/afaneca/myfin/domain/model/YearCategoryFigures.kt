@@ -170,8 +170,19 @@ data class CategoryFigures(
 ) {
     val hasMargin: Boolean get() = untilDecember != null
 
-    /** What is left until December: with the margin for a category that has one, of the year's budgets otherwise. */
-    val yearLeft: BigDecimal? get() = untilDecember ?: fullYearBudget?.let { it - spentYear }
+    /**
+     * What is left of the year: until December with the margin for a category that has one. Without one, of the
+     * budgets so far while the year runs, and of the year's budgets before and after it.
+     */
+    val yearLeft: BigDecimal?
+        get() = untilDecember ?: when {
+            time.phase != YearPhase.RUNNING -> fullYearBudget?.let { it - spentYear }
+            plannedYear.signum() == 0 && spentYear.signum() == 0 -> null
+            else -> plannedYear - spentYear
+        }
+
+    /** Without a margin, before December the year can only be measured against its budgets so far. */
+    val isSoFar: Boolean get() = !hasMargin && time.phase == YearPhase.RUNNING && time.currentMonth in 1..11
 
     /** What the year's figure is measured against: budgets plus margin and moves, or the year's budgets. */
     val yearBudget: BigDecimal get() = fullYearBudget ?: plannedYear

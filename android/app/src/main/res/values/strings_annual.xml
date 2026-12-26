@@ -291,6 +291,12 @@
     <string name="budget_year_pill_below_budget">%1$s under budget this year</string>
     <string name="budget_year_pill_above_budget">%1$s over budget this year</string>
     <string name="budget_year_pill_on_budget">On budget this year</string>
+    <string name="budget_year_pill_so_far_left">%1$s left of %2$s so far</string>
+    <string name="budget_year_pill_so_far_over">%1$s over the %2$s so far</string>
+    <string name="budget_year_left_so_far">left so far</string>
+    <string name="budget_year_detail_left_so_far">Left so far</string>
+    <string name="budget_year_over_so_far">over budget so far</string>
+    <string name="budget_year_detail_over_so_far">Over budget so far</string>
     <string name="budget_year_pill_year_left">%1$s left of %2$s in %3$d</string>
     <string name="budget_year_pill_year_over">%1$s over the %2$s for %3$d</string>
     <string name="budget_year_hero_below_budget">under budget this year</string>

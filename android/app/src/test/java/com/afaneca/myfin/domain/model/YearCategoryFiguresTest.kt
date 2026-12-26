@@ -6,6 +6,8 @@ import com.afaneca.myfin.testing.money
 import com.afaneca.myfin.testing.yearSummary
 import com.afaneca.myfin.testing.yearSummaryCategory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -159,6 +161,17 @@ class YearCategoryFiguresTest {
         assertEquals(money("-30"), over.yearRemaining)
         assertNull(nothing.yearRemaining)
         assertEquals(money("-40"), YearSummaryTotals(money("100"), money("140"), money("0"), money("120")).budgetGap)
+    }
+
+    @Test fun withoutAMarginTheYearCountsTheBudgetsSoFarUntilDecember() {
+        // Budgets so far 60, spent 40; the year's twelve budgets add up to more.
+        val category = com.afaneca.myfin.testing.yearSummaryCategory(1, "Café", plannedYtd = "60", actualYtd = "40")
+        val june = category.figures(YearTime(YearPhase.RUNNING, 6))
+        assertEquals(money("20"), june.yearLeft)
+        assertEquals(money("20"), june.yearRemaining)
+        assertTrue(june.isSoFar)
+        assertFalse(category.figures(YearTime(YearPhase.RUNNING, 12)).isSoFar)
+        assertFalse(category.figures(YearTime(YearPhase.ENDED, 0)).isSoFar)
     }
 
     @Test fun theMonthIsOnTrackWithinFivePointsOfTheDaysGoneAndFastBeyond() {

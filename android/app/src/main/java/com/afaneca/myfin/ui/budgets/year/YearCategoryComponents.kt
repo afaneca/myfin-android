@@ -141,7 +141,13 @@ fun categoryHeadline(figures: CategoryFigures, year: Int, currency: String, isHe
     val isOver = yearLeft.signum() < 0
     val caption = when (time.phase) {
         YearPhase.RUNNING -> stringResource(
-            if (isOver) {
+            if (figures.isSoFar) {
+                if (isOver) {
+                    pick(R.string.budget_year_over_so_far, R.string.budget_year_detail_over_so_far)
+                } else {
+                    pick(R.string.budget_year_left_so_far, R.string.budget_year_detail_left_so_far)
+                }
+            } else if (isOver) {
                 pick(R.string.budget_year_over_the_year, R.string.budget_year_detail_over_the_year)
             } else {
                 pick(R.string.budget_year_left_until_december, R.string.budget_year_detail_left_until_december)
@@ -364,6 +370,13 @@ fun FavoriteCategoryCard(
 fun yearPill(figures: CategoryFigures, year: Int, currency: String): FigurePill? {
     val left = figures.yearRemaining ?: return null
     val total = figures.plannedYear.wholeMoney(currency)
+    if (figures.isSoFar) {
+        return if (left.signum() < 0) {
+            FigurePill(stringResource(R.string.budget_year_pill_so_far_over, left.abs().wholeMoney(currency), total), null, isAbove = true)
+        } else {
+            FigurePill(stringResource(R.string.budget_year_pill_so_far_left, left.wholeMoney(currency), total), null, isAbove = false)
+        }
+    }
     return if (left.signum() < 0) {
         FigurePill(stringResource(R.string.budget_year_pill_year_over, left.abs().wholeMoney(currency), total, year), null, isAbove = true)
     } else {
