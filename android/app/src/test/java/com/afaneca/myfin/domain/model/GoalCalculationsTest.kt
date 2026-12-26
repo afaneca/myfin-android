@@ -5,9 +5,7 @@ import java.math.BigDecimal
 import java.util.Calendar
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GoalCalculationsTest {
@@ -46,7 +44,6 @@ class GoalCalculationsTest {
         val rank = goalRank(goals, goalId = 3, priority = 60)
         assertEquals(2, rank.position)
         assertEquals(3, rank.total)
-        assertNull(rank.tiedWith)
     }
 
     @Test fun aNewGoalGoesAfterOlderGoalsWithTheSamePriority() {
@@ -54,16 +51,12 @@ class GoalCalculationsTest {
         val rank = goalRank(goals, goalId = null, priority = 50)
         assertEquals(2, rank.position)
         assertEquals(3, rank.total)
-        assertEquals("Holiday", rank.tiedWith?.name)
-        assertTrue(rank.tiedGoalGoesFirst(null))
     }
 
     @Test fun anOlderGoalGoesBeforeANewerOneWithTheSamePriority() {
         val goals = listOf(goal(1, priority = 50), goal(5, name = "Newer", priority = 50))
-        val rank = goalRank(goals, goalId = 1, priority = 50)
-        assertEquals(1, rank.position)
-        assertEquals("Newer", rank.tiedWith?.name)
-        assertFalse(rank.tiedGoalGoesFirst(1))
+        assertEquals(1, goalRank(goals, goalId = 1, priority = 50).position)
+        assertEquals(2, goalRank(goals, goalId = 5, priority = 50).position)
     }
 
     @Test fun archivedGoalsDoNotCount() {

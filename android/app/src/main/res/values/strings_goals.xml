@@ -66,9 +66,11 @@
     <string name="goals_priority">Priority</string>
     <string name="goals_priority_decrease">Lower priority</string>
     <string name="goals_priority_increase">Higher priority</string>
-    <string name="goals_priority_helper">Higher numbers get money first. With %1$d, this goal is %2$s of %3$d.</string>
-    <string name="goals_priority_tie_older">Same as %1$s, which is older, so it goes first.</string>
-    <string name="goals_priority_tie_newer">Same as %1$s, which is newer, so this goal goes first.</string>
+    <string name="goals_priority_hint">%1$s of %2$d, higher goes first</string>
+    <string name="goals_priority_hint_empty">Higher goes first</string>
+    <string name="goals_priority_about">Higher numbers get money first. With %1$d, this goal is %2$s of %3$d. With the same number, the older goal goes first.</string>
+    <string name="goals_priority_about_empty">Higher numbers get money first. With the same number, the older goal goes first.</string>
+    <string name="goals_priority_info">About priority</string>
     <string name="goals_ordinal">%1$d%2$s</string>
     <string name="goals_ordinal_suffix_one">st</string>
     <string name="goals_ordinal_suffix_two">nd</string>

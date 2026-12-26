@@ -88,12 +88,9 @@ class GoalEditorViewModelTest {
         val rank = vm.mainState.value.rank
         assertEquals(2, rank.position)
         assertEquals(2, rank.total)
-        assertEquals("Holiday", rank.tiedWith?.name)
-        assertTrue(rank.tiedGoalGoesFirst(null))
 
         vm.triggerEvent(Event.PriorityIncreased)
         assertEquals(1, vm.mainState.value.rank.position)
-        assertNull(vm.mainState.value.rank.tiedWith)
     }
 
     @Test fun priorityNeverDropsBelowOne() = runTest {

@@ -38,18 +38,7 @@ fun monthlyAmountNeeded(
 }
 
 /** Where a goal sits in the funding order of the active goals. */
-data class GoalRank(
-    val position: Int,
-    val total: Int,
-    /** The oldest other goal with the same priority, if any. */
-    val tiedWith: Goal? = null,
-) {
-    /** On a tie the older goal goes first. A new goal is always the newest. */
-    fun tiedGoalGoesFirst(goalId: Int?): Boolean {
-        val tie = tiedWith ?: return false
-        return goalId == null || tie.id < goalId
-    }
-}
+data class GoalRank(val position: Int, val total: Int)
 
 /**
  * Ranks a goal with [priority] among [goals], which the API sorts by priority (higher first), then by id.
@@ -65,6 +54,5 @@ fun goalRank(goals: List<Goal>, goalId: Int?, priority: Int, isArchived: Boolean
     return GoalRank(
         position = earlier + 1,
         total = others.size + if (isArchived) 0 else 1,
-        tiedWith = others.filter { it.priority == priority }.minByOrNull { it.id },
     )
 }

@@ -40,6 +40,10 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -144,19 +148,21 @@ fun GoalEditorContent(
                 label = stringResource(R.string.goals_description_optional),
                 singleLine = false,
             )
-            SectionTitle(stringResource(R.string.goals_target))
-            TargetSection(uiState = uiState, currency = currency, onEvent = onEvent)
-            PrioritySection(uiState = uiState, onEvent = onEvent)
-            SectionTitle(
+            FormSection(title = stringResource(R.string.goals_target)) {
+                TargetSection(uiState = uiState, currency = currency, onEvent = onEvent)
+                PrioritySection(uiState = uiState, onEvent = onEvent)
+            }
+            FormSection(
                 title = stringResource(R.string.goals_paid_from),
                 subtitle = stringResource(R.string.goals_paid_from_subtitle),
-            )
-            PaidFromSection(
-                uiState = uiState,
-                currency = currency,
-                onEvent = onEvent,
-                onAddAccountClicked = { isAccountPickerOpen = true },
-            )
+            ) {
+                PaidFromSection(
+                    uiState = uiState,
+                    currency = currency,
+                    onEvent = onEvent,
+                    onAddAccountClicked = { isAccountPickerOpen = true },
+                )
+            }
             Spacer(modifier = Modifier.height(spacing.small))
         }
         Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
@@ -194,16 +200,32 @@ fun GoalEditorContent(
     }
 }
 
+/** A group of the form in the card that settings use, with its title inside, so groups stand apart. */
 @Composable
-private fun SectionTitle(title: String, subtitle: String? = null) {
-    Column(modifier = Modifier.padding(top = LocalSpacing.current.small)) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium)
-        subtitle?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+private fun FormSection(
+    title: String,
+    subtitle: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val spacing = LocalSpacing.current
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        ) {
+            Column {
+                Text(text = title, style = MaterialTheme.typography.titleMedium)
+                subtitle?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            content()
         }
     }
 }
@@ -421,6 +443,9 @@ private fun PrioritySection(
     uiState: GoalEditorContract.MainState,
     onEvent: (GoalEditorContract.Event) -> Unit,
 ) {
+    var isAboutOpen by rememberSaveable { mutableStateOf(false) }
+    val hasPriority = uiState.priorityValue >= 1
+    val rank = uiState.rank
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -432,6 +457,11 @@ private fun PrioritySection(
                 onValueChange = { onEvent(GoalEditorContract.Event.PriorityUpdated(it)) },
                 label = stringResource(R.string.goals_priority),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                trailingIcon = {
+                    IconButton(onClick = { isAboutOpen = true }) {
+                        Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.goals_priority_info))
+                    }
+                },
             )
             FilledTonalIconButton(
                 onClick = { onEvent(GoalEditorContract.Event.PriorityDecreased) },
@@ -452,23 +482,37 @@ private fun PrioritySection(
                 )
             }
         }
-        if (uiState.priorityValue >= 1) {
-            val rank = uiState.rank
-            val helper = stringResource(
-                R.string.goals_priority_helper,
-                uiState.priorityValue,
-                goalOrdinal(rank.position),
-                rank.total,
-            )
-            val tie = rank.tiedWith?.let { tied ->
-                stringResource(
-                    if (rank.tiedGoalGoesFirst(uiState.goalId)) R.string.goals_priority_tie_older
-                    else R.string.goals_priority_tie_newer,
-                    tied.name,
+        HelperText(
+            if (hasPriority) {
+                stringResource(R.string.goals_priority_hint, goalOrdinal(rank.position), rank.total)
+            } else {
+                stringResource(R.string.goals_priority_hint_empty)
+            },
+        )
+    }
+
+    if (isAboutOpen) {
+        AlertDialog(
+            onDismissRequest = { isAboutOpen = false },
+            title = { Text(stringResource(R.string.goals_priority)) },
+            text = {
+                Text(
+                    if (hasPriority) {
+                        stringResource(
+                            R.string.goals_priority_about,
+                            uiState.priorityValue,
+                            goalOrdinal(rank.position),
+                            rank.total,
+                        )
+                    } else {
+                        stringResource(R.string.goals_priority_about_empty)
+                    },
                 )
-            }
-            HelperText(listOfNotNull(helper, tie).joinToString(" "))
-        }
+            },
+            confirmButton = {
+                TextButton(onClick = { isAboutOpen = false }) { Text(stringResource(R.string.annual_close)) }
+            },
+        )
     }
 }
 
@@ -554,7 +598,7 @@ private fun FundingRowCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 16.dp),

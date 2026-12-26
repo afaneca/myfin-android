@@ -98,15 +98,23 @@ class GoalsUiTest : ComposeFlowTest() {
 
     @Test fun theEditorExplainsWhereTheGoalSits() {
         editor(supportsAppearance = true)
-        compose.onNodeWithText(
-            "Higher numbers get money first. With 50, this goal is 2nd of 3. " +
-                "Same as Holiday, which is older, so it goes first.",
-        ).assertIsDisplayed()
+        compose.onNodeWithText("2nd of 3, higher goes first").assertExists()
         compose.onNodeWithText("Optional. Leave empty if there is no deadline.").assertIsDisplayed()
         compose.onNodeWithText("No accounts yet. Progress shows once an account pays into this goal.")
             .assertExists()
         compose.onNodeWithText("Add goal", useUnmergedTree = true).assertExists()
         compose.onAllNodes(hasClickLabel("Change icon and colour")).assertCountEquals(1)
+    }
+
+    @Test fun thePriorityInfoButtonExplainsTheOrder() {
+        editor(supportsAppearance = true)
+        compose.onNodeWithContentDescription("About priority").performClick()
+        compose.onNodeWithText(
+            "Higher numbers get money first. With 50, this goal is 2nd of 3. " +
+                "With the same number, the older goal goes first.",
+        ).assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithText("With the same number", substring = true).assertDoesNotExist()
     }
 
     @Test fun anOlderApiHasNoIconPicker() {
