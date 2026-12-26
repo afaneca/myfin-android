@@ -81,6 +81,8 @@ import com.afaneca.myfin.ui.budgets.year.yearPill
 import com.afaneca.myfin.ui.budgets.year.wholeMoney
 import com.afaneca.myfin.ui.goals.GOAL_SECONDARY_ALPHA
 import com.afaneca.myfin.ui.goals.GoalColors
+import com.afaneca.myfin.ui.goals.contrastRatio
+import androidx.compose.ui.graphics.lerp
 import com.afaneca.myfin.ui.goals.GoalIconCircle
 import com.afaneca.myfin.ui.goals.goalColors
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
@@ -403,6 +405,16 @@ private fun ProgressRow(label: String, of: String?, bar: SpendingBar, colors: Go
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.background.luminance() < 0.5f
     val amber = if (isDark) Color(0xFFFFB74D) else Color(0xFFF2B33D)
+    // The category colour, deepened toward its text colour until the bar stands out from the card.
+    val barColor = remember(colors, scheme.surfaceContainerLow) {
+        var mix = 0f
+        var color = colors.accent
+        while (contrastRatio(color, scheme.surfaceContainerLow) < 3f && mix < 1f) {
+            mix += 0.1f
+            color = lerp(colors.accent, colors.content, mix)
+        }
+        color
+    }
     val isOver = bar.isOver
     // The week over its budget says so with its amounts: a percentage of a small or empty week would only alarm.
     val figure = bar.percent?.takeIf { of == null || !isOver }?.let {
@@ -469,7 +481,7 @@ private fun ProgressRow(label: String, of: String?, bar: SpendingBar, colors: Go
                             .fillMaxWidth(if (isOver) 1f else bar.fill)
                             .height(10.dp)
                             .clip(RoundedCornerShape(5.dp))
-                            .background(if (isOver) amber else colors.accent),
+                            .background(if (isOver) amber else barColor),
                     )
                 }
             }
