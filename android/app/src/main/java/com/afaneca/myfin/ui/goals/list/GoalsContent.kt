@@ -1,6 +1,10 @@
 package com.afaneca.myfin.ui.goals.list
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,7 +75,7 @@ import com.afaneca.myfin.ui.common.ColorGradientIcon
 import com.afaneca.myfin.ui.common.MFBottomSheet
 import com.afaneca.myfin.ui.common.MFPrimaryButton
 import com.afaneca.myfin.ui.common.mfOutlinedTextFieldColors
-import com.afaneca.myfin.ui.goals.GoalFundedBadge
+import com.afaneca.myfin.ui.goals.GoalPill
 import com.afaneca.myfin.ui.goals.GOAL_SECONDARY_ALPHA
 import com.afaneca.myfin.ui.goals.GoalIconCircle
 import com.afaneca.myfin.ui.goals.accountName
@@ -272,37 +276,51 @@ internal fun GoalTile(goal: Goal, currency: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 184.dp)
             .clip(shape)
             .background(colors.container)
             .goalFill(goal.progressPercent / 100f, colors.fill)
             .clickable(onClick = onClick)
             .padding(16.dp),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        // The name sits at the bottom of the tile; the icon and the progress pill at the top.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 152.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 GoalIconCircle(iconKey = goal.displayIconKey, colors = colors)
                 Spacer(modifier = Modifier.weight(1f))
-                if (goal.isFunded) GoalFundedBadge(colors = colors)
+                if (!goal.isFunded) GoalPill(text = "${goal.progressPercent}%", colors = colors)
             }
-            Spacer(modifier = Modifier.height(28.dp))
-            Text(
-                text = if (goal.isFunded) stringResource(R.string.goals_done) else "${goal.progressPercent}%",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = colors.content,
-            )
-            Text(
-                text = goal.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.content,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = goalTileCaption(goal, currency),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.content.copy(alpha = GOAL_SECONDARY_ALPHA),
-            )
+            Column(
+                modifier = Modifier.padding(top = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (goal.isFunded) {
+                    GoalPill(
+                        text = stringResource(R.string.goals_done),
+                        colors = colors,
+                        icon = Icons.Filled.EmojiEvents,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+                Text(
+                    text = goal.name,
+                    fontSize = 18.sp,
+                    lineHeight = 23.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    color = colors.content,
+                )
+                Text(
+                    text = goalTileCaption(goal, currency),
+                    fontSize = 13.sp,
+                    color = colors.content.copy(alpha = GOAL_SECONDARY_ALPHA),
+                )
+            }
         }
     }
 }

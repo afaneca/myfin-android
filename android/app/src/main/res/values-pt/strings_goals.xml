@@ -22,8 +22,7 @@
     <string name="goals_due_passed">Prazo ultrapassado</string>
     <string name="goals_due_funded">Já está totalmente financiado</string>
     <string name="goals_funded_of">%1$s de %2$s</string>
-    <string name="goals_done">Concluído!</string>
-    <string name="goals_funded">Financiado</string>
+    <string name="goals_done">Concluído</string>
     <string name="goals_not_in_any_goal">%1$s fora de qualquer objetivo</string>
     <string name="goals_unallocated_in">Em %1$s</string>
     <string name="goals_join_last">%1$s e %2$s</string>

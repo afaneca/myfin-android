@@ -132,6 +132,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 ### Goals
 
 - Goals open from the drawer, right after Budgets. The list is a two-column grid of tiles; the details screen has a tinted header; and the editor is a full screen.
+- On a goal tile the name is the main text (18sp bold, up to 3 lines) at the bottom, with the caption under it. The percentage is a small pill top right; a funded goal has no percentage, and a "Done" pill with a trophy sits above its name instead.
 - A goal's colour tints its tile and header: `goalColors` mixes it into `surfaceContainerLow`, and `goalFill` draws the funded share as a second, stronger tint rising from the bottom. Text, icons and badges on a tint use the goal's `content` colour, which is checked for 4.5:1 contrast (even at the caption alpha) on the tint, the fill and the neutral badge surface; very light colours get a weaker tint instead of unreadable text. Badges and pills sit on the neutral `iconBackground`, never on a colour taken from the goal. Never use `error` on a tint.
 - Icons and colours are only shown as choices when the server stores them: its `Api-Version` is at least `MIN_GOAL_APPEARANCE_API_VERSION` (`data/repository/GoalRepository.kt`), or the goals it returns carry `icon_key`. On older servers the editor hides the picker and leaves both fields out of the request. Every goal then shows the "goal" icon, and its colour is taken from its id.
 - The goal details header shows progress as one track with points at 25, 50, 75 and 100%. The fill stops just before the next point (`milestoneFillPosition`), so a point only looks reached once it is. One line under the track says what is left to the next milestone.
@@ -166,7 +167,7 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 | `BudgetAnnualCard` | `ui/budgets/year/BudgetAnnualCard.kt` | Yearly plan summary tiles at the top of the budgets list |
 | `AnnualRowBadge`, `AnnualRowDetails` | `ui/budgets/year/BudgetRowAnnualComponents.kt` | Alert badge on a budget category row and the year section of a budget category |
 | `YearPlanContent` | `ui/budgets/year/YearPlanContent.kt` | The full-screen "Plan the year" editor: margins, surplus destinations and balance moves of a year |
-| `goalColors`, `Modifier.goalFill`, `GoalIconCircle`, `GoalFundedBadge` | `ui/goals/GoalComponents.kt` | A goal's tinted surfaces, the progress fill drawn behind a tile or header, its icon on a light circle and the funded check |
+| `goalColors`, `Modifier.goalFill`, `GoalIconCircle`, `GoalPill` | `ui/goals/GoalComponents.kt` | A goal's tinted surfaces, the progress fill drawn behind a tile or header, its icon on a light circle and small labels (percentage, Done, Archived) on the same neutral surface |
 | `goalIconForKey`, `supportedGoalIconKeys` | `ui/common/CategoryIconComponents.kt` | Goal icons: the category icon set plus the goal-only "goal" icon |
 
 Before creating a new component, check this list and the `ui/common` package for an existing pattern. Extend a shared component when the behavior is genuinely common; keep feature-specific layout in the feature's Content composable.

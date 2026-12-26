@@ -70,8 +70,9 @@ class GoalsUiTest : ComposeFlowTest() {
         compose.onNodeWithText("saved toward 2 goals", substring = true, useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("80%").assertIsDisplayed()
         compose.onNodeWithText("€8,000 of €10,000").assertIsDisplayed()
-        compose.onNodeWithText("Done!").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Funded").assertIsDisplayed()
+        compose.onNodeWithText("Done").assertIsDisplayed()
+        compose.onNodeWithText("Bike").assertIsDisplayed()
+        compose.onNodeWithText("100%").assertDoesNotExist()
         compose.onNodeWithText("€1,240 not in any goal").assertIsDisplayed()
         compose.onNodeWithText("In Everyday account and Revolut").assertIsDisplayed()
 

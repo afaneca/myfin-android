@@ -2,11 +2,16 @@ package com.afaneca.myfin.ui.goals
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -146,19 +151,29 @@ fun GoalIconCircle(
     }
 }
 
+/** A small label on a goal's tile or header, on the same neutral surface as the icon, so it reads on every goal colour. */
 @Composable
-fun GoalFundedBadge(colors: GoalColors, modifier: Modifier = Modifier) {
-    Box(
+fun GoalPill(
+    text: String,
+    colors: GoalColors,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+) {
+    Row(
         modifier = modifier
-            .size(28.dp)
-            .background(colors.iconBackground, CircleShape),
-        contentAlignment = Alignment.Center,
+            .background(colors.iconBackground, CircleShape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(
-            imageVector = Icons.Filled.Check,
-            contentDescription = stringResource(R.string.goals_funded),
-            tint = colors.content,
-            modifier = Modifier.size(18.dp),
+        icon?.let {
+            Icon(imageVector = it, contentDescription = null, tint = colors.content, modifier = Modifier.size(15.dp))
+        }
+        Text(
+            text = text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
