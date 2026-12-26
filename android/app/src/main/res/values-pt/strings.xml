@@ -188,6 +188,12 @@
     <string name="dashboard_across_accounts">Todas as contas</string>
     <string name="dashboard_accounts_count">%1$d contas</string>
     <string name="dashboard_no_activity">A sua atividade recente aparecer&#225; aqui.</string>
+    <string name="dashboard_year_plan_title">Plano Anual</string>
+    <string name="dashboard_year_plan_favorites_in">Favoritas em %1$s</string>
+    <string name="dashboard_year_plan_no_favorites">Sem favoritas</string>
+    <string name="dashboard_year_plan_pick_hint">Marque categorias como favoritas para as ver aqui.</string>
+    <string name="dashboard_year_plan_favorites_without_budget">As favoritas não têm orçamento em %1$s.</string>
+    <string name="dashboard_year_plan_pick">Escolher favoritas</string>
     <string name="dashboard_month_budget_title">Orçamento de %1$s</string>
     <plurals name="dashboard_month_budget_days_left">
         <item quantity="one">Falta %1$d dia</item>

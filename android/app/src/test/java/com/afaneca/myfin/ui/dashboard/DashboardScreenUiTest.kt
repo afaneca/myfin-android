@@ -28,6 +28,8 @@ class DashboardScreenUiTest : ComposeFlowTest() {
                 GetAccountsUseCase(accounts),
                 GetTransactionListByPageUseCase(FakeTransactions()),
                 GetMonthBudgetSummaryUseCase(stats, FakeBudgetGateway()),
+                com.afaneca.myfin.domain.usecase.GetFavoriteCategoriesUseCase(com.afaneca.myfin.testing.FakeAnnualPlanGateway()),
+                com.afaneca.myfin.domain.usecase.GetAnnualPlanningEnabledUseCase(com.afaneca.myfin.testing.FakeAnnualPlanGateway()),
                 ObserveBalanceDigestUseCase(accounts),
             ),
         )
@@ -41,6 +43,8 @@ class DashboardScreenUiTest : ComposeFlowTest() {
                 goToAccounts = {},
                 goToBudgets = {},
                 goToBudgetDetails = {},
+                goToBudgetYear = {},
+                goToYearCategory = { _, _ -> },
                 transactionAddedEvents = saved,
             )
         }

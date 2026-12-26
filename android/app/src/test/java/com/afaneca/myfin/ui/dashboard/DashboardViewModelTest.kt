@@ -8,6 +8,9 @@ import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.model.FilteredResultsByPage
 import com.afaneca.myfin.domain.model.StatsMonthlyCategory
 import com.afaneca.myfin.domain.usecase.GetAccountsUseCase
+import com.afaneca.myfin.domain.usecase.GetAnnualPlanningEnabledUseCase
+import com.afaneca.myfin.domain.usecase.GetFavoriteCategoriesUseCase
+import com.afaneca.myfin.testing.FakeAnnualPlanGateway
 import com.afaneca.myfin.domain.usecase.GetMonthBudgetSummaryUseCase
 import com.afaneca.myfin.domain.usecase.GetTransactionListByPageUseCase
 import com.afaneca.myfin.domain.usecase.ObserveBalanceDigestUseCase
@@ -37,6 +40,66 @@ class DashboardViewModelTest {
     private val transactions = FakeTransactions()
     private val stats = FakeStats()
     private val budgets = FakeBudgetGateway()
+    private val annual = FakeAnnualPlanGateway()
+
+    @Test fun theYearPlanCardShowsThisMonthsFavoritesMostSpentFirst() = runTest {
+        annual.planningEnabled = true
+        annual.favorites = setOf(1, 2, 4)
+        stats.monthResponse = {
+            Result.Success(
+                listOf(
+                    monthlyCategory(planned = "850", spent = "702", id = 1, name = "Groceries"),
+                    monthlyCategory(planned = "100", spent = "130", id = 2, name = "Fun"),
+                    monthlyCategory(planned = "50", spent = "0", id = 3, name = "Not starred"),
+                    // Starred but nothing planned or spent this month: left out.
+                    monthlyCategory(planned = "0", spent = "0", id = 4, name = "Gifts"),
+                ),
+            )
+        }
+        val vm = viewModel()
+        vm.triggerEvent(DashboardContract.Event.Init)
+        runCurrent()
+
+        val card = vm.mainState.value.favorites!!
+        assertEquals(listOf(2, 1), card.items.map { it.id })
+        val fun_ = card.items.first()
+        assertTrue(fun_.isOver)
+        assertEquals("30", fun_.left.abs().toPlainString())
+        assertEquals(1f, fun_.spentShare)
+        assertEquals("148", card.items[1].left.toPlainString())
+        assertTrue(card.hasFavorites)
+
+        val effects = captureFlowEffects(vm.effect)
+        vm.triggerEvent(DashboardContract.Event.FavoriteClicked(2))
+        runCurrent()
+        assertEquals(DashboardContract.Effect.GoToYearCategory(card.year, 2), effects.last())
+    }
+
+    @Test fun withoutFavoritesTheCardInvitesToPickSome() = runTest {
+        annual.planningEnabled = true
+        val vm = viewModel()
+        vm.triggerEvent(DashboardContract.Event.Init)
+        runCurrent()
+
+        val card = vm.mainState.value.favorites!!
+        assertTrue(card.items.isEmpty())
+        assertFalse(card.hasFavorites)
+    }
+
+    @Test fun theYearPlanCardIsHiddenWithThePlannerOffOrWithoutABudgetThisMonth() = runTest {
+        annual.favorites = setOf(1)
+        val off = viewModel()
+        off.triggerEvent(DashboardContract.Event.Init)
+        runCurrent()
+        assertNull(off.mainState.value.favorites)
+
+        annual.planningEnabled = true
+        stats.monthResponse = { Result.Success(listOf(monthlyCategory(planned = "0", spent = "20"))) }
+        val noBudget = viewModel()
+        noBudget.triggerEvent(DashboardContract.Event.Init)
+        runCurrent()
+        assertNull(noBudget.mainState.value.favorites)
+    }
 
     @Test fun loadsTheBudgetOfTheCurrentMonth() = runTest {
         val vm = viewModel()
@@ -199,6 +262,8 @@ class DashboardViewModelTest {
         GetAccountsUseCase(accounts),
         GetTransactionListByPageUseCase(transactions),
         GetMonthBudgetSummaryUseCase(stats, budgets),
+        GetFavoriteCategoriesUseCase(annual),
+        GetAnnualPlanningEnabledUseCase(annual),
         ObserveBalanceDigestUseCase(accounts),
     )
 }

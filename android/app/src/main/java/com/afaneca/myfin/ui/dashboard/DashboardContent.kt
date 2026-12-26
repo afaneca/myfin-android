@@ -77,6 +77,8 @@ fun DashboardContent(
     onBudgetsClicked: () -> Unit = {},
     onMonthBudgetClicked: () -> Unit = {},
     onTransactionsClicked: () -> Unit = {},
+    onYearPlanClicked: () -> Unit = {},
+    onFavoriteClicked: (Int) -> Unit = {},
     onRefresh: () -> Unit = {},
 ) {
     val loadingState = LocalLoadingState.current
@@ -122,6 +124,19 @@ fun DashboardContent(
             if (uiState.monthBudget == null && uiState.isFirstMonthBudgetLoad) {
                 item(key = "dashboard-month-budget-placeholder") {
                     MonthBudgetCardPlaceholder(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = spacing.large),
+                    )
+                }
+            }
+            uiState.favorites?.let { favorites ->
+                item(key = "dashboard-year-plan") {
+                    YearPlanCard(
+                        card = favorites,
+                        currency = uiState.balanceDigest.currency,
+                        onClick = onYearPlanClicked,
+                        onFavoriteClick = onFavoriteClicked,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = spacing.large),

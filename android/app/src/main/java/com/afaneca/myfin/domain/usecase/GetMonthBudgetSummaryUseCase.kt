@@ -3,6 +3,7 @@ package com.afaneca.myfin.domain.usecase
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.common.map
 import com.afaneca.myfin.domain.error.DomainError
+import com.afaneca.myfin.domain.model.MonthBudgetCategory
 import com.afaneca.myfin.domain.model.MonthBudgetSummary
 import com.afaneca.myfin.domain.repository.BudgetGateway
 import com.afaneca.myfin.domain.repository.StatsGateway
@@ -34,6 +35,16 @@ class GetMonthBudgetSummaryUseCase @Inject constructor(
                 planned = budgeted.sumOf { it.plannedExpense },
                 spent = budgeted.sumOf { it.expense },
                 budgetId = budgetId.await(),
+                categories = budgeted.map {
+                    MonthBudgetCategory(
+                        id = it.id,
+                        name = it.name,
+                        colorGradient = it.colorGradient,
+                        iconKey = it.iconKey,
+                        planned = it.plannedExpense,
+                        spent = it.expense,
+                    )
+                },
             )
         }
     }
