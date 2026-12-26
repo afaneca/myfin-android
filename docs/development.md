@@ -25,7 +25,14 @@ The app talks to [myfin-api](https://github.com/afaneca/myfin-api).
 
 ## Trying the app against an API
 
-Start `npm run dev:sandbox` in myfin-api. It runs the API on port 3011 with a throwaway database and the demo account `demo` / `demo1234`. On an emulator, use `http://10.0.2.2:3011` as the server address in the dev flavor. Don't create test data on an API that uses a real database.
+Start `npm run dev:sandbox` in myfin-api. It runs the API on port 3011 (or `SANDBOX_PORT`) with a throwaway database and the demo account `demo` / `demo1234`. Don't create test data on an API that uses a real database.
+
+The onboarding and settings accept only an `https://` server address, in every flavor, and the sandbox serves plain HTTP. The dev flavor allows cleartext traffic and trusts CA certificates the user installs, so either of these works:
+
+- **HTTPS in front of the sandbox.** Serve the sandbox through an HTTPS proxy or tunnel and enter its `https://` address. With a certificate from your own CA, install that CA on the emulator (Settings, Security, Encryption & credentials, Install a certificate, CA certificate) and remove it when you are done.
+- **A local test build that also accepts HTTP.** In `CompleteOnboardingUseCase.normalizeUrl`, let the scheme be `http` as well, build `:app:assembleDevDebug`, then restore the file with `git checkout -- <file>` before you commit. Run `adb reverse tcp:3011 tcp:3011` and enter `http://localhost:3011`. Never commit this change.
+
+To try month-dependent screens, such as Year to date, on another date, set the emulator's date in its settings and put it back to automatic afterwards. Screens that use the server's month (the year plan does) follow the API's clock, not the phone's.
 
 ## Branches, commits and pull requests
 
