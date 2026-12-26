@@ -531,9 +531,3 @@ fun perMonthLine(figures: CategoryFigures, currency: String): String? {
         figures.monthsLeft,
     )
 }
-
-/** Space between the two favourite tiles of a row. */
-val TileGap = 12.dp
-
-@Composable
-fun TileSpacer() = Spacer(modifier = Modifier.width(TileGap))

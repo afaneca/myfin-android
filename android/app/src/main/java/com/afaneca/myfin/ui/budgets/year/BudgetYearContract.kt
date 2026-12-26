@@ -259,9 +259,9 @@ sealed interface YearEntry {
         override val key = "favorites-title"
     }
 
-    /** Favorites go two to a row; [items] holds one or two. */
-    data class FavoriteRow(val items: List<YearCategoryItem>) : YearEntry {
-        override val key = "favorites-" + items.joinToString("-") { it.category.id.toString() }
+    /** One full-width card per favourite. */
+    data class Favorite(val item: YearCategoryItem) : YearEntry {
+        override val key = "favorites-" + item.category.id
     }
 
     data object FavoritesHint : YearEntry {
@@ -281,7 +281,7 @@ sealed interface YearEntry {
     }
 }
 
-fun buildYearEntries(state: BudgetYearContract.MainState, favoritesPerRow: Int = 2): List<YearEntry> = buildList {
+fun buildYearEntries(state: BudgetYearContract.MainState): List<YearEntry> = buildList {
     val summary = state.summary
     val plan = state.plan
     val hasMargins = plan != null && plan.categories.isNotEmpty()
@@ -301,7 +301,7 @@ fun buildYearEntries(state: BudgetYearContract.MainState, favoritesPerRow: Int =
     if (sections.hasCategories && !sections.hasMatches) add(YearEntry.NoMatches)
     if (sections.favorites.isNotEmpty()) {
         add(YearEntry.FavoritesTitle)
-        sections.favorites.chunked(favoritesPerRow.coerceAtLeast(1)).forEach { add(YearEntry.FavoriteRow(it)) }
+        sections.favorites.forEach { add(YearEntry.Favorite(it)) }
     } else if (sections.hasCategories && state.query.isBlank()) {
         add(YearEntry.FavoritesHint)
     }

@@ -94,8 +94,7 @@ fun BudgetYearContent(
 ) {
     val loadingState = LocalLoadingState.current
     val spacing = LocalSpacing.current
-    // One full-width card per favourite: two to a row left too little room for the figures.
-    val entries = buildYearEntries(uiState, favoritesPerRow = 1)
+    val entries = buildYearEntries(uiState)
     val categoryNames = uiState.categoryNames
     val time = uiState.time
 
@@ -165,15 +164,13 @@ fun BudgetYearContent(
 
                     YearEntry.FavoritesTitle -> SectionTitle(stringResource(R.string.budget_year_favorites_title))
 
-                    is YearEntry.FavoriteRow -> entry.items.forEach { item ->
-                        FavoriteCategoryCard(
-                            item = item,
-                            figures = item.figures(time),
-                            year = uiState.year,
-                            currency = currency,
-                            onClick = { onEvent(Event.CategoryClicked(item.category.id)) },
-                        )
-                    }
+                    is YearEntry.Favorite -> FavoriteCategoryCard(
+                        item = entry.item,
+                        figures = entry.item.figures(time),
+                        year = uiState.year,
+                        currency = currency,
+                        onClick = { onEvent(Event.CategoryClicked(entry.item.category.id)) },
+                    )
 
                     YearEntry.FavoritesHint -> MutedText(stringResource(R.string.budget_year_favorites_star_hint))
 

@@ -66,12 +66,12 @@ class YearEntriesTest {
     )
 
     @Test
-    fun `with annual planning the list has the overview, favourite tiles two to a row, both groups and the activity`() {
+    fun `with annual planning the list has the overview, one card per favourite, both groups and the activity`() {
         val entries = buildYearEntries(state(favorites = setOf(3, 4, 5)))
 
         assertEquals(
             // Favourites go from most spent to least, like the other rows.
-            listOf("hero", "search", "favorites-title", "favorites-5-4", "favorites-3", "planned", "activity"),
+            listOf("hero", "search", "favorites-title", "favorites-5", "favorites-4", "favorites-3", "planned", "activity"),
             entries.map { it.key },
         )
         val hero = entries.first() as YearEntry.Hero
@@ -82,13 +82,6 @@ class YearEntriesTest {
         assertEquals(2, hero.overview?.categories)
         assertEquals(1, hero.overview?.below)
         assertEquals(1, hero.overview?.above)
-    }
-
-    @Test
-    fun `with large text each favourite gets its own row`() {
-        val keys = buildYearEntries(state(favorites = setOf(3, 4)), favoritesPerRow = 1).map { it.key }
-
-        assertEquals(listOf("favorites-4", "favorites-3"), keys.filter { it.startsWith("favorites-") && it != "favorites-title" })
     }
 
     @Test
