@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -33,7 +34,10 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-/** A goal's colours, built from its colour over the theme surfaces so they work in dark mode and with dynamic colours. */
+/**
+ * A goal's colours, built from its colour over the theme surfaces so they work in dark mode and with dynamic colours.
+ * [content] is used for text, icons and badges on [container], [fill] and [iconBackground], and always reads on all three.
+ */
 @Immutable
 data class GoalColors(
     val accent: Color,
@@ -45,19 +49,70 @@ data class GoalColors(
 
 /** [colorGradient] null means no colour chosen yet, shown with the theme's primary colour. */
 @Composable
-fun goalColors(colorGradient: String?): GoalColors {
-    val scheme = MaterialTheme.colorScheme
+fun goalColors(colorGradient: String?): GoalColors = goalColors(colorGradient, MaterialTheme.colorScheme)
+
+/** Contrast that captions get even at [GOAL_SECONDARY_ALPHA]: the WCAG level for normal text. */
+internal const val GOAL_MIN_CONTRAST = 4.5f
+internal const val GOAL_SECONDARY_ALPHA = 0.85f
+
+internal fun goalColors(colorGradient: String?, scheme: ColorScheme): GoalColors {
     val isDark = scheme.surface.luminance() < 0.5f
     val gradient = colorGradient?.let { colorGradientColors(it) }?.takeUnless { it.isTransparent }
     val accent = gradient?.let { lerp(it.start, it.end, 0.35f) } ?: scheme.primary
     val base = scheme.surfaceContainerLow
-    return GoalColors(
-        accent = accent,
-        container = lerp(base, accent, if (isDark) 0.22f else 0.18f),
-        fill = lerp(base, accent, if (isDark) 0.36f else 0.32f),
-        content = lerp(accent, scheme.onSurface, if (isDark) 0.35f else 0.6f),
-        iconBackground = scheme.surface.copy(alpha = 0.75f),
+    val container = readableTint(base, accent, if (isDark) 0.22f else 0.18f, scheme.onSurface)
+    val fill = readableTint(base, accent, if (isDark) 0.36f else 0.32f, scheme.onSurface)
+    // A neutral, nearly opaque surface, so badges and pills don't depend on how light the goal colour is.
+    val iconBackground = lerp(container, scheme.surface, 0.85f)
+    val content = readableColor(
+        preferred = lerp(accent, scheme.onSurface, if (isDark) 0.35f else 0.6f),
+        fallback = scheme.onSurface,
+        backgrounds = listOf(container, fill, iconBackground),
+        alpha = GOAL_SECONDARY_ALPHA,
     )
+    return GoalColors(accent, container, fill, content, iconBackground)
+}
+
+/**
+ * [base] mixed with [accent] by [amount], or by less when [text] would not read on it: very light colours such as
+ * yellow would otherwise make the fill too bright for light text in dark mode.
+ */
+internal fun readableTint(base: Color, accent: Color, amount: Float, text: Color): Color {
+    var mix = amount
+    while (mix > 0f) {
+        val tint = lerp(base, accent, mix)
+        if (contrastRatio(lerp(tint, text, GOAL_SECONDARY_ALPHA), tint) >= GOAL_MIN_CONTRAST) return tint
+        mix -= 0.02f
+    }
+    return base
+}
+
+/** The WCAG contrast ratio between two opaque colours, from 1 to 21. */
+internal fun contrastRatio(a: Color, b: Color): Float {
+    val lighter = maxOf(a.luminance(), b.luminance())
+    val darker = minOf(a.luminance(), b.luminance())
+    return (lighter + 0.05f) / (darker + 0.05f)
+}
+
+/**
+ * [preferred], moved toward [fallback] only as far as needed to reach [minContrast] on every one of [backgrounds],
+ * also when drawn at [alpha]. Gives [fallback] if even that is not enough.
+ */
+internal fun readableColor(
+    preferred: Color,
+    fallback: Color,
+    backgrounds: List<Color>,
+    minContrast: Float = GOAL_MIN_CONTRAST,
+    alpha: Float = 1f,
+): Color {
+    fun readable(color: Color) = backgrounds.all { background ->
+        contrastRatio(lerp(background, color, alpha), background) >= minContrast
+    }
+    for (step in 0..10) {
+        val candidate = lerp(preferred, fallback, step / 10f)
+        if (readable(candidate)) return candidate
+    }
+    return fallback
 }
 
 /** Fills the bottom part of the element up to [progress] (0 to 1), like a glass filling up. */
@@ -96,13 +151,13 @@ fun GoalFundedBadge(colors: GoalColors, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(28.dp)
-            .background(colors.content, CircleShape),
+            .background(colors.iconBackground, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.Filled.Check,
             contentDescription = stringResource(R.string.goals_funded),
-            tint = colors.container,
+            tint = colors.content,
             modifier = Modifier.size(18.dp),
         )
     }

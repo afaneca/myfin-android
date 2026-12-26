@@ -58,6 +58,7 @@ import com.afaneca.myfin.domain.model.monthlyAmountNeeded
 import com.afaneca.myfin.ui.accounts.accountIconResource
 import com.afaneca.myfin.ui.common.ColorGradientIcon
 import com.afaneca.myfin.ui.goals.GoalColors
+import com.afaneca.myfin.ui.goals.GOAL_SECONDARY_ALPHA
 import com.afaneca.myfin.ui.goals.GoalIconCircle
 import com.afaneca.myfin.ui.goals.accountName
 import com.afaneca.myfin.ui.goals.goalColors
@@ -251,7 +252,7 @@ private fun GoalDetailsHeader(
                     Text(
                         text = goal.description,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.content.copy(alpha = 0.85f),
+                        color = colors.content.copy(alpha = GOAL_SECONDARY_ALPHA),
                     )
                 }
                 Spacer(modifier = Modifier.height(20.dp))
@@ -269,7 +270,7 @@ private fun GoalDetailsHeader(
                             goal.amount.formatLocalizedCurrency(currency, wholeUnits = true),
                         ),
                         style = MaterialTheme.typography.titleMedium,
-                        color = colors.content.copy(alpha = 0.85f),
+                        color = colors.content.copy(alpha = GOAL_SECONDARY_ALPHA),
                         modifier = Modifier.padding(bottom = 6.dp),
                     )
                 }
@@ -306,7 +307,7 @@ private fun MilestoneDots(progress: Int, colors: GoalColors) {
                                 Modifier.drawBehind {
                                     val stroke = 2.dp.toPx()
                                     drawRoundRect(
-                                        color = colors.content.copy(alpha = 0.6f),
+                                        color = colors.content,
                                         cornerRadius = CornerRadius(size.minDimension / 2),
                                         style = Stroke(
                                             width = stroke,

@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import typography
 
-private val DarkColorScheme = darkColorScheme(
+internal val DarkColorScheme = darkColorScheme(
     primary = MyFinDarkBlue,
     onPrimary = MyFinDarkBackground,
     primaryContainer = Color(0xFF2C4D71),
@@ -47,7 +47,7 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF384C63),
 )
 
-private val LightColorScheme = lightColorScheme(
+internal val LightColorScheme = lightColorScheme(
     primary = MyFinLightBlue,
     onPrimary = Color.White,
     primaryContainer = Color(0xFFD9EAFF),

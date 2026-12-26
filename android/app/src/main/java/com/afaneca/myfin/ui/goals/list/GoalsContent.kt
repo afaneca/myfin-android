@@ -71,6 +71,7 @@ import com.afaneca.myfin.ui.common.MFBottomSheet
 import com.afaneca.myfin.ui.common.MFPrimaryButton
 import com.afaneca.myfin.ui.common.mfOutlinedTextFieldColors
 import com.afaneca.myfin.ui.goals.GoalFundedBadge
+import com.afaneca.myfin.ui.goals.GOAL_SECONDARY_ALPHA
 import com.afaneca.myfin.ui.goals.GoalIconCircle
 import com.afaneca.myfin.ui.goals.accountName
 import com.afaneca.myfin.ui.goals.goalColors
@@ -299,7 +300,7 @@ internal fun GoalTile(goal: Goal, currency: String, onClick: () -> Unit) {
             Text(
                 text = goalTileCaption(goal, currency),
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.content.copy(alpha = 0.85f),
+                color = colors.content.copy(alpha = GOAL_SECONDARY_ALPHA),
             )
         }
     }
