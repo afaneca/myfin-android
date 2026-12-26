@@ -108,13 +108,17 @@ data class SpendingBar(val spent: BigDecimal, val budget: BigDecimal, val elapse
         }
 }
 
-/** This week's bar, from the month's budget and its spending by day; only the week's days in this month count. */
-fun weekBar(today: Day, monthBudget: BigDecimal, spentByDay: Map<Int, BigDecimal>): SpendingBar {
+/**
+ * This week's bar, from the month's budget and its spending by day; only the week's days in this month count.
+ * None when nothing was left for the week and nothing was spent in it.
+ */
+fun weekBar(today: Day, monthBudget: BigDecimal, spentByDay: Map<Int, BigDecimal>): SpendingBar? {
     val week = weekInMonth(today)
     val lastDay = week.firstDay + week.weekDays - 1
     val before = spentByDay.filterKeys { it < week.firstDay }.values.fold(BigDecimal.ZERO, BigDecimal::add)
     val spent = spentByDay.filterKeys { it in week.firstDay..lastDay }.values.fold(BigDecimal.ZERO, BigDecimal::add)
     val budget = weekBudget(monthBudget, before, today.daysInMonth, week.firstDay, week.weekDays)
+    if (budget.signum() == 0 && spent.signum() == 0) return null
     return SpendingBar(spent, budget, week.daysSoFar.toFloat() / week.weekDays)
 }
 
