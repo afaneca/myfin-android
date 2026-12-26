@@ -114,6 +114,11 @@ fun LoginScreen(
                     LoginContract.Effect.ShowInvalidCredentialsError -> showInvalidCredentialsError()
                     LoginContract.Effect.ShowBiometricError -> showBiometricError()
                     LoginContract.Effect.ShowBiometricKeyInvalidatedError -> showBiometricKeyInvalidatedError()
+                    LoginContract.Effect.ShowBiometricSavedLoginRejectedError -> snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.biometric_saved_login_rejected),
+                        withDismissAction = true,
+                        duration = androidx.compose.material3.SnackbarDuration.Long,
+                    )
                 }
             }
     }

@@ -61,7 +61,14 @@ class BiometricLoginUseCase @Inject constructor(
                 // Map login errors to biometric login errors
                 val error = when (loginResult.error) {
                     LoginUseCase.FeatureError.SecureConnection -> FeatureError.SecureConnection
-                    LoginUseCase.FeatureError.InvalidCredentials -> FeatureError.InvalidCredentials
+                    LoginUseCase.FeatureError.InvalidCredentials -> {
+                        // The saved password was rejected (for example, it was changed elsewhere),
+                        // so it can never work again: forget it and ask for the password.
+                        if (biometricGateway.getBiometricCredentials() == credentials) {
+                            biometricGateway.disableBiometric()
+                        }
+                        FeatureError.SavedLoginRejected
+                    }
                     LoginUseCase.FeatureError.GenericError -> FeatureError.LoginFailed
                 }
                 Result.Error(error)
@@ -74,7 +81,7 @@ class BiometricLoginUseCase @Inject constructor(
         data object Cancelled : FeatureError
         data class AuthenticationFailed(val errorCode: Int?) : FeatureError
         data object SecureConnection : FeatureError
-        data object InvalidCredentials : FeatureError
+        data object SavedLoginRejected : FeatureError
         data object LoginFailed : FeatureError
         data object UnexpectedError : FeatureError
     }
