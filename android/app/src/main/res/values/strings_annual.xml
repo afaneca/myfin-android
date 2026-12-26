@@ -255,21 +255,13 @@
     <string name="budget_year_activity_next">Next page</string>
 
     <!-- Year to date: overview, tiles and rows -->
-    <plurals name="budget_year_hero_running">
-        <item quantity="one">left until December, in %1$d category with a margin</item>
-        <item quantity="other">left until December, in %1$d categories with a margin</item>
+    <plurals name="budget_year_hero_in_categories">
+        <item quantity="one">in %1$d category with a margin</item>
+        <item quantity="other">in %1$d categories with a margin</item>
     </plurals>
-    <plurals name="budget_year_hero_ended">
-        <item quantity="one">left at the end of %2$d, in %1$d category with a margin</item>
-        <item quantity="other">left at the end of %2$d, in %1$d categories with a margin</item>
-    </plurals>
-    <plurals name="budget_year_hero_not_started">
-        <item quantity="one">to spend in %2$d, in %1$d category with a margin</item>
-        <item quantity="other">to spend in %2$d, in %1$d categories with a margin</item>
-    </plurals>
-    <plurals name="budget_year_hero_over">
-        <item quantity="one">over plan, in %1$d category with a margin</item>
-        <item quantity="other">over plan, in %1$d categories with a margin</item>
+    <plurals name="budget_year_hero_in_categories_estimated">
+        <item quantity="one">in %1$d category with a margin, based on the last budget</item>
+        <item quantity="other">in %1$d categories with a margin, based on the last budget</item>
     </plurals>
     <plurals name="budget_year_badge_below">
         <item quantity="one">%1$d below plan</item>
@@ -350,10 +342,6 @@
     <string name="budget_year_detail_create_text">It starts empty, ready to plan.</string>
     <string name="budget_year_no_budgets_title">No budgets for %1$d yet</string>
     <string name="budget_year_no_budgets_create">Create budget</string>
-    <plurals name="budget_year_no_budgets_to_spend">
-        <item quantity="one">To spend this year %1$s in %2$d category, based on the last budget</item>
-        <item quantity="other">To spend this year %1$s in %2$d categories, based on the last budget</item>
-    </plurals>
     <string name="budget_year_breakdown_estimated">Months without a budget: based on the last one</string>
     <string name="budget_year_breakdown_left_budget">Left the budget</string>
     <string name="budget_year_breakdown_moved">Moved by hand</string>

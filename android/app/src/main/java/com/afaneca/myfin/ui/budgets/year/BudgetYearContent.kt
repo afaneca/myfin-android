@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.YearSummaryTotals
@@ -429,8 +430,8 @@ private fun ActivityRow(entry: YearActivityEntry, describe: @Composable (YearAct
 /*region Top*/
 
 /**
- * The year at a glance: the year switcher, the money left until December over the categories with a yearly margin
- * (or, without margins, what was spent), and how many categories are below or above plan.
+ * The year at a glance, centred in a card: the year switcher, one big figure with two lines under it (what it is,
+ * and over how many categories), and how many categories are below or above plan.
  */
 @Composable
 private fun YearHero(
@@ -444,105 +445,121 @@ private fun YearHero(
     currency: String,
     onEvent: (Event) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        // A small year switcher on the left; the arrow's own padding lines the chevron up with the text below.
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = (-12).dp)) {
-            IconButton(onClick = { onEvent(Event.PreviousYearClicked) }) {
-                Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.annual_previous_year))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { onEvent(Event.PreviousYearClicked) }) {
+                    Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.annual_previous_year))
+                }
+                Text(text = year.toString(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                IconButton(onClick = { onEvent(Event.NextYearClicked) }) {
+                    Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.annual_next_year))
+                }
             }
-            Text(
-                text = year.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            IconButton(onClick = { onEvent(Event.NextYearClicked) }) {
-                Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.annual_next_year))
-            }
-        }
-        if (hasNoBudgets) {
-            // The server estimates every month from the last budget: no totals, never "spent", an offer to start.
-            Text(
-                text = stringResource(R.string.budget_year_no_budgets_title, year),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (hasMargins && overview != null) {
+            if (hasNoBudgets) {
+                // The server estimates every month from the last budget: no totals, never "spent", an offer to start.
                 Text(
-                    text = pluralStringResource(
-                        R.plurals.budget_year_no_budgets_to_spend,
-                        overview.categories,
-                        overview.total.wholeMoney(currency),
-                        overview.categories,
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = stringResource(R.string.budget_year_no_budgets_title, year),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
-            }
-            FilledTonalButton(
-                onClick = { onEvent(Event.CreateBudgetClicked) },
-                enabled = !isCreatingBudget,
-                modifier = Modifier.padding(top = 8.dp),
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                Text(stringResource(R.string.budget_year_no_budgets_create))
-            }
-            return@Column
-        }
-        overview ?: return@Column
-        if (!hasMargins) {
-            NoMarginHero(totals = totals, year = year, time = time, currency = currency)
-            return@Column
-        }
-        val isOver = overview.total.signum() < 0
-        Text(
-            text = overview.total.abs().wholeMoney(currency),
-            style = MaterialTheme.typography.displayMedium,
-            fontWeight = FontWeight.Bold,
-            color = if (isOver) AnnualColors.warning else MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = when {
-                isOver -> pluralStringResource(R.plurals.budget_year_hero_over, overview.categories, overview.categories)
-                time.phase == YearPhase.ENDED -> pluralStringResource(
-                    R.plurals.budget_year_hero_ended, overview.categories, overview.categories, year,
-                )
-                time.phase == YearPhase.NOT_STARTED -> pluralStringResource(
-                    R.plurals.budget_year_hero_not_started, overview.categories, overview.categories, year,
-                )
-                else -> pluralStringResource(R.plurals.budget_year_hero_running, overview.categories, overview.categories)
-            },
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (overview.below > 0 || overview.above > 0) {
-            FlowRow(
-                modifier = Modifier.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (overview.below > 0) {
-                    FigureBadge(
-                        text = pluralStringResource(R.plurals.budget_year_badge_below, overview.below, overview.below),
-                        icon = Icons.Filled.CheckCircle,
-                        tone = belowPlanTone(),
+                if (hasMargins && overview != null) {
+                    HeroFigure(
+                        amount = overview.total.abs().wholeMoney(currency),
+                        line = stringResource(R.string.budget_year_to_spend_in, year),
+                        detail = pluralStringResource(
+                            R.plurals.budget_year_hero_in_categories_estimated,
+                            overview.categories,
+                            overview.categories,
+                        ),
                     )
                 }
-                if (overview.above > 0) {
-                    FigureBadge(
-                        text = pluralStringResource(R.plurals.budget_year_badge_above, overview.above, overview.above),
-                        icon = Icons.Filled.Speed,
-                        tone = abovePlanTone(),
-                    )
+                FilledTonalButton(
+                    onClick = { onEvent(Event.CreateBudgetClicked) },
+                    enabled = !isCreatingBudget,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(stringResource(R.string.budget_year_no_budgets_create))
+                }
+                return@Column
+            }
+            if (overview == null) return@Column
+            if (!hasMargins) {
+                NoMarginHero(totals = totals, year = year, time = time, currency = currency)
+                return@Column
+            }
+            val isOver = overview.total.signum() < 0
+            HeroFigure(
+                amount = overview.total.abs().wholeMoney(currency),
+                line = when {
+                    isOver -> stringResource(R.string.budget_year_hero_above_budget)
+                    time.phase == YearPhase.ENDED -> stringResource(R.string.budget_year_left_at_end, year)
+                    time.phase == YearPhase.NOT_STARTED -> stringResource(R.string.budget_year_to_spend_in, year)
+                    else -> stringResource(R.string.budget_year_left_until_december)
+                },
+                detail = pluralStringResource(R.plurals.budget_year_hero_in_categories, overview.categories, overview.categories),
+            )
+            if (overview.below > 0 || overview.above > 0) {
+                FlowRow(
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (overview.below > 0) {
+                        FigureBadge(
+                            text = pluralStringResource(R.plurals.budget_year_badge_below, overview.below, overview.below),
+                            icon = Icons.Filled.CheckCircle,
+                            tone = belowPlanTone(),
+                        )
+                    }
+                    if (overview.above > 0) {
+                        FigureBadge(
+                            text = pluralStringResource(R.plurals.budget_year_badge_above, overview.above, overview.above),
+                            icon = Icons.Filled.Speed,
+                            tone = abovePlanTone(),
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+/** The big figure of the top and the lines under it, centred. */
+@Composable
+private fun HeroFigure(amount: String, line: String, detail: String? = null) {
+    Text(
+        text = amount,
+        fontSize = 48.sp,
+        lineHeight = 56.sp,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 4.dp),
+    )
+    listOfNotNull(line, detail).forEach {
+        Text(
+            text = it,
+            fontSize = 17.sp,
+            lineHeight = 24.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+    Spacer(modifier = Modifier.height(8.dp))
 }
 /*endregion*/
 
@@ -552,14 +569,9 @@ private fun NoMarginHero(totals: YearSummaryTotals?, year: Int, time: YearTime, 
     totals ?: return
     val isNotStarted = time.phase == YearPhase.NOT_STARTED
     val gap = totals.budgetGap
-    Text(
-        text = (if (isNotStarted) totals.plannedYear else gap.abs()).wholeMoney(currency),
-        style = MaterialTheme.typography.displayMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
-    Text(
-        text = when {
+    HeroFigure(
+        amount = (if (isNotStarted) totals.plannedYear else gap.abs()).wholeMoney(currency),
+        line = when {
             isNotStarted -> stringResource(R.string.budget_year_to_spend_in, year)
             else -> when (planGap(gap)) {
                 PlanGap.BELOW -> stringResource(R.string.budget_year_hero_below_budget)
@@ -567,8 +579,6 @@ private fun NoMarginHero(totals: YearSummaryTotals?, year: Int, time: YearTime, 
                 PlanGap.ON_PLAN -> stringResource(R.string.budget_year_hero_on_budget)
             }
         },
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 

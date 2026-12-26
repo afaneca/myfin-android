@@ -265,25 +265,15 @@
     <string name="budget_year_activity_next">Página seguinte</string>
 
     <!-- Acumulado do ano: resumo, mosaicos e linhas -->
-    <plurals name="budget_year_hero_running">
-        <item quantity="one">disponíveis até dezembro, em %1$d categoria com margem</item>
-        <item quantity="many">disponíveis até dezembro, em %1$d categorias com margem</item>
-        <item quantity="other">disponíveis até dezembro, em %1$d categorias com margem</item>
+    <plurals name="budget_year_hero_in_categories">
+        <item quantity="one">em %1$d categoria com margem</item>
+        <item quantity="many">em %1$d categorias com margem</item>
+        <item quantity="other">em %1$d categorias com margem</item>
     </plurals>
-    <plurals name="budget_year_hero_ended">
-        <item quantity="one">ficaram disponíveis no fim de %2$d, em %1$d categoria com margem</item>
-        <item quantity="many">ficaram disponíveis no fim de %2$d, em %1$d categorias com margem</item>
-        <item quantity="other">ficaram disponíveis no fim de %2$d, em %1$d categorias com margem</item>
-    </plurals>
-    <plurals name="budget_year_hero_not_started">
-        <item quantity="one">para gastar em %2$d, em %1$d categoria com margem</item>
-        <item quantity="many">para gastar em %2$d, em %1$d categorias com margem</item>
-        <item quantity="other">para gastar em %2$d, em %1$d categorias com margem</item>
-    </plurals>
-    <plurals name="budget_year_hero_over">
-        <item quantity="one">acima do plano, em %1$d categoria com margem</item>
-        <item quantity="many">acima do plano, em %1$d categorias com margem</item>
-        <item quantity="other">acima do plano, em %1$d categorias com margem</item>
+    <plurals name="budget_year_hero_in_categories_estimated">
+        <item quantity="one">em %1$d categoria com margem, com base no último orçamento</item>
+        <item quantity="many">em %1$d categorias com margem, com base no último orçamento</item>
+        <item quantity="other">em %1$d categorias com margem, com base no último orçamento</item>
     </plurals>
     <plurals name="budget_year_badge_below">
         <item quantity="one">%1$d abaixo do previsto</item>
@@ -367,11 +357,6 @@
     <string name="budget_year_detail_create_text">Fica vazio, pronto para planear.</string>
     <string name="budget_year_no_budgets_title">Ainda sem orçamentos para %1$d</string>
     <string name="budget_year_no_budgets_create">Criar orçamento</string>
-    <plurals name="budget_year_no_budgets_to_spend">
-        <item quantity="one">Para gastar no ano %1$s em %2$d categoria, com base no último orçamento</item>
-        <item quantity="many">Para gastar no ano %1$s em %2$d categorias, com base no último orçamento</item>
-        <item quantity="other">Para gastar no ano %1$s em %2$d categorias, com base no último orçamento</item>
-    </plurals>
     <string name="budget_year_breakdown_estimated">Meses sem orçamento: com base no último</string>
     <string name="budget_year_breakdown_left_budget">Saiu do orçamento</string>
     <string name="budget_year_breakdown_moved">Movido à mão</string>
