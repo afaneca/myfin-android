@@ -24,11 +24,14 @@ import javax.net.ssl.SSLPeerUnverifiedException
  *
  * @param T The type of the successful response data.
  * @param transientDataSource The transient data source managing in-memory state.
+ * @param invalidateSessionOnUnauthorized Set to false for the login request, where a 401 only means
+ *   the username or password is wrong and there is no session to end.
  * @param apiCall The suspend lambda function representing the network call.
  * @return A [Result] wrapper containing either the success data [T] or a [DomainError].
  */
 suspend fun <T> safeApiCall(
     transientDataSource: TransientDataSource,
+    invalidateSessionOnUnauthorized: Boolean = true,
     apiCall: suspend () -> T,
 ): Result<T, DomainError> {
     val session = ApiSession(transientDataSource.sessionVersion, transientDataSource.getSessionData())
@@ -52,7 +55,7 @@ suspend fun <T> safeApiCall(
             ensureCurrentSession()
             val error = when (e.code()) {
                 401, 403 -> {
-                    transientDataSource.invalidateSession(version)
+                    if (invalidateSessionOnUnauthorized) transientDataSource.invalidateSession(version)
                     DomainError.Unauthorized
                 }
                 409 -> DomainError.Conflict
