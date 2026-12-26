@@ -375,6 +375,8 @@ fun yearPill(figures: CategoryFigures, year: Int, currency: String): FigurePill?
 @Composable
 private fun monthPaceBadge(month: CategoryMonth?): (@Composable () -> Unit)? {
     val today = remember { java.util.Calendar.getInstance() }
+    // Around the turn of a month the server may still be on the previous one: the phone's day would not fit it.
+    if (month == null || today.get(java.util.Calendar.MONTH) + 1 != month.month) return null
     val pace = month.pace(today.get(java.util.Calendar.DAY_OF_MONTH), today.getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
         ?: return null
     return {
