@@ -31,11 +31,11 @@ class YearCategoryContentUiTest : ComposeFlowTest() {
         ),
     )
 
-    @Test fun theCurrentMonthShowsOnlyItsNameAndWhatIsLeftAndThePillSaysItIsAboutTheYear() {
+    @Test fun theCurrentMonthShowsOnlyItsNameAndWhatIsLeftAndTheYearShowsOnce() {
         content { YearCategoryContent(state(juneSpent = "4"), "EUR", onEvent = {}) }
 
-        compose.onNodeWithText("€20 under budget this year").assertIsDisplayed()
-        compose.onNodeWithText("€40 spent of €120 this year").assertIsDisplayed()
+        compose.onNodeWithText("€20 left of €60 in 2026").assertIsDisplayed()
+        assertEquals(0, compose.onAllNodesWithText("under budget this year", substring = true).fetchSemanticsNodes().size)
         compose.onNodeWithText("€6 left").performScrollTo().assertIsDisplayed()
         assertEquals(0, compose.onAllNodesWithText("in progress", substring = true).fetchSemanticsNodes().size)
     }
@@ -46,9 +46,9 @@ class YearCategoryContentUiTest : ComposeFlowTest() {
         compose.onNodeWithText("€3 over").performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun aYearOverItsBudgetSaysHowMuchWasOverspent() {
+    @Test fun aYearOverItsBudgetSaysHowFarOverOnce() {
         content { YearCategoryContent(state(juneSpent = "4", spentYtd = "150"), "EUR", onEvent = {}) }
 
-        compose.onNodeWithText("€30 over budget this year: €150 of €120").assertIsDisplayed()
+        compose.onNodeWithText("€90 over the €60 for 2026").assertIsDisplayed()
     }
 }

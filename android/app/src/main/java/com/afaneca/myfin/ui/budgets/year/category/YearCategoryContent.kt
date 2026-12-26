@@ -58,10 +58,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.afaneca.myfin.R
-import com.afaneca.myfin.ui.budgets.year.withBold
 import com.afaneca.myfin.ui.budgets.year.abovePlanTone
 import com.afaneca.myfin.ui.budgets.year.LARGE_FONT_SCALE
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.heightIn
 import com.afaneca.myfin.domain.model.CategoryFigures
@@ -79,7 +77,7 @@ import com.afaneca.myfin.ui.budgets.year.figurePill
 import com.afaneca.myfin.ui.budgets.year.monthFullName
 import com.afaneca.myfin.ui.budgets.year.monthInText
 import com.afaneca.myfin.ui.budgets.year.perMonthLine
-import com.afaneca.myfin.ui.budgets.year.yearLineText
+import com.afaneca.myfin.ui.budgets.year.yearPill
 import com.afaneca.myfin.ui.budgets.year.wholeMoney
 import com.afaneca.myfin.ui.goals.GOAL_SECONDARY_ALPHA
 import com.afaneca.myfin.ui.goals.GoalColors
@@ -236,19 +234,8 @@ private fun CategoryHeader(
 ) {
     val headline = categoryHeadline(figures, year, currency, isHeader = true)
     val secondary = colors.content.copy(alpha = GOAL_SECONDARY_ALPHA)
-    val yearLeft = figures.yearLeft
-    // Under the month's figures, the year's; when the year already leads, nothing is repeated.
-    val yearLine = when {
-        figures.month == null -> null
-        yearLeft != null -> yearLineText(figures, currency, isShort = false)?.let { (text, bold) -> withBold(text, bold) }
-        else -> AnnotatedString(
-            stringResource(
-                R.string.budget_year_spent_of_this_year,
-                figures.spentYear.wholeMoney(currency),
-                figures.plannedYear.wholeMoney(currency),
-            ),
-        )
-    }
+    // Under the month's figures, the year once, as on the favourite cards; when the year already leads, nothing.
+    val yearLine = if (figures.month == null) null else yearPill(figures, year, currency)?.text
     val paceLine = if (figures.time.phase == YearPhase.RUNNING) perMonthLine(figures, currency) else null
     Box(
         modifier = modifier
@@ -316,7 +303,8 @@ private fun CategoryHeader(
                 paceLine?.let {
                     Text(text = it, style = MaterialTheme.typography.bodySmall, color = secondary)
                 }
-                figurePill(figures, currency, isLong = true)?.let {
+                // The year line already says how the year stands while the month leads.
+                if (figures.month == null) figurePill(figures, currency, isLong = true)?.let {
                     Spacer(modifier = Modifier.height(14.dp))
                     FigureGoalPill(it, colors)
                 }
