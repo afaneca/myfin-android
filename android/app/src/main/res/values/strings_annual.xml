@@ -297,6 +297,12 @@
     <string name="budget_year_detail_left_so_far">Left so far</string>
     <string name="budget_year_over_so_far">over budget so far</string>
     <string name="budget_year_detail_over_so_far">Over budget so far</string>
+    <string name="budget_year_detail_progress_title">Spent so far</string>
+    <string name="budget_year_detail_progress_today">Today</string>
+    <string name="budget_year_detail_progress_week">This week</string>
+    <string name="budget_year_detail_progress_of">%1$s of %2$s</string>
+    <string name="budget_year_detail_progress_year_so_far">%1$d so far</string>
+    <string name="budget_year_detail_progress_percent">%1$d%%</string>
     <string name="budget_year_pill_year_left">%1$s left of %2$s in %3$d</string>
     <string name="budget_year_pill_year_over">%1$s over the %2$s for %3$d</string>
     <string name="budget_year_hero_below_budget">under budget this year</string>

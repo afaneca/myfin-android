@@ -83,10 +83,21 @@ import com.afaneca.myfin.ui.goals.GOAL_SECONDARY_ALPHA
 import com.afaneca.myfin.ui.goals.GoalColors
 import com.afaneca.myfin.ui.goals.GoalIconCircle
 import com.afaneca.myfin.ui.goals.goalColors
-import com.afaneca.myfin.ui.goals.goalFill
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import java.math.BigDecimal
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.afaneca.myfin.domain.model.CategoryProgress
+import com.afaneca.myfin.domain.model.SpendingBar
+import com.afaneca.myfin.domain.model.yearRemaining
 
 private val CardShape = RoundedCornerShape(28.dp)
 
@@ -163,6 +174,9 @@ fun YearCategoryContent(
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                uiState.progress?.let {
+                    ProgressSection(progress = it, year = uiState.year, colors = colors, currency = currency)
+                }
                 SectionLabel(stringResource(R.string.budget_year_detail_months), Modifier.padding(top = spacing.small))
                 MonthList(
                     months = uiState.months,
@@ -241,8 +255,7 @@ private fun CategoryHeader(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-            .background(colors.container)
-            .goalFill(headline.fill, colors.fill),
+            .background(colors.container),
     ) {
         Column(
             modifier = Modifier
@@ -297,8 +310,22 @@ private fun CategoryHeader(
                     Text(text = it, style = MaterialTheme.typography.bodyMedium, color = secondary)
                 }
                 if (yearLine != null || paceLine != null) Spacer(modifier = Modifier.height(14.dp))
-                yearLine?.let {
-                    Text(text = it, style = MaterialTheme.typography.bodyLarge, color = colors.content)
+                yearLine?.let { line ->
+                    val bold = figures.yearRemaining?.abs()?.wholeMoney(currency)
+                    Text(
+                        text = buildAnnotatedString {
+                            val at = bold?.let { line.indexOf(it) } ?: -1
+                            if (at < 0) {
+                                append(line)
+                            } else {
+                                append(line.substring(0, at))
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(bold) }
+                                append(line.substring(at + bold!!.length))
+                            }
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.content,
+                    )
                 }
                 paceLine?.let {
                     Text(text = it, style = MaterialTheme.typography.bodySmall, color = secondary)
@@ -307,6 +334,143 @@ private fun CategoryHeader(
                 if (figures.month == null) figurePill(figures, currency, isLong = true)?.let {
                     Spacer(modifier = Modifier.height(14.dp))
                     FigureGoalPill(it, colors)
+                }
+            }
+        }
+    }
+}
+
+/** Spent so far this week, this month and this year, each against its budget, with a mark for today. */
+@Composable
+private fun ProgressSection(progress: CategoryProgress, year: Int, colors: GoalColors, currency: String) {
+    val spacing = LocalSpacing.current
+    val bars = listOfNotNull(progress.week, progress.month, progress.year)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SectionLabel(stringResource(R.string.budget_year_detail_progress_title), Modifier.weight(1f))
+        if (bars.any { it.elapsed != null }) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 4.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 2.dp, height = 14.dp)
+                        .background(MaterialTheme.colorScheme.onSurface, RoundedCornerShape(1.dp)),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.budget_year_detail_progress_today),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    Surface(modifier = Modifier.fillMaxWidth(), shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            progress.week?.let {
+                ProgressRow(
+                    label = stringResource(R.string.budget_year_detail_progress_week),
+                    of = stringResource(R.string.budget_year_detail_progress_of, it.spent.wholeMoney(currency), it.budget.wholeMoney(currency)),
+                    bar = it,
+                    colors = colors,
+                )
+            }
+            progress.month?.let {
+                ProgressRow(label = monthFullName(progress.monthNumber), of = null, bar = it, colors = colors)
+            }
+            progress.year?.let {
+                ProgressRow(
+                    label = if (progress.isYearSoFar) {
+                        stringResource(R.string.budget_year_detail_progress_year_so_far, year)
+                    } else {
+                        year.toString()
+                    },
+                    of = null,
+                    bar = it,
+                    colors = colors,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgressRow(label: String, of: String?, bar: SpendingBar, colors: GoalColors) {
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.background.luminance() < 0.5f
+    val amber = if (isDark) Color(0xFFFFB74D) else Color(0xFFF2B33D)
+    val isOver = bar.isOver
+    // The week over its budget says so with its amounts: a percentage of a small or empty week would only alarm.
+    val figure = bar.percent?.takeIf { of == null || !isOver }?.let {
+        stringResource(R.string.budget_year_detail_progress_percent, it)
+    }
+    val ofBelow = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+    val description = listOfNotNull(label, of, figure).joinToString(", ")
+    Column(modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = label,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Medium,
+                color = scheme.onSurface,
+            )
+            if (of != null && !ofBelow) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = of,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 1.dp),
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f).width(8.dp))
+            figure?.let {
+                Text(
+                    text = it,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isOver) AnnualColors.warning else scheme.onSurface,
+                )
+            }
+        }
+        if (of != null && ofBelow) {
+            Text(text = of, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        val tick = scheme.onSurface
+        val elapsed = bar.elapsed
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(18.dp)
+                .drawWithContent {
+                    drawContent()
+                    if (elapsed != null) {
+                        val x = (size.width * elapsed).coerceIn(1.dp.toPx(), size.width - 1.dp.toPx())
+                        drawLine(tick, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+                    }
+                },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(scheme.surfaceContainerHighest),
+            ) {
+                if (bar.fill > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(if (isOver) 1f else bar.fill)
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(if (isOver) amber else colors.accent),
+                    )
                 }
             }
         }

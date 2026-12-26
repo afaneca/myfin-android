@@ -1,9 +1,12 @@
 package com.afaneca.myfin.ui.budgets.year.category
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import com.afaneca.myfin.domain.model.Day
 import com.afaneca.myfin.domain.model.YearSummaryMonth
 import com.afaneca.myfin.testing.ComposeFlowTest
 import com.afaneca.myfin.testing.money
@@ -50,5 +53,30 @@ class YearCategoryContentUiTest : ComposeFlowTest() {
         content { YearCategoryContent(state(juneSpent = "4", spentYtd = "150"), "EUR", onEvent = {}) }
 
         compose.onNodeWithText("€90 over the €60 so far").assertIsDisplayed()
+    }
+
+    @Test fun theProgressCardShowsTheWeekMonthAndYearAndAWeekOverBudgetWithoutAPercentage() {
+        val within = state(juneSpent = "4").copy(today = Day(2026, 6, 17), weekSpentByDay = mapOf(16 to money("2")))
+        content { YearCategoryContent(within, "EUR", onEvent = {}) }
+
+        compose.onNodeWithText("Spent so far").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Today").assertIsDisplayed()
+        compose.onNodeWithContentDescription("This week, €2 of €4, 46%").assertIsDisplayed()
+        compose.onNodeWithContentDescription("June, 40%").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("2026 so far, 67%").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun aWeekOverItsBudgetShowsOnlyItsAmounts() {
+        val over = state(juneSpent = "8").copy(today = Day(2026, 6, 17), weekSpentByDay = mapOf(16 to money("8")))
+        content { YearCategoryContent(over, "EUR", onEvent = {}) }
+
+        compose.onNodeWithContentDescription("This week, €8 of €4").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun withoutTheWeekOnlyTheMonthAndYearShow() {
+        content { YearCategoryContent(state(juneSpent = "4").copy(today = Day(2026, 6, 17)), "EUR", onEvent = {}) }
+
+        compose.onNodeWithContentDescription("June, 40%").performScrollTo().assertIsDisplayed()
+        assertEquals(0, compose.onAllNodesWithContentDescription("This week", substring = true).fetchSemanticsNodes().size)
     }
 }

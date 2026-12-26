@@ -4,10 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.model.Budget
+import com.afaneca.myfin.domain.model.TransactionType
+import com.afaneca.myfin.domain.model.budgetSpendByDay
 import com.afaneca.myfin.domain.model.budgetIdFor
 import com.afaneca.myfin.domain.usecase.CreateBudgetUseCase
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanOverviewUseCase
+import com.afaneca.myfin.domain.usecase.GetAccountsUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetYearSummaryUseCase
+import com.afaneca.myfin.domain.usecase.GetCategoryTransactionsUseCase
 import com.afaneca.myfin.domain.usecase.GetFavoriteCategoriesUseCase
 import com.afaneca.myfin.domain.usecase.GetYearBudgetsUseCase
 import com.afaneca.myfin.domain.usecase.ToggleFavoriteCategoryUseCase
@@ -33,6 +37,8 @@ class YearCategoryViewModel @Inject constructor(
     private val toggleFavoriteCategoryUseCase: ToggleFavoriteCategoryUseCase,
     private val getYearBudgetsUseCase: GetYearBudgetsUseCase,
     private val createBudgetUseCase: CreateBudgetUseCase,
+    private val getCategoryTransactionsUseCase: GetCategoryTransactionsUseCase,
+    private val getAccountsUseCase: GetAccountsUseCase,
 ) : ViewModel(), YearCategoryContract.ViewModel {
     private val _mainState = MutableStateFlow(MainState())
     override val mainState = _mainState.asStateFlow()
@@ -41,6 +47,7 @@ class YearCategoryViewModel @Inject constructor(
     override val effect = _effect.asSharedFlow()
 
     private var loadJob: Job? = null
+    private var weekJob: Job? = null
 
     override fun triggerEvent(event: Event) {
         when (event) {
@@ -112,8 +119,31 @@ class YearCategoryViewModel @Inject constructor(
         return budgets
     }
 
+    /**
+     * This month's spending of the category day by day, for the week's bar. It loads on its own: the screen does not
+     * wait for it, and if it fails only the week is left out.
+     */
+    private fun loadWeek() {
+        val state = mainState.value
+        if (state.year != state.thisYear) return
+        weekJob?.cancel()
+        weekJob = viewModelScope.launch {
+            val year = state.thisYear
+            val month = state.thisMonth
+            val accounts = async { (getAccountsUseCase(Unit) as? Result.Success)?.data }
+            val transactions = getCategoryTransactionsUseCase(
+                GetCategoryTransactionsUseCase.Params(month, year, state.categoryId, TransactionType.EXPENSE),
+            )
+            val accountsById = accounts.await()?.associateBy { it.id }
+            val byDay = (transactions as? Result.Success)?.data?.takeIf { accountsById != null }
+                ?.budgetSpendByDay(year, month, accountsById!!)
+            _mainState.update { if (it.year == year) it.copy(weekSpentByDay = byDay) else it }
+        }
+    }
+
     private fun load(isRefresh: Boolean = false) {
         val year = mainState.value.year
+        loadWeek()
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             _mainState.update {

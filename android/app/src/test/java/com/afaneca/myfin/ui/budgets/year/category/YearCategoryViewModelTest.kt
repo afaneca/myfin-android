@@ -9,6 +9,8 @@ import com.afaneca.myfin.domain.error.DomainError
 import com.afaneca.myfin.domain.model.AnnualPlanOverview
 import com.afaneca.myfin.domain.model.FilteredResultsByPage
 import com.afaneca.myfin.domain.usecase.CreateBudgetUseCase
+import com.afaneca.myfin.domain.usecase.GetAccountsUseCase
+import com.afaneca.myfin.domain.usecase.GetCategoryTransactionsUseCase
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanOverviewUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetYearSummaryUseCase
 import com.afaneca.myfin.domain.usecase.GetFavoriteCategoriesUseCase
@@ -61,6 +63,8 @@ class YearCategoryViewModelTest {
         }
     }
 
+    private val transactions = com.afaneca.myfin.budgets.FakeBudgetTransactionGateway()
+
     private fun viewModel() = YearCategoryViewModel(
         GetBudgetYearSummaryUseCase(annualGateway),
         GetAnnualPlanOverviewUseCase(annualGateway),
@@ -68,6 +72,8 @@ class YearCategoryViewModelTest {
         ToggleFavoriteCategoryUseCase(annualGateway),
         GetYearBudgetsUseCase(budgetGateway),
         CreateBudgetUseCase(budgetGateway),
+        GetCategoryTransactionsUseCase(transactions),
+        GetAccountsUseCase(com.afaneca.myfin.testing.FakeAccounts()),
     )
 
     private fun YearCategoryViewModel.opened(categoryId: Int = 1) = apply {
@@ -84,6 +90,21 @@ class YearCategoryViewModelTest {
         assertEquals(money("1000"), state.figures?.untilDecember)
         assertEquals(12, state.months.size)
         assertEquals(money("1000"), state.breakdown?.total)
+    }
+
+    @Test fun theWeekLoadsOnItsOwnAndIsLeftOutWhenItFails() = runTest {
+        val vm = viewModel()
+        vm.triggerEvent(Event.Init(vm.mainState.value.thisYear, 1))
+        runCurrent()
+        assertNotNull(vm.mainState.value.weekSpentByDay)
+        assertEquals(1, transactions.requests.size)
+
+        transactions.response = { Result.Error(DomainError.Unauthorized) }
+        val failed = viewModel()
+        failed.triggerEvent(Event.Init(failed.mainState.value.thisYear, 1))
+        runCurrent()
+        assertNull(failed.mainState.value.weekSpentByDay)
+        assertNotNull(failed.mainState.value.summary)
     }
 
     @Test fun aCategoryWithoutAMarginHasNoBreakdown() = runTest {

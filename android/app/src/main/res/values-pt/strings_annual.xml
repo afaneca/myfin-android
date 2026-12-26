@@ -311,6 +311,12 @@
     <string name="budget_year_detail_left_so_far">Disponível até agora</string>
     <string name="budget_year_over_so_far">acima do orçamento até agora</string>
     <string name="budget_year_detail_over_so_far">Acima do orçamento até agora</string>
+    <string name="budget_year_detail_progress_title">Já gasto</string>
+    <string name="budget_year_detail_progress_today">Hoje</string>
+    <string name="budget_year_detail_progress_week">Esta semana</string>
+    <string name="budget_year_detail_progress_of">%1$s de %2$s</string>
+    <string name="budget_year_detail_progress_year_so_far">%1$d até agora</string>
+    <string name="budget_year_detail_progress_percent">%1$d%%</string>
     <string name="budget_year_pill_year_left">Restam %1$s de %2$s em %3$d</string>
     <string name="budget_year_pill_year_over">%1$s acima dos %2$s de %3$d</string>
     <string name="budget_year_hero_below_budget">abaixo do orçamento este ano</string>

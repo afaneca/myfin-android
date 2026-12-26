@@ -6,6 +6,11 @@ import com.afaneca.myfin.domain.model.Budget
 import com.afaneca.myfin.domain.model.BudgetYearSummary
 import com.afaneca.myfin.domain.model.CategoryFigures
 import com.afaneca.myfin.domain.model.CategoryMonth
+import com.afaneca.myfin.domain.model.CategoryProgress
+import com.afaneca.myfin.domain.model.Day
+import com.afaneca.myfin.domain.model.categoryProgress
+import com.afaneca.myfin.domain.model.weekBar
+import java.math.BigDecimal
 import com.afaneca.myfin.domain.model.RemainingBreakdown
 import com.afaneca.myfin.domain.model.YearTime
 import com.afaneca.myfin.domain.model.categoryMonths
@@ -42,6 +47,9 @@ object YearCategoryContract {
         val busyMonth: Int? = null,
         val thisYear: Int = Calendar.getInstance().get(Calendar.YEAR),
         val thisMonth: Int = Calendar.getInstance().get(Calendar.MONTH) + 1,
+        val today: Day = Day.today(),
+        /** This month's spending of the category by day, for the week; null until it loads or when it fails. */
+        val weekSpentByDay: Map<Int, BigDecimal>? = null,
     ) {
         val time: YearTime
             get() = yearTime(year, plan, thisYear, thisMonth)
@@ -61,6 +69,17 @@ object YearCategoryContract {
         /** How the money left until December adds up; only for a category with a yearly margin. */
         val breakdown: RemainingBreakdown?
             get() = item?.plan?.remainingBreakdown(time.currentMonth)
+
+        /** Spent so far this week, this month and this year; null for a year to come or with nothing to show. */
+        val progress: CategoryProgress?
+            get() {
+                val figures = figures ?: return null
+                val week = weekSpentByDay?.let { byDay ->
+                    figures.month?.takeIf { it.month == today.month && year == today.year && it.planned.signum() > 0 }
+                        ?.let { weekBar(today, it.planned, byDay) }
+                }
+                return categoryProgress(figures, months, today, week)
+            }
 
         val isPlanEnabled: Boolean get() = plan != null
 
