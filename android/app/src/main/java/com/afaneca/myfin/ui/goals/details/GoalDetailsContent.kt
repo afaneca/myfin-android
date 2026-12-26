@@ -12,16 +12,19 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -100,7 +103,7 @@ fun GoalDetailsContent(
             .verticalScroll(rememberScrollState()),
     ) {
         if (goal == null) {
-            Row(modifier = Modifier.statusBarsPadding().padding(spacing.extraSmall)) {
+            Row(modifier = Modifier.windowInsetsPadding(headerInsets).padding(spacing.extraSmall)) {
                 IconButton(onClick = onBackClicked) {
                     Icon(
                         painter = painterResource(R.drawable.arrow_back_24),
@@ -125,7 +128,7 @@ fun GoalDetailsContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(spacing.medium)
-                .navigationBarsPadding(),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             goal.dueDate?.let { dueDate -> DueDateCard(goal = goal, dueDate = dueDate, currency = currency) }
@@ -195,7 +198,7 @@ private fun GoalDetailsHeader(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
+                .windowInsetsPadding(headerInsets)
                 .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -298,6 +301,10 @@ private fun GoalDetailsHeader(
         }
     }
 }
+
+/** The tinted header runs edge to edge; its content stays clear of the status bar, the cutout and side navigation bars. */
+private val headerInsets: WindowInsets
+    @Composable get() = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
 
 private val trackInset = 12.dp
 private val pointSize = 28.dp
