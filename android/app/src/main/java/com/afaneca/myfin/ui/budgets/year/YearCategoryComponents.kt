@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -306,7 +307,7 @@ fun FavoriteCategoryCard(
                 modifier = Modifier.weight(1f),
             )
         }
-        Row(modifier = Modifier.padding(top = 14.dp, end = 8.dp)) {
+        val amount = @Composable { modifier: Modifier ->
             Text(
                 text = headline.amount,
                 fontSize = 40.sp,
@@ -314,16 +315,22 @@ fun FavoriteCategoryCard(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 color = colors.content,
-                modifier = Modifier.alignByBaseline(),
+                modifier = modifier,
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = headline.caption,
-                fontSize = 16.sp,
-                lineHeight = 20.sp,
-                color = secondary,
-                modifier = Modifier.alignByBaseline().weight(1f, fill = false),
-            )
+        }
+        val caption = @Composable { modifier: Modifier ->
+            Text(text = headline.caption, fontSize = 16.sp, lineHeight = 20.sp, color = secondary, modifier = modifier)
+        }
+        // With large text the caption beside the amount would wrap into a narrow column, so it goes underneath.
+        if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) {
+            amount(Modifier.padding(top = 14.dp, end = 8.dp))
+            caption(Modifier.padding(end = 8.dp))
+        } else {
+            Row(modifier = Modifier.padding(top = 14.dp, end = 8.dp)) {
+                amount(Modifier.alignByBaseline())
+                Spacer(modifier = Modifier.width(8.dp))
+                caption(Modifier.alignByBaseline().weight(1f, fill = false))
+            }
         }
         // When the year leads, what explains its figure; under this month's figure the pill below says the year.
         if (month == null) {
