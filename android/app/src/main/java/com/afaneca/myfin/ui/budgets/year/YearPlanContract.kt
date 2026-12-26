@@ -181,7 +181,8 @@ object YearPlanContract {
     }
 
     sealed interface Event {
-        data class Init(val year: Int) : Event
+        /** [categoryId], when set, opens that category's detail once the plan loads. */
+        data class Init(val year: Int, val categoryId: Int? = null) : Event
         data object Retry : Event
 
         /** System or toolbar back: closes the open category, or leaves the screen from the list. */

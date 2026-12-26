@@ -50,6 +50,9 @@ class BudgetRepository @Inject constructor(
         )
     }
 
+    override suspend fun createBudget(month: Int, year: Int): Result<Int, DomainError> =
+        networkDataSource.createBudget(month = month, year = year)
+
     override suspend fun updateBudgetStatus(
         budgetId: Int,
         isOpen: Boolean,

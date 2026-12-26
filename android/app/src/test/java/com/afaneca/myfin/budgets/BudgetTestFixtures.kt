@@ -79,6 +79,8 @@ class FakeBudgetGateway : BudgetGateway {
     var updateResult: Result<Unit, DomainError> = Result.Success(Unit)
     var statusResult: Result<Unit, DomainError> = Result.Success(Unit)
     var beforeUpdate: suspend () -> Unit = {}
+    val createdBudgets = mutableListOf<Pair<Int, Int>>()
+    var createResult: Result<Int, DomainError> = Result.Success(99)
 
     override suspend fun getBudgetsListByPage(page: Int, pageSize: Int, query: String?, status: String?)
         : Result<FilteredResultsByPage<Budget>, DomainError> {
@@ -97,6 +99,10 @@ class FakeBudgetGateway : BudgetGateway {
         beforeUpdate()
         if (updateResult is Result.Success) storedBudget = budget.copy(observations = observations)
         return updateResult
+    }
+    override suspend fun createBudget(month: Int, year: Int): Result<Int, DomainError> {
+        createdBudgets += month to year
+        return createResult
     }
     override suspend fun updateBudgetStatus(budgetId: Int, isOpen: Boolean): Result<Unit, DomainError> {
         statusUpdates += budgetId to isOpen

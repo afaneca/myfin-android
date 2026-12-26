@@ -1,7 +1,6 @@
 package com.afaneca.myfin.ui.budgets.year
 
 import com.afaneca.myfin.domain.model.AnnualPlanPace
-import com.afaneca.myfin.domain.model.Budget
 import com.afaneca.myfin.domain.model.LeftBudgetMonth
 import com.afaneca.myfin.testing.annualPlanCategory
 import com.afaneca.myfin.testing.annualPlanDetails
@@ -19,94 +18,93 @@ class YearEntriesTest {
             yearSummaryCategory(id = 2, name = "Fun", plannedYtd = "300", actualYtd = "400"),
             yearSummaryCategory(id = 3, name = "Food", plannedYtd = "200", actualYtd = "150"),
             yearSummaryCategory(id = 4, name = "Gifts", plannedYtd = "100", actualYtd = "90"),
+            yearSummaryCategory(id = 5, name = "Pets", plannedYtd = "100", actualYtd = "100"),
         ),
     )
     private val plan = annualPlanDetails(
         categories = listOf(
-            annualPlanCategory(id = 1, name = "Car", pace = AnnualPlanPace.GREEN),
-            annualPlanCategory(id = 2, name = "Fun", pace = AnnualPlanPace.RED),
+            annualPlanCategory(id = 1, name = "Car", pace = AnnualPlanPace.GREEN, freeNow = "400", spentYtd = "400"),
+            annualPlanCategory(id = 2, name = "Fun", pace = AnnualPlanPace.RED, freeNow = "100", spentYtd = "600"),
         ),
         leftBudgetMonths = listOf(LeftBudgetMonth(1, money("40"), emptyList())),
     )
 
-    @Test
-    fun `with annual planning the list has the summary card, favorites, both groups and the left budget strip`() {
-        val state = BudgetYearContract.MainState(year = 2026, summary = summary, plan = plan, favoriteIds = setOf(3))
+    private fun state(favorites: Set<Int> = emptySet(), query: String = "") = BudgetYearContract.MainState(
+        year = 2026,
+        summary = summary,
+        plan = plan,
+        favoriteIds = favorites,
+        query = query,
+        thisYear = 2026,
+        thisMonth = 6,
+    )
 
-        val entries = buildYearEntries(state)
+    @Test
+    fun `with annual planning the list has the overview, favourite tiles two to a row, both groups and the activity`() {
+        val entries = buildYearEntries(state(favorites = setOf(3, 4, 5)))
 
         assertEquals(
-            listOf(
-                "hero", "search", "favorites-title", "favorite-3", "planned", "left-budget", "others", "activity",
-            ),
+            // Favourites go from most spent to least, like the other rows.
+            listOf("hero", "search", "favorites-title", "favorites-5-4", "favorites-3", "planned", "activity"),
             entries.map { it.key },
         )
         val hero = entries.first() as YearEntry.Hero
-        assertEquals(YearPaceCounts(onPace = 1, attention = 1, withoutMargin = 2), hero.counts)
-        assertEquals(listOf(4), (entries[entries.size - 2] as YearEntry.OthersGroup).items.map { it.category.id })
+        assertTrue(hero.hasMargins)
+        // Car: 400 free now plus 600 of budgets to come; Fun: 100 plus 600. Car is below plan, Fun above.
+        assertEquals(money("1700"), hero.overview?.total)
+        assertEquals(2, hero.overview?.categories)
+        assertEquals(1, hero.overview?.below)
+        assertEquals(1, hero.overview?.above)
     }
 
     @Test
-    fun `without favorites the long press hint shows, and without planning the totals replace the left budget strip`() {
-        val state = BudgetYearContract.MainState(year = 2026, summary = summary)
+    fun `with large text each favourite gets its own row`() {
+        val keys = buildYearEntries(state(favorites = setOf(3, 4)), favoritesPerRow = 1).map { it.key }
 
-        val entries = buildYearEntries(state)
-
-        assertEquals(listOf("hero", "stats", "search", "favorites-hint", "others"), entries.map { it.key })
-        assertEquals(null, (entries.first() as YearEntry.Hero).counts)
+        assertEquals(listOf("favorites-4", "favorites-3"), keys.filter { it.startsWith("favorites-") && it != "favorites-title" })
     }
 
     @Test
-    fun `a search hides the hint and the left budget strip`() {
-        val state = BudgetYearContract.MainState(year = 2026, summary = summary, plan = plan, query = "car")
+    fun `without favourites the star hint shows, and without planning the overview is the spending`() {
+        val entries = buildYearEntries(BudgetYearContract.MainState(year = 2026, summary = summary))
 
-        val keys = buildYearEntries(state).map { it.key }
+        assertEquals(listOf("hero", "search", "favorites-hint", "others"), entries.map { it.key })
+        val hero = entries.first() as YearEntry.Hero
+        assertEquals(false, hero.hasMargins)
+        assertEquals(5, hero.overview?.categories)
+    }
+
+    @Test
+    fun `a search hides the hint and the activity`() {
+        val keys = buildYearEntries(state(query = "car")).map { it.key }
 
         assertEquals(listOf("hero", "search", "planned"), keys)
     }
 
     @Test
-    fun `before the summary loads only the summary card and any error show`() {
+    fun `before the summary loads only the overview and any error show`() {
         val keys = buildYearEntries(BudgetYearContract.MainState(year = 2026, hasLoadFailed = true)).map { it.key }
 
         assertEquals(listOf("hero", "error"), keys)
-        assertTrue(keys.toSet().size == keys.size)
+        assertEquals(null, (buildYearEntries(BudgetYearContract.MainState(year = 2026)).first() as YearEntry.Hero).overview)
     }
 
     @Test
-    fun `before the year starts its budgets show as the plan under the summary card`() {
-        val budgets = listOf(budget(month = 1), budget(month = 2))
-        val state = BudgetYearContract.MainState(
-            year = 2027,
-            summary = summary.copy(lastMonthToDate = 0),
-            plan = plan,
-            yearBudgets = budgets,
-        )
+    fun `a year that has not started says so only without margins`() {
+        val notStarted = summary.copy(lastMonthToDate = 0)
 
-        val entries = buildYearEntries(state)
+        val withoutPlan = buildYearEntries(BudgetYearContract.MainState(year = 2027, summary = notStarted))
+        val withPlan = buildYearEntries(state().copy(year = 2027, summary = notStarted))
 
-        // The not-started note lives in the plan card's info icon, so its banner is gone.
-        assertEquals(listOf("hero", "plan-balance"), entries.map { it.key }.take(2))
-        assertTrue(entries.none { it is YearEntry.NothingToDate })
-        // 600 of income, 1000 of expenses and the two default margins.
-        val balance = (entries[1] as YearEntry.PlanBalance).balance
-        assertEquals(money("-400") - balance.margins, balance.balance)
+        assertTrue(withoutPlan.any { it is YearEntry.NothingToDate })
+        assertTrue(withPlan.none { it is YearEntry.NothingToDate })
     }
 
     @Test
-    fun `once the year has started the plan no longer shows`() {
-        val state = BudgetYearContract.MainState(
-            year = 2026,
-            summary = summary,
-            plan = plan,
-            yearBudgets = listOf(budget(month = 1)),
-        )
+    fun `planning on without margins offers to plan the year`() {
+        val entries = buildYearEntries(state().copy(plan = plan.copy(categories = emptyList())))
 
-        assertTrue(buildYearEntries(state).none { it is YearEntry.PlanBalance })
+        assertTrue(entries.any { it is YearEntry.NoPlannedCategories })
+        assertEquals(false, (entries.first() as YearEntry.Hero).hasMargins)
     }
-
-    private fun budget(month: Int) = Budget(
-        id = month, month = month, year = 2027, observations = null, isOpen = true,
-        balance = money("-200"), income = money("300"), expenses = money("500"), savingsRatePercentage = null,
-    )
 }

@@ -72,6 +72,15 @@ class YearPlanViewModelTest {
 
     private val YearPlanViewModel.editor get() = mainState.value.editor!!
 
+    @Test fun openedFromACategoryStartsOnItsDetail() = runTest {
+        val gateway = FakeAnnualPlanGateway().apply { config = config(margins = listOf(AnnualPlanMargin(3, money("300")))) }
+        val vm = viewModel(gateway, threeCategories())
+        vm.triggerEvent(Event.Init(2026, categoryId = 3))
+        runCurrent()
+
+        assertEquals(3, vm.editor.selectedId)
+    }
+
     @Test fun savesMarginsAndWhatHappensToEachSurplusThenCloses() = runTest {
         val gateway = FakeAnnualPlanGateway().apply {
             summary = { Result.Success(yearSummary(categories = listOf(yearSummaryCategory(1, "Food", plannedYtd = "500", actualYtd = "400")))) }

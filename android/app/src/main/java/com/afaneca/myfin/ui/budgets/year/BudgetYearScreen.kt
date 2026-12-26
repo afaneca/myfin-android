@@ -40,6 +40,7 @@ fun BudgetYearScreen(
     currency: String,
     goBack: () -> Unit,
     goToYearPlan: (Int) -> Unit,
+    goToCategory: (year: Int, categoryId: Int) -> Unit,
     viewModel: BudgetYearViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -64,6 +65,7 @@ fun BudgetYearScreen(
             .collect { effect ->
                 when (effect) {
                     is BudgetYearContract.Effect.GoToYearPlan -> goToYearPlan(effect.year)
+                    is BudgetYearContract.Effect.GoToCategory -> goToCategory(effect.year, effect.categoryId)
                     is BudgetYearContract.Effect.ShowGenericError -> {
                         showSnackbar(effect.errorMessage ?: R.string.error_generic)
                     }

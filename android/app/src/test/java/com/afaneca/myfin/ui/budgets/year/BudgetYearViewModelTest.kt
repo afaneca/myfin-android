@@ -1,8 +1,6 @@
 package com.afaneca.myfin.ui.budgets.year
 
-import com.afaneca.myfin.budgets.FakeBudgetGateway
 import com.afaneca.myfin.budgets.MainDispatcherRule
-import com.afaneca.myfin.budgets.budget
 import com.afaneca.myfin.budgets.captureEffects
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.error.DomainError
@@ -11,19 +9,15 @@ import com.afaneca.myfin.domain.model.AnnualPlanOverview
 import com.afaneca.myfin.domain.model.AnnualPlanPace
 import com.afaneca.myfin.domain.model.AnnualPlanRoute
 import com.afaneca.myfin.domain.model.CategoryAmount
-import com.afaneca.myfin.domain.model.FilteredResultsByPage
 import com.afaneca.myfin.domain.model.LeftBudgetMonth
 import com.afaneca.myfin.domain.model.YearActivityType
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanConfigUseCase
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanOverviewUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetYearSummaryUseCase
 import com.afaneca.myfin.domain.usecase.GetFavoriteCategoriesUseCase
-import com.afaneca.myfin.domain.usecase.GetYearBudgetsUseCase
-import com.afaneca.myfin.domain.usecase.ToggleFavoriteCategoryUseCase
 import com.afaneca.myfin.testing.FakeAnnualPlanGateway
 import com.afaneca.myfin.testing.annualPlanCategory
 import com.afaneca.myfin.testing.annualPlanDetails
-import com.afaneca.myfin.testing.category
 import com.afaneca.myfin.testing.yearSummary
 import com.afaneca.myfin.testing.yearSummaryCategory
 import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.Event
@@ -51,14 +45,10 @@ class BudgetYearViewModelTest {
         ),
     )
 
-    private val budgetGateway = FakeBudgetGateway()
-
     private fun viewModel(gateway: FakeAnnualPlanGateway) = BudgetYearViewModel(
         GetBudgetYearSummaryUseCase(gateway),
         GetAnnualPlanOverviewUseCase(gateway),
         GetFavoriteCategoriesUseCase(gateway),
-        ToggleFavoriteCategoryUseCase(gateway),
-        GetYearBudgetsUseCase(budgetGateway),
         GetAnnualPlanConfigUseCase(gateway),
     )
 
@@ -89,39 +79,6 @@ class BudgetYearViewModelTest {
         assertEquals(listOf(YearActivityType.LEFT_BUDGET), state.filteredActivity.map { it.type })
     }
 
-    @Test fun aYearThatHasNotStartedLoadsItsBudgetsForThePlan() = runTest {
-        val gateway = FakeAnnualPlanGateway().apply {
-            this.summary = { Result.Success(this@BudgetYearViewModelTest.summary.copy(lastMonthToDate = 0)) }
-        }
-        budgetGateway.pageResponse = {
-            Result.Success(
-                FilteredResultsByPage(
-                    listOf(budget(id = 1, month = 2).copy(year = 2027), budget(id = 2, month = 1).copy(year = 2027)),
-                    filteredCount = 2,
-                    totalCount = 30,
-                ),
-            )
-        }
-        val vm = viewModel(gateway)
-        vm.triggerEvent(Event.Init(2027))
-        runCurrent()
-
-        assertEquals("2027", budgetGateway.pageRequests.single().query)
-        val yearPlan = vm.mainState.value.yearPlan!!
-        assertEquals(listOf(1, 2), yearPlan.months.map { it.month })
-        assertEquals("600".toBigDecimal(), yearPlan.income)
-    }
-
-    @Test fun aYearThatHasStartedDoesNotLoadItsBudgets() = runTest {
-        val gateway = FakeAnnualPlanGateway().apply { this.summary = { Result.Success(this@BudgetYearViewModelTest.summary) } }
-        val vm = viewModel(gateway)
-        vm.triggerEvent(Event.Init(2026))
-        runCurrent()
-
-        assertTrue(budgetGateway.pageRequests.isEmpty())
-        assertNull(vm.mainState.value.yearPlan)
-    }
-
     @Test fun withoutAPlanCategoriesGoFromMostOverPlanToLeastAndExcludedLast() = runTest {
         val gateway = FakeAnnualPlanGateway().apply { this.summary = { Result.Success(this@BudgetYearViewModelTest.summary) } }
         val vm = viewModel(gateway)
@@ -146,7 +103,7 @@ class BudgetYearViewModelTest {
         assertTrue(vm.mainState.value.sections.hasCategories)
     }
 
-    @Test fun favoritesMoveToTheTopAndArePersisted() = runTest {
+    @Test fun favoritesMoveToTheTopAndReloadWhenComingBack() = runTest {
         val gateway = FakeAnnualPlanGateway().apply {
             this.summary = { Result.Success(this@BudgetYearViewModelTest.summary) }
             favorites = setOf(4)
@@ -156,10 +113,32 @@ class BudgetYearViewModelTest {
         runCurrent()
         assertEquals(listOf(4), vm.mainState.value.sections.favorites.map { it.category.id })
 
-        vm.triggerEvent(Event.FavoriteToggled(1))
+        // Starred on the category screen.
+        gateway.favorites = setOf(4, 1)
+        vm.triggerEvent(Event.Init(2026))
         runCurrent()
-        assertEquals(setOf(4, 1), gateway.favorites)
         assertEquals(listOf(4, 1), vm.mainState.value.sections.favorites.map { it.category.id })
+    }
+
+    @Test fun tappingACategoryOpensIt() = runTest {
+        val vm = viewModel(FakeAnnualPlanGateway())
+        val effects = captureEffects(vm.effect)
+        vm.triggerEvent(Event.Init(2026))
+        vm.triggerEvent(Event.CategoryClicked(4))
+        runCurrent()
+        assertEquals(listOf(BudgetYearContract.Effect.GoToCategory(2026, 4)), effects)
+    }
+
+    @Test fun theRulesLoadWithThePlanForTheRowNotes() = runTest {
+        val gateway = FakeAnnualPlanGateway().apply {
+            this.summary = { Result.Success(this@BudgetYearViewModelTest.summary) }
+            overview = { Result.Success(AnnualPlanOverview(it, true, annualPlanDetails())) }
+            config = { Result.Success(AnnualPlanConfig(it, 1, false, null, emptyList(), listOf(AnnualPlanRoute(1, 2, 50)))) }
+        }
+        val vm = viewModel(gateway)
+        vm.triggerEvent(Event.Init(2026))
+        runCurrent()
+        assertEquals(listOf(AnnualPlanRoute(1, 2, 50)), vm.mainState.value.routes)
     }
 
     @Test fun plannedCategoriesAreGroupedAndWorstPaceComesFirst() = runTest {

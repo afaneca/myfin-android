@@ -12,6 +12,7 @@ import com.afaneca.myfin.data.model.AnnualPlanningRequestDto
 import com.afaneca.myfin.data.model.AnnualPlanningResponseDto
 import com.afaneca.myfin.data.model.BudgetStatusUpdateRequestDto
 import com.afaneca.myfin.data.model.BudgetYearSummaryDto
+import com.afaneca.myfin.data.model.CreateBudgetResponseDto
 import com.afaneca.myfin.data.model.SaveAnnualPlanConfigRequestDto
 import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.TransactionDto
@@ -248,6 +249,15 @@ interface MyFinApiServices {
     suspend fun updateBudget(
         @Body request: BudgetUpdateRequestDto,
     ): String
+
+    /** Creates an open budget for [month]/[year]; an empty [categoryValues] (`[]`) plans nothing yet. */
+    @FormUrlEncoded
+    @POST("budgets/step1")
+    suspend fun createBudget(
+        @Field("month") month: Int,
+        @Field("year") year: Int,
+        @Field("cat_values_arr") categoryValues: String,
+    ): CreateBudgetResponseDto
 
     @PUT("budgets/status")
     suspend fun updateBudgetStatus(

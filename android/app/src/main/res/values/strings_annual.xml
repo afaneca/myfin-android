@@ -73,37 +73,14 @@
 
     <!-- Year to date screen -->
     <string name="budget_year_title">Year to date</string>
-    <string name="budget_year_description">Compares what your monthly budgets planned for each category with what was actually spent, from January up to the current month. It is meant for categories with irregular spending: one expensive month doesn’t put the category off track if the year as a whole is still within plan. Star the categories you follow most to keep them at the top with more detail.</string>
-    <string name="budget_year_plan_description">For each category with a yearly margin: how much is still available this year without leaving the plan. The others show this year’s spending against what was budgeted.</string>
+    <string name="budget_year_description">Categories compare the year’s spending with the budgets. Tap a month to open its budget.</string>
+    <string name="budget_year_plan_description">For each category with a yearly margin: how much you can spend this month and until December, and whether spending is below or above the plan. The other categories compare the year’s spending with the budgets. Tap a month to open its budget.</string>
     <string name="budget_year_nothing_to_date">This year has not started yet, so nothing has been spent. Only planned amounts are shown.</string>
-    <string name="budget_year_planned_to_date">Planned to date</string>
-    <string name="budget_year_planned_to_date_hint">Includes the whole plan of the current month, even though the month isn’t over yet.</string>
-    <string name="budget_year_spent_to_date">Spent to date</string>
-    <string name="budget_year_under_plan_total">Under plan</string>
-    <string name="budget_year_over_plan_total">Over plan</string>
-    <string name="budget_year_planned_rest_of_year">Planned for the coming months</string>
-    <string name="budget_year_planned_rest_of_year_hint">Expenses planned in the budgets already created for the months after this one. Months that don’t have a budget yet count as zero.</string>
-    <string name="budget_year_unbudgeted_spend">Spent without a budget</string>
-    <string name="budget_year_unbudgeted_spend_hint">Spent in months that have no budget. These months are left out of the other totals.</string>
-    <string name="budget_year_unbudgeted_short">+ %1$s in months without a budget</string>
     <string name="budget_year_excluded_from_totals">Excluded from budget totals</string>
-    <string name="budget_year_spent_of_planned">Spent %1$s of the %2$s planned so far</string>
-    <string name="budget_year_this_month">%1$s: spent %2$s of %3$s</string>
     <string name="budget_year_search_categories">Search categories</string>
     <string name="budget_year_no_matches">No categories match your search.</string>
     <string name="budget_year_add_favorite">Add to favorites</string>
     <string name="budget_year_remove_favorite">Remove from favorites</string>
-    <string name="budget_year_favorites_hint">Long-press a category to add it to your favorites, pinned at the top with more detail. Favorites are saved on this device.</string>
-    <string name="budget_year_status_none">Nothing planned or spent</string>
-    <string name="budget_year_status_on_plan">On plan</string>
-    <string name="budget_year_status_under">%1$s under plan</string>
-    <string name="budget_year_status_over">%1$s over plan (+%2$d%%)</string>
-    <string name="budget_year_status_over_without_plan">%1$s spent with nothing planned</string>
-    <string name="budget_year_legend_under">Under plan</string>
-    <string name="budget_year_legend_on_plan">On plan (±2%)</string>
-    <string name="budget_year_legend_over">Over plan</string>
-    <string name="budget_year_legend_way_over">More than %1$d%% over</string>
-    <string name="budget_year_legend_no_budget">Month without a budget</string>
     <string name="budget_year_no_data">No planned or spent expenses in %1$d.</string>
     <string name="budget_year_load_failed">The year summary could not be loaded.</string>
 
@@ -208,8 +185,7 @@
     <!-- Yearly plan blocks -->
     <string name="budget_year_plan_no_planned_categories">The Year planner is on, but no category has a yearly margin for this year yet.</string>
     <string name="budget_year_plan_other_planned_title">With a yearly margin</string>
-    <string name="budget_year_plan_unplanned_title">Other categories</string>
-    <string name="budget_year_plan_unplanned_description">No yearly margin: they show this year’s spending against what was budgeted so far.</string>
+    <string name="budget_year_plan_unplanned_title">Without a yearly margin</string>
     <string name="budget_year_plan_remaining_label">Available until December</string>
     <string name="budget_year_plan_remaining_label_year_ended">Left over at the end of the year</string>
     <plurals name="budget_year_plan_per_month">
@@ -220,10 +196,6 @@
         <item quantity="one">%1$s for the rest of %3$s.</item>
         <item quantity="other">About %1$s/month for the %2$d months left, counting %3$s.</item>
     </plurals>
-    <string name="budget_year_plan_pace_sentence">Spent so far: %1$s. By this point of the year, the plan expected about %2$s.</string>
-    <string name="budget_year_plan_ahead_of_plan">That is %1$s above the plan.</string>
-    <string name="budget_year_plan_behind_plan">That is %1$s below the plan.</string>
-    <string name="budget_year_plan_no_slack_hint">There is no slack left: to end the year within the plan, the coming months must stay under budget.</string>
     <string name="budget_year_plan_pace_green">On plan</string>
     <string name="budget_year_plan_pace_amber">Spending fast</string>
     <string name="budget_year_plan_pace_red">No slack left</string>
@@ -235,16 +207,10 @@
     <string name="budget_year_plan_breakdown_received">Received from other categories</string>
     <string name="budget_year_plan_breakdown_routed_out">Sent to other categories</string>
     <string name="budget_year_plan_breakdown_spent">Spent this year</string>
-    <string name="budget_year_plan_breakdown_remaining">Available</string>
-    <string name="budget_year_plan_breakdown_split">Of this, %1$s is the normal budget for the rest of the year. The other %2$s is slack: what can be spent on top without leaving the plan.</string>
-    <string name="budget_year_plan_breakdown_split_short">The normal budget for the rest of the year is %1$s, but %2$s more than the year allows has already been spent. To end within the plan, the coming months must make up that difference.</string>
-    <string name="budget_year_plan_breakdown_not_started">The year hasn’t started: for now it is just the year’s budgets plus the margin.</string>
     <string name="budget_year_plan_bar_spent">Spent: %1$s</string>
     <string name="budget_year_plan_bar_expected">Expected by today: %1$s</string>
     <string name="budget_year_plan_bar_budgets">Budgets only: %1$s</string>
     <string name="budget_year_plan_bar_total">Budgets + margin: %1$s</string>
-    <string name="budget_year_plan_flow_received_from">Received from:</string>
-    <string name="budget_year_plan_flow_sent_to">Sent to:</string>
 
     <!-- Month details -->
     <string name="budget_year_month_budget">Budget</string>
@@ -261,24 +227,6 @@
     <!-- Year to date, redesigned layout -->
     <string name="budget_year_favorites_title">Favorites</string>
     <string name="budget_year_about">About this screen</string>
-    <string name="budget_year_hero_left">left the budget this year</string>
-    <string name="budget_year_hero_month_by_month">See month by month</string>
-    <string name="budget_year_hero_spent">spent this year, of %1$s planned</string>
-    <string name="budget_year_hero_on_pace">on plan</string>
-    <string name="budget_year_hero_attention">need attention</string>
-    <string name="budget_year_hero_no_margin">without a margin</string>
-    <string name="budget_year_meter_spent">%1$s spent</string>
-    <string name="budget_year_meter_cap">of %1$s with margin</string>
-    <string name="budget_year_row_until_december">until Dec.</string>
-    <string name="budget_year_row_year_end">at year end</string>
-    <string name="budget_year_row_per_month">≈ %1$s/month</string>
-    <string name="budget_year_row_spent_of">%1$s of %2$s</string>
-    <string name="budget_year_row_show_favorite">Show the favorite button</string>
-    <string name="budget_year_chip_under">Under</string>
-    <string name="budget_year_chip_on_plan">On plan</string>
-    <string name="budget_year_chip_no_plan">No plan</string>
-    <string name="budget_year_chip_over">+%1$d%%</string>
-    <string name="budget_year_colors_title">What the colors mean</string>
     <string name="annual_left_budget_short">Leftovers of categories without a margin, minus what they overspent.</string>
 
     <!-- The year's plan -->
@@ -304,12 +252,93 @@
     <string name="budget_year_activity_pages">%1$d–%2$d of %3$d</string>
     <string name="budget_year_activity_previous">Previous page</string>
     <string name="budget_year_activity_next">Next page</string>
-    <string name="budget_year_plan_balance_title">%1$d plan</string>
-    <string name="budget_year_plan_balance_leaves">Left for the year, %1$d%% of income</string>
-    <string name="budget_year_plan_balance_even">Left for the year</string>
-    <string name="budget_year_plan_balance_short">Short for the year</string>
-    <string name="budget_year_plan_balance_chart">Planned for the year: %1$s of income, %2$s of expenses and %3$s in yearly margins</string>
-    <string name="budget_year_plan_balance_income">Income planned</string>
-    <string name="budget_year_plan_balance_expenses">Expenses planned</string>
-    <string name="budget_year_plan_balance_margins">Yearly margins</string>
+
+    <!-- Year to date: overview, tiles and rows -->
+    <plurals name="budget_year_hero_running">
+        <item quantity="one">left until December, in %1$d category with a margin</item>
+        <item quantity="other">left until December, in %1$d categories with a margin</item>
+    </plurals>
+    <plurals name="budget_year_hero_ended">
+        <item quantity="one">left at the end of %2$d, in %1$d category with a margin</item>
+        <item quantity="other">left at the end of %2$d, in %1$d categories with a margin</item>
+    </plurals>
+    <plurals name="budget_year_hero_not_started">
+        <item quantity="one">to spend in %2$d, in %1$d category with a margin</item>
+        <item quantity="other">to spend in %2$d, in %1$d categories with a margin</item>
+    </plurals>
+    <plurals name="budget_year_hero_over">
+        <item quantity="one">over plan, in %1$d category with a margin</item>
+        <item quantity="other">over plan, in %1$d categories with a margin</item>
+    </plurals>
+    <string name="budget_year_hero_spent_of">spent in %1$d, of %2$s budgeted so far</string>
+    <plurals name="budget_year_badge_below">
+        <item quantity="one">%1$d below plan</item>
+        <item quantity="other">%1$d below plan</item>
+    </plurals>
+    <plurals name="budget_year_badge_above">
+        <item quantity="one">%1$d above plan</item>
+        <item quantity="other">%1$d above plan</item>
+    </plurals>
+    <string name="budget_year_left_in_month">left in %1$s</string>
+    <string name="budget_year_over_in_month">over in %1$s</string>
+    <string name="budget_year_left_until_december">left until December</string>
+    <string name="budget_year_left_at_end">left at the end of %1$d</string>
+    <string name="budget_year_over_at_end">over at the end of %1$d</string>
+    <string name="budget_year_to_spend_in">to spend in %1$d</string>
+    <string name="budget_year_spent_in">spent in %1$d</string>
+    <string name="budget_year_until_december_with_margin">%1$s until December, with margin</string>
+    <string name="budget_year_over_for_year">%1$s over for the year</string>
+    <string name="budget_year_no_budget_in_month">no budget in %1$s</string>
+    <string name="budget_year_spent_of">%1$s spent of %2$s</string>
+    <string name="budget_year_spent_of_this_year">%1$s spent of %2$s this year</string>
+    <string name="budget_year_of_budgeted">of %1$s budgeted</string>
+    <string name="budget_year_per_month">≈ %1$s/month</string>
+    <string name="budget_year_pill_below">%1$s below</string>
+    <string name="budget_year_pill_above">%1$s over</string>
+    <string name="budget_year_pill_on_plan">On plan</string>
+    <string name="budget_year_status_chip_under">Under plan</string>
+    <string name="budget_year_status_chip_on_plan">On plan</string>
+    <string name="budget_year_status_chip_over">%1$d%% over</string>
+    <string name="budget_year_status_chip_no_plan">No budget</string>
+    <string name="budget_year_row_left">left</string>
+    <string name="budget_year_row_over">over</string>
+    <string name="budget_year_note_sends">Sends %1$d%% of the surplus to %2$s</string>
+    <string name="budget_year_note_sends_many">Sends the surplus to %1$s</string>
+    <string name="budget_year_note_receives">Receives from %1$s</string>
+    <string name="budget_year_note_leaves">Surplus leaves the budget</string>
+    <string name="budget_year_favorites_star_hint">Open a category and tap the star to pin it here.</string>
+    <!-- Year to date: one category -->
+    <string name="budget_year_detail_left_in_month">Left in %1$s</string>
+    <string name="budget_year_detail_over_in_month">Over in %1$s</string>
+    <string name="budget_year_detail_left_until_december">Left until December</string>
+    <string name="budget_year_detail_left_at_end">Left at the end of %1$d</string>
+    <string name="budget_year_detail_over_at_end">Over at the end of %1$d</string>
+    <string name="budget_year_detail_to_spend_in">To spend in %1$d</string>
+    <string name="budget_year_detail_spent_in">Spent in %1$d</string>
+    <plurals name="budget_year_detail_per_month">
+        <item quantity="one">≈ %1$s in the month left</item>
+        <item quantity="other">≈ %1$s/month over the %2$d months left</item>
+    </plurals>
+    <string name="budget_year_detail_below_plan">%1$s below plan</string>
+    <string name="budget_year_detail_above_plan">%1$s above plan</string>
+    <string name="budget_year_detail_months">Month by month</string>
+    <string name="budget_year_detail_month_spent_of">%1$s of %2$s</string>
+    <string name="budget_year_detail_month_running">in progress</string>
+    <string name="budget_year_detail_month_left">%1$s left</string>
+    <string name="budget_year_detail_month_over">%1$s over</string>
+    <string name="budget_year_detail_month_budget">budget %1$s</string>
+    <string name="budget_year_detail_month_no_budget">no budget</string>
+    <string name="budget_year_detail_month_open">Open the %1$s budget</string>
+    <string name="budget_year_detail_create">Create</string>
+    <string name="budget_year_detail_create_for">Create the %1$s budget</string>
+    <string name="budget_year_detail_create_title">Create the %1$s %2$d budget?</string>
+    <string name="budget_year_detail_create_text">It starts empty, ready to plan.</string>
+    <string name="budget_year_breakdown_left_budget">Left the budget</string>
+    <string name="budget_year_breakdown_moved">Moved by hand</string>
+    <string name="budget_year_breakdown_other">Other adjustments</string>
+    <string name="budget_year_breakdown_total">Left until December</string>
+    <string name="budget_year_breakdown_total_ended">Left at year end</string>
+    <string name="budget_year_detail_not_found">This category has no data for %1$d.</string>
+    <string name="budget_year_over_the_year">over for the year</string>
+    <string name="budget_year_detail_over_the_year">Over for the year</string>
 </resources>

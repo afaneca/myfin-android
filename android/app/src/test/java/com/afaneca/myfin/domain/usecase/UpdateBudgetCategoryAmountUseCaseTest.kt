@@ -73,6 +73,8 @@ class UpdateBudgetCategoryAmountUseCaseTest {
             budgetId: Int,
             isOpen: Boolean,
         ): Result<Unit, DomainError> = error("Not used")
+
+        override suspend fun createBudget(month: Int, year: Int): Result<Int, DomainError> = error("Not used")
     }
 
     private fun budgetDetails(categories: List<BudgetCategory>) = BudgetDetails(

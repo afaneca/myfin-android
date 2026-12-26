@@ -44,6 +44,7 @@ import com.afaneca.myfin.domain.model.AccountType
 import com.afaneca.myfin.ui.common.nav.BottomSheetSceneStrategy
 import com.afaneca.myfin.ui.budgets.year.BudgetYearScreen
 import com.afaneca.myfin.ui.budgets.year.YearPlanScreen
+import com.afaneca.myfin.ui.budgets.year.category.YearCategoryScreen
 import com.afaneca.myfin.ui.common.MFLoadingOverlay
 import com.afaneca.myfin.ui.common.MFNavigationDrawerItem
 import com.afaneca.myfin.ui.common.MFModalNavigationDrawer
@@ -142,7 +143,10 @@ sealed interface AppRoute : NavKey {
     data class BudgetYear(val year: Int) : AppRoute
 
     @Serializable
-    data class YearPlan(val year: Int) : AppRoute
+    data class YearPlan(val year: Int, val categoryId: Int? = null) : AppRoute
+
+    @Serializable
+    data class YearCategory(val year: Int, val categoryId: Int) : AppRoute
 
     @Serializable
     data class BudgetCategories(
@@ -475,7 +479,10 @@ class MainActivity : AppCompatActivity() {
                                     goToBudgets = { navigator.navigate(AppRoute.Budgets) },
                                     goToBudgetDetails = { budgetId -> navigator.navigate(AppRoute.BudgetDetails(budgetId)) },
                                     goToBudgetYear = { year -> navigator.navigate(AppRoute.BudgetYear(year)) },
-                                    goToYearPlan = { year -> navigator.navigate(AppRoute.YearPlan(year)) },
+                                    goToYearPlan = { year, categoryId -> navigator.navigate(AppRoute.YearPlan(year, categoryId)) },
+                                    goToYearCategory = { year, categoryId ->
+                                        navigator.navigate(AppRoute.YearCategory(year, categoryId))
+                                    },
                                     goToAddTransaction = { navigator.navigate(AppRoute.AddTransaction) },
                                     goToBudgetCategories = { budgetId, showExpenses, categoryId, filter ->
                                         navigator.navigate(
@@ -597,7 +604,8 @@ class MainActivity : AppCompatActivity() {
         goToBudgets: () -> Unit,
         goToBudgetDetails: (Int) -> Unit,
         goToBudgetYear: (Int) -> Unit,
-        goToYearPlan: (Int) -> Unit,
+        goToYearPlan: (year: Int, categoryId: Int?) -> Unit,
+        goToYearCategory: (year: Int, categoryId: Int) -> Unit,
         goToBudgetCategories: (Int, Boolean, Int?, BudgetCategoryFilter) -> Unit,
         goToBudgetBreakdown: (Int, Int, String, Boolean) -> Unit,
         breakdownSavedEvents: Flow<Unit>,
@@ -650,12 +658,24 @@ class MainActivity : AppCompatActivity() {
                 year = key.year,
                 currency = currency,
                 goBack = goBack,
+                goToYearPlan = { year -> goToYearPlan(year, null) },
+                goToCategory = goToYearCategory,
+            )
+        }
+        entry<AppRoute.YearCategory> { key ->
+            YearCategoryScreen(
+                year = key.year,
+                categoryId = key.categoryId,
+                currency = currency,
+                goBack = goBack,
+                goToBudget = goToBudgetDetails,
                 goToYearPlan = goToYearPlan,
             )
         }
         entry<AppRoute.YearPlan> { key ->
             YearPlanScreen(
                 year = key.year,
+                categoryId = key.categoryId,
                 currency = currency,
                 goBack = goBack,
             )

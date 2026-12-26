@@ -30,6 +30,9 @@ interface BudgetGateway {
         breakdown: BudgetBreakdownUpdate? = null,
     ): Result<Unit, DomainError>
 
+    /** Creates an empty, open budget for [month]/[year] and gives its id. */
+    suspend fun createBudget(month: Int, year: Int): Result<Int, DomainError>
+
     suspend fun updateBudgetStatus(
         budgetId: Int,
         isOpen: Boolean,
