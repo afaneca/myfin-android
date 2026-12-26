@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -46,6 +48,8 @@ import com.afaneca.myfin.domain.model.MarginNote
 import com.afaneca.myfin.domain.model.PlanGap
 import com.afaneca.myfin.domain.model.SpendStatus
 import com.afaneca.myfin.domain.model.YearPhase
+import com.afaneca.myfin.domain.model.budgetGap
+import com.afaneca.myfin.domain.model.yearRemaining
 import com.afaneca.myfin.domain.model.overPlanPercent
 import com.afaneca.myfin.domain.model.planGap
 import com.afaneca.myfin.ui.common.goalIconForKey
@@ -53,7 +57,6 @@ import com.afaneca.myfin.ui.goals.GOAL_SECONDARY_ALPHA
 import com.afaneca.myfin.ui.goals.GoalColors
 import com.afaneca.myfin.ui.goals.GoalIconCircle
 import com.afaneca.myfin.ui.goals.goalColors
-import com.afaneca.myfin.ui.goals.goalFill
 import com.afaneca.myfin.ui.goals.joinWithAnd
 import com.afaneca.myfin.ui.utils.appLocale
 import java.math.BigDecimal
@@ -198,7 +201,7 @@ fun yearLineText(figures: CategoryFigures, currency: String, isShort: Boolean): 
     }
 }
 
-/** How spending compares with the plan, as a short pill: in money with a margin, as a status without one. */
+/** How the year compares with the plan, as a short pill: the pace with a margin, the budgets so far without one. */
 @Composable
 fun figurePill(figures: CategoryFigures, currency: String, isLong: Boolean = false): FigurePill? {
     val belowPlan = figures.belowPlan
@@ -219,17 +222,12 @@ fun figurePill(figures: CategoryFigures, currency: String, isLong: Boolean = fal
             PlanGap.ON_PLAN -> FigurePill(stringResource(R.string.budget_year_pill_on_plan), null, isAbove = false)
         }
     }
-    return statusChipText(figures.status, figures.plannedYear, figures.spentYear)?.let { (text, status) ->
-        val isAbove = status == SpendStatus.OVER || status == SpendStatus.WAY_OVER
-        FigurePill(
-            text = text,
-            icon = when (status) {
-                SpendStatus.UNDER -> Icons.Filled.CheckCircle
-                SpendStatus.OVER, SpendStatus.WAY_OVER -> Icons.Filled.Speed
-                else -> null
-            },
-            isAbove = isAbove,
-        )
+    val gap = figures.budgetGap ?: return null
+    val amount = gap.abs().wholeMoney(currency)
+    return when (planGap(gap)) {
+        PlanGap.BELOW -> FigurePill(stringResource(R.string.budget_year_pill_below_budget, amount), Icons.Filled.CheckCircle, isAbove = false)
+        PlanGap.ABOVE -> FigurePill(stringResource(R.string.budget_year_pill_above_budget, amount), Icons.Filled.Speed, isAbove = true)
+        PlanGap.ON_PLAN -> FigurePill(stringResource(R.string.budget_year_pill_on_budget), null, isAbove = false)
     }
 }
 
@@ -264,72 +262,109 @@ fun marginNoteText(note: MarginNote?, categoryNames: Map<Int, String>, currency:
     is MarginNote.PerMonth -> stringResource(R.string.budget_year_per_month, note.amount.wholeMoney(currency))
 }
 
-/** The tinted tile of a favourite category, in the look of the goal tiles. */
+/**
+ * A favourite category as a full-width card in the look of the goal tiles: this month's figure first and a pill with
+ * what is left of the year, or how far it went over. The darker tint fills from the left with the share spent.
+ */
 @Composable
-fun CategoryTile(
-    name: String,
-    colorGradient: String?,
-    iconKey: String?,
-    headline: CategoryHeadline,
+fun FavoriteCategoryCard(
+    item: YearCategoryItem,
+    figures: CategoryFigures,
+    year: Int,
+    currency: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = goalColors(colorGradient)
-    Box(
+    val category = item.category
+    val colors = goalColors(category.colorGradient)
+    val secondary = colors.content.copy(alpha = GOAL_SECONDARY_ALPHA)
+    val headline = categoryHeadline(figures, year, currency)
+    val month = figures.month
+    Column(
         modifier = modifier
+            .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
             .background(colors.container)
-            .goalFill(headline.fill, colors.fill)
+            .goalFillFromStart(headline.fill, colors.fill)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(16.dp),
+            .padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 18.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight()
-                .heightIn(min = 168.dp),
-        ) {
-            GoalIconCircle(iconKey = iconKey, colors = colors, size = 40.dp, iconSize = 22.dp)
-            Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GoalIconCircle(iconKey = category.iconKey, colors = colors, size = 40.dp, iconSize = 22.dp)
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = category.name,
+                fontSize = 20.sp,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = colors.content,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = secondary)
+        }
+        Row(modifier = Modifier.padding(top = 14.dp, end = 8.dp)) {
+            Text(
+                text = headline.amount,
+                fontSize = 40.sp,
+                lineHeight = 46.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                color = colors.content,
+                modifier = Modifier.alignByBaseline(),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = headline.caption,
+                fontSize = 16.sp,
+                lineHeight = 20.sp,
+                color = secondary,
+                modifier = Modifier.alignByBaseline().weight(1f, fill = false),
+            )
+        }
+        // When the year leads, what explains its figure; under this month's figure the pill below says the year.
+        if (month == null) {
+            headline.detail?.let {
                 Text(
-                    text = name,
-                    fontSize = 18.sp,
-                    lineHeight = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    color = colors.content,
-                )
-                Text(
-                    text = headline.amount,
-                    fontSize = 32.sp,
-                    lineHeight = 38.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.content,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-                Text(
-                    text = headline.caption,
+                    text = withBold(it, headline.detailEmphasis),
                     fontSize = 14.sp,
                     lineHeight = 18.sp,
-                    color = colors.content.copy(alpha = GOAL_SECONDARY_ALPHA),
+                    color = secondary,
+                    modifier = Modifier.padding(end = 8.dp),
                 )
-                headline.detail?.let {
-                    Text(
-                        text = withBold(it, headline.detailEmphasis),
-                        fontSize = 13.sp,
-                        lineHeight = 17.sp,
-                        color = colors.content.copy(alpha = GOAL_SECONDARY_ALPHA),
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
-            }
-            // At the foot of the tile, so the pills of a row line up.
-            headline.pill?.let {
-                Spacer(modifier = Modifier.weight(1f))
-                FigureGoalPill(it, colors, modifier = Modifier.padding(top = 12.dp))
             }
         }
+        yearPill(figures, year, currency)?.let { FigureGoalPill(it, colors, modifier = Modifier.padding(top = 14.dp)) }
+    }
+}
+
+/** What is left of the year of what it has (budgets, plus the margin when there is one), or how far it went over. */
+@Composable
+fun yearPill(figures: CategoryFigures, year: Int, currency: String): FigurePill? {
+    val left = figures.yearRemaining ?: return null
+    val total = figures.plannedYear.wholeMoney(currency)
+    return if (left.signum() < 0) {
+        FigurePill(
+            stringResource(R.string.budget_year_pill_year_over, left.abs().wholeMoney(currency), total, year),
+            Icons.Filled.Speed,
+            isAbove = true,
+        )
+    } else {
+        FigurePill(
+            stringResource(R.string.budget_year_pill_year_left, left.wholeMoney(currency), total, year),
+            Icons.Filled.CheckCircle,
+            isAbove = false,
+        )
+    }
+}
+
+/** The goal fill turned sideways: the darker tint covers the start of the card, as far as [progress] goes. */
+private fun Modifier.goalFillFromStart(progress: Float, color: androidx.compose.ui.graphics.Color): Modifier = drawBehind {
+    val width = size.width * progress.coerceIn(0f, 1f)
+    if (width > 0f) {
+        val left = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - width else 0f
+        drawRect(color = color, topLeft = androidx.compose.ui.geometry.Offset(left, 0f), size = androidx.compose.ui.geometry.Size(width, size.height))
     }
 }
 

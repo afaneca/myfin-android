@@ -271,7 +271,6 @@
         <item quantity="one">over plan, in %1$d category with a margin</item>
         <item quantity="other">over plan, in %1$d categories with a margin</item>
     </plurals>
-    <string name="budget_year_hero_spent_of">spent in %1$d, of %2$s budgeted so far</string>
     <plurals name="budget_year_badge_below">
         <item quantity="one">%1$d below plan</item>
         <item quantity="other">%1$d below plan</item>
@@ -281,7 +280,7 @@
         <item quantity="other">%1$d above plan</item>
     </plurals>
     <string name="budget_year_left_in_month">left in %1$s</string>
-    <string name="budget_year_over_in_month">over %1$s’s budget</string>
+    <string name="budget_year_over_in_month">over budget in %1$s</string>
     <string name="budget_year_left_until_december">left until December</string>
     <string name="budget_year_left_at_end">left at the end of %1$d</string>
     <string name="budget_year_over_at_end">over at the end of %1$d</string>
@@ -296,6 +295,18 @@
     <string name="budget_year_spent_of_this_year">%1$s spent of %2$s this year</string>
     <string name="budget_year_of_budgeted">of %1$s budgeted</string>
     <string name="budget_year_per_month">≈ %1$s/month</string>
+    <string name="budget_year_pill_below_budget">%1$s under budget this year</string>
+    <string name="budget_year_pill_above_budget">%1$s over budget this year</string>
+    <string name="budget_year_pill_on_budget">On budget this year</string>
+    <string name="budget_year_pill_year_left">%1$s left of %2$s in %3$d</string>
+    <string name="budget_year_pill_year_over">%1$s over the %2$s for %3$d</string>
+    <string name="budget_year_hero_below_budget">under budget this year</string>
+    <string name="budget_year_hero_above_budget">over budget this year</string>
+    <string name="budget_year_hero_on_budget">on budget this year</string>
+    <string name="budget_year_other_categories">Other categories</string>
+    <string name="budget_year_row_on_budget">On budget</string>
+    <string name="budget_year_row_left_amount">%1$s left</string>
+    <string name="budget_year_row_over_amount">%1$s over</string>
     <string name="budget_year_pill_below">%1$s below this year</string>
     <string name="budget_year_pill_above">%1$s over this year</string>
     <string name="budget_year_pill_on_plan">On plan this year</string>
@@ -312,7 +323,7 @@
     <string name="budget_year_favorites_star_hint">Open a category and tap the star to pin it here.</string>
     <!-- Year to date: one category -->
     <string name="budget_year_detail_left_in_month">Left in %1$s</string>
-    <string name="budget_year_detail_over_in_month">Over %1$s’s budget</string>
+    <string name="budget_year_detail_over_in_month">Over budget in %1$s</string>
     <string name="budget_year_detail_left_until_december">Left until December</string>
     <string name="budget_year_detail_left_at_end">Left at the end of %1$d</string>
     <string name="budget_year_detail_over_at_end">Over at the end of %1$d</string>

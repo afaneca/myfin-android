@@ -145,6 +145,22 @@ class YearCategoryFiguresTest {
         assertEquals(0, overview.above)
     }
 
+    @Test fun withoutAMarginTheYearPillComparesSpendingWithTheBudgetsSoFar() {
+        val december = YearTime(YearPhase.RUNNING, 12)
+        val under = yearSummaryCategory(1, "Café", plannedYtd = "120", actualYtd = "95").figures(december)
+        assertEquals(money("25"), under.budgetGap)
+        val over = yearSummaryCategory(2, "Fun", plannedYtd = "120", actualYtd = "150").figures(december)
+        assertEquals(money("-30"), over.budgetGap)
+        val nothing = yearSummaryCategory(3, "Pets", plannedYtd = "0", actualYtd = "0").figures(december)
+        assertNull(nothing.budgetGap)
+        // With a margin the pace says it instead.
+        assertNull(annualPlanCategory().figures(december).budgetGap)
+        assertEquals(money("25"), under.yearRemaining)
+        assertEquals(money("-30"), over.yearRemaining)
+        assertNull(nothing.yearRemaining)
+        assertEquals(money("-40"), YearSummaryTotals(money("100"), money("140"), money("0"), money("120")).budgetGap)
+    }
+
     @Test fun monthsTheServerEstimatedFromTheLastBudgetAreFlagged() {
         val category = annualPlanCategory()
         assertEquals(false, category.hasEstimatedMonths)

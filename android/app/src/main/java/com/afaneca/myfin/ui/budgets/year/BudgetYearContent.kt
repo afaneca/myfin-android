@@ -58,6 +58,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.afaneca.myfin.R
+import com.afaneca.myfin.domain.model.YearSummaryTotals
+import com.afaneca.myfin.domain.model.budgetGap
+import com.afaneca.myfin.domain.model.PlanGap
+import com.afaneca.myfin.domain.model.planGap
+import com.afaneca.myfin.domain.model.SpendStatus
 import com.afaneca.myfin.domain.model.YearActivityEntry
 import com.afaneca.myfin.domain.model.YearActivityType
 import com.afaneca.myfin.domain.model.YearOverview
@@ -88,8 +93,8 @@ fun BudgetYearContent(
 ) {
     val loadingState = LocalLoadingState.current
     val spacing = LocalSpacing.current
-    val tilesPerRow = if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) 1 else 2
-    val entries = buildYearEntries(uiState, tilesPerRow)
+    // One full-width card per favourite: two to a row left too little room for the figures.
+    val entries = buildYearEntries(uiState, favoritesPerRow = 1)
     val categoryNames = uiState.categoryNames
     val time = uiState.time
 
@@ -121,7 +126,7 @@ fun BudgetYearContent(
                         hasMargins = entry.hasMargins,
                         hasNoBudgets = entry.hasNoBudgets,
                         isCreatingBudget = uiState.isCreatingBudget,
-                        plannedYtd = uiState.summary?.totals?.plannedYtd,
+                        totals = uiState.summary?.totals,
                         currency = currency,
                         onEvent = onEvent,
                     )
@@ -159,14 +164,15 @@ fun BudgetYearContent(
 
                     YearEntry.FavoritesTitle -> SectionTitle(stringResource(R.string.budget_year_favorites_title))
 
-                    is YearEntry.FavoriteRow -> FavoriteTiles(
-                        items = entry.items,
-                        tilesPerRow = tilesPerRow,
-                        year = uiState.year,
-                        time = time,
-                        currency = currency,
-                        onEvent = onEvent,
-                    )
+                    is YearEntry.FavoriteRow -> entry.items.forEach { item ->
+                        FavoriteCategoryCard(
+                            item = item,
+                            figures = item.figures(time),
+                            year = uiState.year,
+                            currency = currency,
+                            onClick = { onEvent(Event.CategoryClicked(item.category.id)) },
+                        )
+                    }
 
                     YearEntry.FavoritesHint -> MutedText(stringResource(R.string.budget_year_favorites_star_hint))
 
@@ -187,7 +193,11 @@ fun BudgetYearContent(
                     is YearEntry.OthersGroup -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SectionTitle(
                             stringResource(
-                                if (uiState.plan != null) R.string.budget_year_plan_unplanned_title else R.string.categories,
+                                if (uiState.plan?.categories?.isNotEmpty() == true) {
+                                    R.string.budget_year_plan_unplanned_title
+                                } else {
+                                    R.string.budget_year_other_categories
+                                },
                             ),
                         )
                         RowGroup(entry.items) { item ->
@@ -430,7 +440,7 @@ private fun YearHero(
     hasMargins: Boolean,
     hasNoBudgets: Boolean,
     isCreatingBudget: Boolean,
-    plannedYtd: java.math.BigDecimal?,
+    totals: YearSummaryTotals?,
     currency: String,
     onEvent: (Event) -> Unit,
 ) {
@@ -485,7 +495,11 @@ private fun YearHero(
             return@Column
         }
         overview ?: return@Column
-        val isOver = hasMargins && overview.total.signum() < 0
+        if (!hasMargins) {
+            NoMarginHero(totals = totals, year = year, time = time, currency = currency)
+            return@Column
+        }
+        val isOver = overview.total.signum() < 0
         Text(
             text = overview.total.abs().wholeMoney(currency),
             style = MaterialTheme.typography.displayMedium,
@@ -494,11 +508,6 @@ private fun YearHero(
         )
         Text(
             text = when {
-                !hasMargins -> stringResource(
-                    R.string.budget_year_hero_spent_of,
-                    year,
-                    (plannedYtd ?: java.math.BigDecimal.ZERO).wholeMoney(currency),
-                )
                 isOver -> pluralStringResource(R.plurals.budget_year_hero_over, overview.categories, overview.categories)
                 time.phase == YearPhase.ENDED -> pluralStringResource(
                     R.plurals.budget_year_hero_ended, overview.categories, overview.categories, year,
@@ -537,37 +546,33 @@ private fun YearHero(
 }
 /*endregion*/
 
-/*region Favorites and rows*/
-
+/** Without yearly margins: how far the year's spending is below or above its budgets so far. */
 @Composable
-private fun FavoriteTiles(
-    items: List<YearCategoryItem>,
-    tilesPerRow: Int,
-    year: Int,
-    time: YearTime,
-    currency: String,
-    onEvent: (Event) -> Unit,
-) {
-    // Tiles of a row share its height, so their figures line up.
-    Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        items.forEachIndexed { index, item ->
-            if (index > 0) TileSpacer()
-            CategoryTile(
-                name = item.category.name,
-                colorGradient = item.category.colorGradient,
-                iconKey = item.category.iconKey,
-                headline = categoryHeadline(item.figures(time), year, currency),
-                onClick = { onEvent(Event.CategoryClicked(item.category.id)) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            )
-        }
-        // A lone tile keeps the width of half a row.
-        repeat(tilesPerRow - items.size) {
-            TileSpacer()
-            Spacer(modifier = Modifier.weight(1f))
-        }
-    }
+private fun NoMarginHero(totals: YearSummaryTotals?, year: Int, time: YearTime, currency: String) {
+    totals ?: return
+    val isNotStarted = time.phase == YearPhase.NOT_STARTED
+    val gap = totals.budgetGap
+    Text(
+        text = (if (isNotStarted) totals.plannedYear else gap.abs()).wholeMoney(currency),
+        style = MaterialTheme.typography.displayMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    Text(
+        text = when {
+            isNotStarted -> stringResource(R.string.budget_year_to_spend_in, year)
+            else -> when (planGap(gap)) {
+                PlanGap.BELOW -> stringResource(R.string.budget_year_hero_below_budget)
+                PlanGap.ABOVE -> stringResource(R.string.budget_year_hero_above_budget)
+                PlanGap.ON_PLAN -> stringResource(R.string.budget_year_hero_on_budget)
+            }
+        },
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
+
+/*region Favorites and rows*/
 
 /** Rows grouped in one card. */
 @Composable
@@ -642,23 +647,46 @@ private fun MarginRow(
     )
 }
 
-/** A category without a yearly margin: what was spent of what was budgeted, and a status pill. */
+/**
+ * A category without a yearly margin: this month's spending of its budget and a pill with what is left or over.
+ * Without a budget this month, the year's spending and status instead.
+ */
 @Composable
 private fun PlainRow(item: YearCategoryItem, time: YearTime, currency: String, onClick: () -> Unit) {
     val category = item.category
     val figures = item.figures(time)
+    val month = figures.month
     val chipBelow = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
     val chip: @Composable () -> Unit = {
-        statusChipText(figures.status, figures.plannedYear, figures.spentYear)?.let { (text, status) ->
-            StatusChip(text = text, status = status)
+        if (month != null) {
+            val left = month.left
+            when (planGap(left)) {
+                PlanGap.BELOW -> StatusChip(
+                    stringResource(R.string.budget_year_row_left_amount, left.wholeMoney(currency)),
+                    SpendStatus.UNDER,
+                )
+                PlanGap.ABOVE -> StatusChip(
+                    stringResource(R.string.budget_year_row_over_amount, left.abs().wholeMoney(currency)),
+                    SpendStatus.OVER,
+                )
+                PlanGap.ON_PLAN -> StatusChip(stringResource(R.string.budget_year_row_on_budget), SpendStatus.ON_PLAN)
+            }
+        } else {
+            statusChipText(figures.status, figures.plannedYear, figures.spentYear)?.let { (text, status) ->
+                StatusChip(text = text, status = status)
+            }
         }
     }
     CategoryRowLayout(
         item = item,
-        subtitle = if (category.isExcludedFromBudgets) {
-            stringResource(R.string.budget_year_excluded_from_totals)
-        } else {
-            stringResource(
+        subtitle = when {
+            category.isExcludedFromBudgets -> stringResource(R.string.budget_year_excluded_from_totals)
+            month != null -> stringResource(
+                R.string.budget_year_detail_month_spent_of,
+                month.spent.wholeMoney(currency),
+                month.planned.wholeMoney(currency),
+            )
+            else -> stringResource(
                 R.string.budget_year_spent_of,
                 figures.spentYear.wholeMoney(currency),
                 figures.plannedYear.wholeMoney(currency),

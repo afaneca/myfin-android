@@ -79,6 +79,31 @@ fun AnnualPlanCategory.categoryMonths(time: YearTime): List<CategoryMonth> = (1.
     )
 }
 
+/**
+ * Without a yearly margin: how far the year's spending is below its budgets so far (negative when above), or null
+ * when nothing was budgeted or spent. With a margin the pace says it instead, so this is null.
+ */
+val CategoryFigures.budgetGap: BigDecimal?
+    get() = when {
+        hasMargin -> null
+        plannedYear.signum() == 0 && spentYear.signum() == 0 -> null
+        else -> plannedYear - spentYear
+    }
+
+/** Without yearly margins: how far the year's spending is below its budgets so far; negative when above. */
+val YearSummaryTotals.budgetGap: BigDecimal
+    get() = plannedYtd - actualYtd
+
+/**
+ * What is left of the year: until December with a margin, the budgets so far less what was spent without one;
+ * negative when over, null when nothing was budgeted or spent. Out of [CategoryFigures.plannedYear].
+ */
+val CategoryFigures.yearRemaining: BigDecimal?
+    get() = when {
+        plannedYear.signum() == 0 && spentYear.signum() == 0 -> null
+        else -> untilDecember ?: (plannedYear - spentYear)
+    }
+
 /** Whether the server estimated some of the year's budgets from the last one, for months without a budget yet. */
 val AnnualPlanCategory.hasEstimatedMonths: Boolean
     get() = months.any { it.isEstimate }

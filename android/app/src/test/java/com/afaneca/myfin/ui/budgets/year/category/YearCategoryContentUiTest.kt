@@ -34,7 +34,7 @@ class YearCategoryContentUiTest : ComposeFlowTest() {
     @Test fun theCurrentMonthShowsOnlyItsNameAndWhatIsLeftAndThePillSaysItIsAboutTheYear() {
         content { YearCategoryContent(state(juneSpent = "4"), "EUR", onEvent = {}) }
 
-        compose.onNodeWithText("Under this year").assertIsDisplayed()
+        compose.onNodeWithText("€20 under budget this year").assertIsDisplayed()
         compose.onNodeWithText("€40 spent of €120 this year").assertIsDisplayed()
         compose.onNodeWithText("€6 left").performScrollTo().assertIsDisplayed()
         assertEquals(0, compose.onAllNodesWithText("in progress", substring = true).fetchSemanticsNodes().size)

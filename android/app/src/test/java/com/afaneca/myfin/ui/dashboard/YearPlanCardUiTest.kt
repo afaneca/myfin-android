@@ -26,7 +26,7 @@ class YearPlanCardUiTest : ComposeFlowTest() {
         compose.onNodeWithText("Year Plan").assertIsDisplayed()
         compose.onNodeWithText("Favorites in December").assertIsDisplayed()
         compose.onNodeWithText("€30").assertIsDisplayed()
-        compose.onNodeWithText("over December’s budget").assertIsDisplayed()
+        compose.onNodeWithText("over budget in December").assertIsDisplayed()
         compose.onNodeWithText("€130 of €100").assertIsDisplayed()
         compose.onNodeWithText("Fun").performClick()
         compose.runOnIdle { assertEquals(2, opened) }
