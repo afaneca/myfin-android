@@ -14,14 +14,18 @@ import androidx.compose.ui.test.onAllNodesWithText
 import com.afaneca.myfin.domain.model.Goal
 import com.afaneca.myfin.domain.model.GoalUnallocatedFunding
 import com.afaneca.myfin.domain.model.GoalsOverview
+import com.afaneca.myfin.domain.model.monthlyAmountNeeded
 import com.afaneca.myfin.testing.ComposeFlowTest
 import com.afaneca.myfin.testing.account
 import com.afaneca.myfin.testing.goal
+import com.afaneca.myfin.ui.goals.details.GoalDetailsContent
+import com.afaneca.myfin.ui.goals.details.GoalDetailsContract
 import com.afaneca.myfin.ui.goals.editor.GoalEditorContent
 import com.afaneca.myfin.ui.goals.editor.GoalEditorContract
 import com.afaneca.myfin.ui.goals.list.GoalsContent
 import com.afaneca.myfin.ui.goals.list.GoalsContract
 import java.math.BigDecimal
+import java.util.Calendar
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -87,6 +91,51 @@ class GoalsUiTest : ComposeFlowTest() {
         compose.onNodeWithText("No goals yet").assertIsDisplayed()
         compose.onNodeWithText("New goal").performClick()
         compose.runOnIdle { assertEquals(listOf(0), opened) }
+    }
+
+    /** Local midnight on the 15th of February, two years from now. */
+    private val dueYear = Calendar.getInstance().get(Calendar.YEAR) + 2
+    private val dueDate = Calendar.getInstance().apply {
+        clear()
+        set(dueYear, Calendar.FEBRUARY, 15)
+    }.timeInMillis / 1000
+
+    @Test fun aTileWithADueDateShowsTheMonthlyAmountUntilThatMonth() {
+        val goal = goal(1, amount = "10000", funded = "2000", dueDate = dueDate)
+        val monthly = monthlyAmountNeeded(goal.remainingAmount, dueDate)!!.toPlainString()
+        list(listOf(goal))
+        compose.onNodeWithText("€$monthly/month until Feb $dueYear").assertIsDisplayed()
+    }
+
+    private fun details(goal: Goal) {
+        content {
+            GoalDetailsContent(
+                uiState = GoalDetailsContract.MainState(goalId = goal.id, goal = goal),
+                currency = "EUR",
+                onBackClicked = {},
+                onEditClicked = {},
+                onArchiveToggled = {},
+                onDeleteClicked = {},
+            )
+        }
+    }
+
+    @Test fun detailsShowTheDueDateApartFromTheMonthlyAmount() {
+        val goal = goal(1, amount = "10000", funded = "2000", dueDate = dueDate)
+        val monthly = monthlyAmountNeeded(goal.remainingAmount, dueDate)!!
+        details(goal)
+        compose.onNodeWithText("Due date: February $dueYear").assertExists()
+        compose.onNodeWithText("€%,d a month needed to make it".format(monthly.toInt())).assertExists()
+    }
+
+    @Test fun detailsSayWhenTheDueDateHasPassed() {
+        details(goal(1, amount = "10000", funded = "2000", dueDate = 1_600_000_000L))
+        compose.onNodeWithText("Past the due date").assertExists()
+    }
+
+    @Test fun detailsSayWhenAGoalWithADueDateIsFunded() {
+        details(goal(1, amount = "300", funded = "300", dueDate = dueDate))
+        compose.onNodeWithText("Already funded").assertExists()
     }
 
     private fun editor(supportsAppearance: Boolean) {

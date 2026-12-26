@@ -64,6 +64,7 @@ import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.Goal
 import com.afaneca.myfin.domain.model.GoalUnallocatedFunding
 import com.afaneca.myfin.domain.model.UserAccount
+import com.afaneca.myfin.domain.model.isPastDue
 import com.afaneca.myfin.domain.model.monthlyAmountNeeded
 import com.afaneca.myfin.ui.accounts.accountIconResource
 import com.afaneca.myfin.ui.common.ColorGradientIcon
@@ -309,12 +310,16 @@ internal fun GoalTile(goal: Goal, currency: String, onClick: () -> Unit) {
 @Composable
 private fun goalTileCaption(goal: Goal, currency: String): String {
     val dueDate = goal.dueDate
-    val monthly = if (dueDate != null && !goal.isFunded) monthlyAmountNeeded(goal.remainingAmount, dueDate) else null
+    val monthly = if (dueDate != null && !goal.isFunded && !isPastDue(dueDate)) {
+        monthlyAmountNeeded(goal.remainingAmount, dueDate)
+    } else {
+        null
+    }
     return if (monthly != null && dueDate != null) {
         stringResource(
             R.string.goals_monthly_to,
             monthly.formatLocalizedCurrency(currency, wholeUnits = true),
-            goalDueMonth(dueDate, short = true),
+            goalDueMonth(dueDate, alwaysWithYear = true, short = true),
         )
     } else {
         stringResource(

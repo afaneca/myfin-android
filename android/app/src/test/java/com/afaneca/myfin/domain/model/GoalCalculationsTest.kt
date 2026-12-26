@@ -39,6 +39,13 @@ class GoalCalculationsTest {
         assertNull(monthlyAmountNeeded(BigDecimal.ZERO, millis(2027, 7, 1) / 1000, now, zone))
     }
 
+    @Test fun aGoalIsPastDueFromItsDueDateOn() {
+        val due = 1_800_000_000L
+        assertEquals(false, isPastDue(due, nowMillis = due * 1000 - 1))
+        assertEquals(true, isPastDue(due, nowMillis = due * 1000))
+        assertEquals(true, isPastDue(due, nowMillis = due * 1000 + 86_400_000))
+    }
+
     @Test fun rankFollowsPriorityThenAge() {
         val goals = listOf(goal(1, priority = 100), goal(2, priority = 50), goal(3, priority = 10))
         val rank = goalRank(goals, goalId = 3, priority = 60)

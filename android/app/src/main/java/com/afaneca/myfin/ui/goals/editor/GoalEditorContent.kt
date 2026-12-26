@@ -79,6 +79,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.afaneca.myfin.R
+import com.afaneca.myfin.domain.model.isPastDue
 import com.afaneca.myfin.domain.model.AccountType
 import com.afaneca.myfin.domain.model.GoalFundingType
 import com.afaneca.myfin.domain.model.UserAccount
@@ -100,7 +101,6 @@ import com.afaneca.myfin.ui.goals.GoalColors
 import com.afaneca.myfin.ui.goals.currencySymbol
 import com.afaneca.myfin.ui.goals.goalColors
 import com.afaneca.myfin.ui.goals.goalDueDay
-import com.afaneca.myfin.ui.goals.goalDueMonth
 import com.afaneca.myfin.ui.goals.goalOrdinal
 import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
@@ -335,10 +335,10 @@ private fun TargetSection(
             dueDate == null -> stringResource(R.string.goals_due_date_helper_empty)
             uiState.target.signum() <= 0 -> null
             monthly == null -> stringResource(R.string.goals_due_date_helper_covered)
+            isPastDue(dueDate) -> stringResource(R.string.goals_due_date_helper_passed)
             else -> stringResource(
                 R.string.goals_due_date_helper_monthly,
                 monthly.formatLocalizedCurrency(currency, wholeUnits = true),
-                goalDueMonth(dueDate),
             )
         }
         helper?.let { HelperText(it) }

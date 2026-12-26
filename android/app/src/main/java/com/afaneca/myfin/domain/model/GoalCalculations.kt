@@ -37,6 +37,10 @@ fun monthlyAmountNeeded(
     return remaining.divide(BigDecimal(months), 0, RoundingMode.CEILING)
 }
 
+/** Whether the due date has come: from then on the whole remaining amount is needed now. */
+fun isPastDue(dueDateSeconds: Long, nowMillis: Long = System.currentTimeMillis()): Boolean =
+    dueDateSeconds * 1000 <= nowMillis
+
 /** Where a goal sits in the funding order of the active goals. */
 data class GoalRank(val position: Int, val total: Int)
 

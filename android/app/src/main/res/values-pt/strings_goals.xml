@@ -16,7 +16,11 @@
     <string name="goals_no_search_results">Nenhum objetivo corresponde à pesquisa</string>
     <string name="goals_empty_title">Ainda sem objetivos</string>
     <string name="goals_empty_message">Defina uma meta, escolha as contas onde está o dinheiro e veja quanto falta.</string>
-    <string name="goals_monthly_to">%1$s por mês até %2$s</string>
+    <string name="goals_monthly_to">%1$s/mês até %2$s</string>
+    <string name="goals_due_on">Data-limite: %1$s</string>
+    <string name="goals_monthly_needed">Precisa de %1$s por mês para cumprir o prazo</string>
+    <string name="goals_due_passed">Prazo ultrapassado</string>
+    <string name="goals_due_funded">Já está totalmente financiado</string>
     <string name="goals_funded_of">%1$s de %2$s</string>
     <string name="goals_done">Concluído!</string>
     <string name="goals_funded">Financiado</string>
@@ -31,7 +35,6 @@
 
     <!-- Goal details -->
     <string name="goals_of_target">de %1$s</string>
-    <string name="goals_monthly_by">Com %1$s por mês chega lá em %2$s</string>
     <string name="goals_priority_limited_one">Um objetivo com maior prioridade usa a mesma conta, por isso este objetivo recebe %1$s dessa conta em vez de %2$s.</string>
     <string name="goals_priority_limited_many">Objetivos com maior prioridade usam as mesmas contas, por isso este objetivo recebe %1$s delas em vez de %2$s.</string>
     <string name="goals_paid_from">Financiado por</string>
@@ -59,11 +62,12 @@
     <string name="goals_description_optional">Descrição (opcional)</string>
     <string name="goals_target">Meta</string>
     <string name="goals_amount">Montante</string>
-    <string name="goals_due_date">Data limite</string>
-    <string name="goals_due_date_clear">Limpar data limite</string>
+    <string name="goals_due_date">Data-limite</string>
+    <string name="goals_due_date_clear">Limpar data-limite</string>
     <string name="goals_due_date_helper_empty">Opcional. Deixe vazio se não houver prazo.</string>
-    <string name="goals_due_date_helper_monthly">Com %1$s por mês chega lá em %2$s.</string>
+    <string name="goals_due_date_helper_monthly">%1$s por mês para cumprir o prazo.</string>
     <string name="goals_due_date_helper_covered">Já está coberto.</string>
+    <string name="goals_due_date_helper_passed">Esta data já passou.</string>
     <string name="goals_priority">Prioridade</string>
     <string name="goals_priority_decrease">Baixar a prioridade</string>
     <string name="goals_priority_increase">Subir a prioridade</string>

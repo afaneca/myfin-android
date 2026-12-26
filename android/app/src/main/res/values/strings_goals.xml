@@ -15,7 +15,11 @@
     <string name="goals_no_search_results">No goals match your search</string>
     <string name="goals_empty_title">No goals yet</string>
     <string name="goals_empty_message">Set a target, pick the accounts that hold the money, and see how close you are.</string>
-    <string name="goals_monthly_to">%1$s a month to %2$s</string>
+    <string name="goals_monthly_to">%1$s/month until %2$s</string>
+    <string name="goals_due_on">Due date: %1$s</string>
+    <string name="goals_monthly_needed">%1$s a month needed to make it</string>
+    <string name="goals_due_passed">Past the due date</string>
+    <string name="goals_due_funded">Already funded</string>
     <string name="goals_funded_of">%1$s of %2$s</string>
     <string name="goals_done">Done!</string>
     <string name="goals_funded">Funded</string>
@@ -30,7 +34,6 @@
 
     <!-- Goal details -->
     <string name="goals_of_target">of %1$s</string>
-    <string name="goals_monthly_by">%1$s a month gets you there by %2$s</string>
     <string name="goals_priority_limited_one">A goal with higher priority uses the same account, so this goal gets %1$s there instead of %2$s.</string>
     <string name="goals_priority_limited_many">Goals with higher priority use the same accounts, so this goal gets %1$s from them instead of %2$s.</string>
     <string name="goals_paid_from">Paid from</string>
@@ -61,8 +64,9 @@
     <string name="goals_due_date">Due date</string>
     <string name="goals_due_date_clear">Clear due date</string>
     <string name="goals_due_date_helper_empty">Optional. Leave empty if there is no deadline.</string>
-    <string name="goals_due_date_helper_monthly">%1$s a month gets you there by %2$s.</string>
+    <string name="goals_due_date_helper_monthly">%1$s a month to make it.</string>
     <string name="goals_due_date_helper_covered">Already covered.</string>
+    <string name="goals_due_date_helper_passed">This date has already passed.</string>
     <string name="goals_priority">Priority</string>
     <string name="goals_priority_decrease">Lower priority</string>
     <string name="goals_priority_increase">Higher priority</string>

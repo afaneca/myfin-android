@@ -54,6 +54,7 @@ import com.afaneca.myfin.domain.model.AccountType
 import com.afaneca.myfin.domain.model.Goal
 import com.afaneca.myfin.domain.model.GoalFundingType
 import com.afaneca.myfin.domain.model.UserAccount
+import com.afaneca.myfin.domain.model.isPastDue
 import com.afaneca.myfin.domain.model.monthlyAmountNeeded
 import com.afaneca.myfin.ui.accounts.accountIconResource
 import com.afaneca.myfin.ui.common.ColorGradientIcon
@@ -123,25 +124,7 @@ fun GoalDetailsContent(
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val dueDate = goal.dueDate
-            val monthly = if (dueDate != null && !goal.isFunded) monthlyAmountNeeded(goal.remainingAmount, dueDate) else null
-            if (monthly != null && dueDate != null) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.goals_monthly_by,
-                            monthly.formatLocalizedCurrency(currency, wholeUnits = true),
-                            goalDueMonth(dueDate, alwaysWithYear = true),
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
-            }
+            goal.dueDate?.let { dueDate -> DueDateCard(goal = goal, dueDate = dueDate, currency = currency) }
             uiState.priorityShortfall?.let { shortfall ->
                 PriorityShortfallCard(shortfall = shortfall, currency = currency)
             }
@@ -151,6 +134,37 @@ fun GoalDetailsContent(
                 modifier = Modifier.padding(top = spacing.small),
             )
             PaidFromCard(goal = goal, accounts = uiState.accounts, currency = currency)
+        }
+    }
+}
+
+/** The due date the user set, and what it takes to meet it, as two separate facts. */
+@Composable
+private fun DueDateCard(goal: Goal, dueDate: Long, currency: String) {
+    val monthly = monthlyAmountNeeded(goal.remainingAmount, dueDate)
+    val status = when {
+        goal.isFunded || monthly == null -> stringResource(R.string.goals_due_funded)
+        isPastDue(dueDate) -> stringResource(R.string.goals_due_passed)
+        else -> stringResource(
+            R.string.goals_monthly_needed,
+            monthly.formatLocalizedCurrency(currency, wholeUnits = true),
+        )
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = stringResource(R.string.goals_due_on, goalDueMonth(dueDate, alwaysWithYear = true)),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = status,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
