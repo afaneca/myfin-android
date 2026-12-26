@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.os.ConfigurationCompat
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -24,12 +25,14 @@ data class FormattedCurrency(
     val currencyRanges: List<IntRange>,
 )
 
+/** [wholeUnits] drops the cents, rounding down, for headline figures such as goal totals. */
 fun BigDecimal.formatAsCurrency(
     currency: String? = "EUR",
     signingBehaviour: SigningBehaviour = SigningBehaviour.NEGATIVE_ONLY,
     locale: Locale = Locale.getDefault(),
+    wholeUnits: Boolean = false,
 ): String {
-    val formattedAmount = currencyNumberFormat(currency, locale).format(this.abs())
+    val formattedAmount = currencyNumberFormat(currency, locale, wholeUnits).format(this.abs())
 
     return when (signingBehaviour) {
         SigningBehaviour.ALL -> when {
@@ -97,7 +100,7 @@ fun BigDecimal.formatAsCurrencyParts(
     )
 }
 
-private fun currencyNumberFormat(currency: String?, locale: Locale): NumberFormat =
+private fun currencyNumberFormat(currency: String?, locale: Locale, wholeUnits: Boolean = false): NumberFormat =
     NumberFormat.getCurrencyInstance(locale).apply {
         minimumIntegerDigits = 1
         maximumFractionDigits = 2
@@ -108,6 +111,11 @@ private fun currencyNumberFormat(currency: String?, locale: Locale): NumberForma
         }
 
         this.currency = mappedCurrency
+        if (wholeUnits) {
+            minimumFractionDigits = 0
+            maximumFractionDigits = 0
+            roundingMode = RoundingMode.DOWN
+        }
     }
 
 fun Long.toDisplayDate(
@@ -133,7 +141,8 @@ fun appLocale(): Locale = ConfigurationCompat.getLocales(LocalConfiguration.curr
 fun BigDecimal.formatLocalizedCurrency(
     currency: String?,
     signingBehaviour: SigningBehaviour = SigningBehaviour.NEGATIVE_ONLY,
-): String = formatAsCurrency(currency, signingBehaviour, appLocale())
+    wholeUnits: Boolean = false,
+): String = formatAsCurrency(currency, signingBehaviour, appLocale(), wholeUnits)
 
 @Composable
 fun BigDecimal.formatLocalizedCurrencyParts(currency: String?): FormattedCurrency =

@@ -64,6 +64,7 @@ import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Surfing
 import androidx.compose.material.icons.filled.Subscriptions
 import androidx.compose.material.icons.filled.Toll
+import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material.icons.filled.Train
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material.icons.filled.Umbrella
@@ -163,6 +164,16 @@ internal val supportedCategoryIconKeys: List<String> = categoryIcons.keys.toList
 
 internal fun categoryIconForKey(iconKey: String?): ImageVector {
     return categoryIcons[iconKey] ?: Icons.Filled.Category
+}
+
+/** The goal-only target icon. Goals can also use every category icon; categories can't use this one. */
+internal const val GOAL_ICON_KEY = "goal"
+
+internal val supportedGoalIconKeys: List<String> = listOf(GOAL_ICON_KEY) + supportedCategoryIconKeys
+
+internal fun goalIconForKey(iconKey: String?): ImageVector {
+    if (iconKey == null || iconKey == GOAL_ICON_KEY) return Icons.Filled.TrackChanges
+    return categoryIcons[iconKey] ?: Icons.Filled.TrackChanges
 }
 
 @Composable
