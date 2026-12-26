@@ -124,12 +124,14 @@ fun AnnualPlanCategory.figures(time: YearTime): CategoryFigures {
         plannedYear = envelope,
         untilDecember = remaining,
         monthsLeft = monthsLeft,
-        perMonth = if (monthsLeft > 0 && remaining.signum() > 0) {
+        // With one month left a monthly pace would only repeat what is left until December.
+        perMonth = if (monthsLeft > 1 && remaining.signum() > 0) {
             remaining.divide(BigDecimal(monthsLeft), 2, RoundingMode.HALF_UP)
         } else {
             null
         },
-        belowPlan = if (time.phase == YearPhase.NOT_STARTED) null else expectedToDate - spentYtd,
+        // The server gives no pace when no months are left to pace (December, or outside the year).
+        belowPlan = if (time.phase == YearPhase.NOT_STARTED || pace == AnnualPlanPace.NONE) null else expectedToDate - spentYtd,
         status = spendStatus(expectedToDate, spentYtd),
     )
 }

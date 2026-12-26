@@ -58,6 +58,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.afaneca.myfin.R
+import com.afaneca.myfin.ui.budgets.year.withBold
+import com.afaneca.myfin.ui.budgets.year.abovePlanTone
+import com.afaneca.myfin.ui.budgets.year.LARGE_FONT_SCALE
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.heightIn
 import com.afaneca.myfin.domain.model.CategoryFigures
 import com.afaneca.myfin.domain.model.CategoryMonth
 import com.afaneca.myfin.domain.model.MonthStage
@@ -158,20 +164,21 @@ fun YearCategoryContent(
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.budget_year_detail_months),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 4.dp, top = spacing.small),
-                )
+                SectionLabel(stringResource(R.string.budget_year_detail_months), Modifier.padding(top = spacing.small))
                 MonthList(
                     months = uiState.months,
-                    colors = colors,
                     busyMonth = uiState.busyMonth,
                     currency = currency,
                     onMonthClicked = { onEvent(Event.MonthClicked(it)) },
                 )
                 uiState.breakdown?.let {
+                    SectionLabel(
+                        stringResource(
+                            if (it.total.signum() < 0) R.string.budget_year_plan_breakdown_title_over else R.string.budget_year_plan_breakdown_title,
+                            it.total.abs().wholeMoney(currency),
+                        ),
+                        Modifier.padding(top = spacing.small),
+                    )
                     BreakdownCard(breakdown = it, isYearEnded = figures.time.phase == YearPhase.ENDED, currency = currency)
                 }
             }
@@ -186,6 +193,17 @@ fun YearCategoryContent(
             )
         }
     }
+}
+
+@Composable
+private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier.padding(start = 4.dp),
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -214,23 +232,22 @@ private fun CategoryHeader(
     val secondary = colors.content.copy(alpha = GOAL_SECONDARY_ALPHA)
     val untilDecember = figures.untilDecember
     // The lines under the big figure, without repeating what the headline already says.
-    val lines = buildList {
-        if (figures.month != null) {
-            if (untilDecember != null) add(untilDecemberText(untilDecember, currency))
-            else add(
-                stringResource(
-                    R.string.budget_year_spent_of_this_year,
-                    figures.spentYear.wholeMoney(currency),
-                    figures.plannedYear.wholeMoney(currency),
-                ),
-            )
-        }
-        if (figures.time.phase == YearPhase.RUNNING) perMonthLine(figures, currency)?.let(::add)
+    val yearLine = when {
+        figures.month == null -> null
+        untilDecember != null -> withBold(untilDecemberText(untilDecember, currency), untilDecember.abs().wholeMoney(currency))
+        else -> AnnotatedString(
+            stringResource(
+                R.string.budget_year_spent_of_this_year,
+                figures.spentYear.wholeMoney(currency),
+                figures.plannedYear.wholeMoney(currency),
+            ),
+        )
     }
+    val paceLine = if (figures.time.phase == YearPhase.RUNNING) perMonthLine(figures, currency) else null
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+            .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
             .background(colors.container)
             .goalFill(headline.fill, colors.fill),
     ) {
@@ -249,7 +266,7 @@ private fun CategoryHeader(
                         contentDescription = stringResource(
                             if (item.isFavorite) R.string.budget_year_remove_favorite else R.string.budget_year_add_favorite,
                         ),
-                        tint = colors.content,
+                        tint = if (item.isFavorite) AnnualColors.warning else colors.content,
                     )
                 }
                 if (isPlanEnabled) {
@@ -267,29 +284,31 @@ private fun CategoryHeader(
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
                     text = item.category.name,
-                    fontSize = 26.sp,
-                    lineHeight = 32.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 30.sp,
+                    lineHeight = 36.sp,
+                    fontWeight = FontWeight.Normal,
                     color = colors.content,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(18.dp))
-                Text(text = headline.caption, style = MaterialTheme.typography.titleSmall, color = secondary)
+                Text(text = headline.caption, style = MaterialTheme.typography.bodyMedium, color = secondary)
                 Text(
                     text = headline.amount,
-                    style = MaterialTheme.typography.displaySmall,
+                    fontSize = 44.sp,
+                    lineHeight = 52.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.content,
                 )
                 headline.detail?.let {
                     Text(text = it, style = MaterialTheme.typography.bodyMedium, color = secondary)
                 }
-                if (lines.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    lines.forEach {
-                        Text(text = it, style = MaterialTheme.typography.bodyMedium, color = colors.content)
-                    }
+                if (yearLine != null || paceLine != null) Spacer(modifier = Modifier.height(14.dp))
+                yearLine?.let {
+                    Text(text = it, style = MaterialTheme.typography.bodyLarge, color = colors.content)
+                }
+                paceLine?.let {
+                    Text(text = it, style = MaterialTheme.typography.bodySmall, color = secondary)
                 }
                 figurePill(figures, currency, isLong = true)?.let {
                     Spacer(modifier = Modifier.height(14.dp))
@@ -303,7 +322,6 @@ private fun CategoryHeader(
 @Composable
 private fun MonthList(
     months: List<CategoryMonth>,
-    colors: GoalColors,
     busyMonth: Int?,
     currency: String,
     onMonthClicked: (Int) -> Unit,
@@ -313,7 +331,6 @@ private fun MonthList(
             months.forEachIndexed { index, month ->
                 MonthRow(
                     month = month,
-                    colors = colors,
                     isBusy = busyMonth == month.month,
                     currency = currency,
                     onClick = { onMonthClicked(month.month) },
@@ -332,27 +349,27 @@ private fun MonthList(
 @Composable
 private fun MonthRow(
     month: CategoryMonth,
-    colors: GoalColors,
     isBusy: Boolean,
     currency: String,
     onClick: () -> Unit,
 ) {
     val isCurrent = month.stage == MonthStage.CURRENT
     val scheme = MaterialTheme.colorScheme
-    // The month in progress is tinted with the category colour, so its text uses the colour made for that tint.
-    val content = if (isCurrent) colors.content else scheme.onSurface
-    val muted = if (isCurrent) colors.content.copy(alpha = GOAL_SECONDARY_ALPHA) else scheme.onSurfaceVariant
+    val content = if (isCurrent) scheme.onPrimaryContainer else scheme.onSurface
+    val muted = if (isCurrent) scheme.onPrimaryContainer.copy(alpha = 0.8f) else scheme.onSurfaceVariant
     val monthName = monthInText(month.month)
-    val subtitle = when {
+    // Between the month and its figure: what was spent of the budget, or what kind of month it is.
+    val middle = when {
         !month.hasBudget -> stringResource(R.string.budget_year_detail_month_no_budget)
-        isCurrent -> stringResource(R.string.budget_year_detail_month_running)
-        month.stage == MonthStage.PAST -> stringResource(
+        month.stage == MonthStage.FUTURE -> stringResource(R.string.budget_year_detail_month_budget)
+        else -> stringResource(
             R.string.budget_year_detail_month_spent_of,
             month.spent.wholeMoney(currency),
             month.planned.wholeMoney(currency),
         )
-        else -> stringResource(R.string.budget_year_detail_month_budget, month.planned.wholeMoney(currency))
     }
+    // With large text the middle goes under the month name, so the figure keeps its room.
+    val middleBelow = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
     val actionLabel = stringResource(
         if (month.hasBudget) R.string.budget_year_detail_month_open else R.string.budget_year_detail_create_for,
         monthName,
@@ -360,21 +377,38 @@ private fun MonthRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (isCurrent) colors.container else Color.Transparent)
+            .background(if (isCurrent) scheme.primaryContainer else Color.Transparent)
             .clickable(enabled = !isBusy, role = Role.Button, onClickLabel = actionLabel, onClick = onClick)
-            .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            .heightIn(min = 56.dp)
+            .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = monthFullName(month.month),
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
+                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
                 color = content,
             )
-            Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = muted)
+            if (isCurrent) {
+                Text(
+                    text = stringResource(R.string.budget_year_detail_month_running),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = muted,
+                )
+            }
+            if (middleBelow) Text(text = middle, style = MaterialTheme.typography.bodySmall, color = muted)
         }
-        Spacer(modifier = Modifier.width(8.dp))
+        if (!middleBelow) {
+            Text(
+                text = middle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = muted,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
         if (!month.hasBudget) {
             FilledTonalButton(
                 onClick = onClick,
@@ -388,7 +422,7 @@ private fun MonthRow(
             }
             return@Row
         }
-        MonthFigure(month = month, isCurrent = isCurrent, content = content, currency = currency)
+        MonthFigure(month = month, currency = currency)
         Icon(
             Icons.Filled.ChevronRight,
             contentDescription = null,
@@ -398,13 +432,14 @@ private fun MonthRow(
     }
 }
 
-/** Right side of a month: what it left or overspent once past, what is left while it runs, nothing ahead of it. */
+/** Right side of a month: what it left or overspent once past, what is left while it runs, its budget ahead of it. */
 @Composable
-private fun MonthFigure(month: CategoryMonth, isCurrent: Boolean, content: Color, currency: String) {
+private fun MonthFigure(month: CategoryMonth, currency: String) {
     val left = month.left
     val isOver = left.signum() < 0
+    val scheme = MaterialTheme.colorScheme
     val text = when (month.stage) {
-        MonthStage.FUTURE -> return
+        MonthStage.FUTURE -> month.planned.wholeMoney(currency)
         MonthStage.CURRENT -> stringResource(
             if (isOver) R.string.budget_year_detail_month_over else R.string.budget_year_detail_month_left,
             left.abs().wholeMoney(currency),
@@ -412,24 +447,27 @@ private fun MonthFigure(month: CategoryMonth, isCurrent: Boolean, content: Color
         MonthStage.PAST -> left.wholeMoney(currency, signed = true)
     }
     val color = when {
-        isCurrent -> content
-        left.setScale(0, java.math.RoundingMode.HALF_UP).signum() == 0 -> MaterialTheme.colorScheme.onSurfaceVariant
-        isOver -> AnnualColors.warning
-        else -> AnnualColors.success
+        month.stage == MonthStage.FUTURE -> scheme.onSurface
+        month.stage == MonthStage.CURRENT -> if (isOver) AnnualColors.warning else scheme.primary
+        left.setScale(0, java.math.RoundingMode.HALF_UP).signum() == 0 -> scheme.onSurfaceVariant
+        isOver -> abovePlanTone().content
+        else -> scheme.secondary
     }
-    Text(text = text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = color)
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = if (month.stage == MonthStage.FUTURE) FontWeight.Normal else FontWeight.Bold,
+        color = color,
+        maxLines = 1,
+    )
 }
 
 /** How the money left until December adds up, one line per part; parts that are zero are left out. */
 @Composable
 private fun BreakdownCard(breakdown: RemainingBreakdown, isYearEnded: Boolean, currency: String) {
+    val isOver = breakdown.total.setScale(0, java.math.RoundingMode.HALF_UP).signum() < 0
     Surface(modifier = Modifier.fillMaxWidth(), shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = stringResource(R.string.budget_year_plan_breakdown_title, breakdown.total.wholeMoney(currency)),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
             BreakdownLine(stringResource(R.string.budget_year_plan_breakdown_budgets), breakdown.budgets.wholeMoney(currency))
             BreakdownLine(stringResource(R.string.budget_year_plan_breakdown_margin), breakdown.margin, currency)
             BreakdownLine(stringResource(R.string.budget_year_plan_breakdown_received), breakdown.received, currency)
@@ -440,10 +478,16 @@ private fun BreakdownCard(breakdown: RemainingBreakdown, isYearEnded: Boolean, c
             BreakdownLine(stringResource(R.string.budget_year_plan_breakdown_spent), breakdown.spent.negate(), currency)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             BreakdownLine(
+                // An overspent year reads as an amount over, never as a negative amount left.
                 label = stringResource(
-                    if (isYearEnded) R.string.budget_year_breakdown_total_ended else R.string.budget_year_breakdown_total,
+                    when {
+                        isOver && isYearEnded -> R.string.budget_year_breakdown_total_over_ended
+                        isOver -> R.string.budget_year_breakdown_total_over
+                        isYearEnded -> R.string.budget_year_breakdown_total_ended
+                        else -> R.string.budget_year_breakdown_total
+                    },
                 ),
-                value = breakdown.total.wholeMoney(currency),
+                value = breakdown.total.abs().wholeMoney(currency),
                 isStrong = true,
             )
         }

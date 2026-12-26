@@ -202,6 +202,7 @@
     <string name="budget_year_plan_months_title">What each month left</string>
     <string name="budget_year_plan_months_to_spend">to spend</string>
     <string name="budget_year_plan_breakdown_title">How we got to %1$s</string>
+    <string name="budget_year_plan_breakdown_title_over">How we went %1$s over</string>
     <string name="budget_year_plan_breakdown_budgets">Budgets from January to December</string>
     <string name="budget_year_plan_breakdown_margin">Yearly margin</string>
     <string name="budget_year_plan_breakdown_received">Received from other categories</string>
@@ -326,7 +327,7 @@
     <string name="budget_year_detail_month_running">in progress</string>
     <string name="budget_year_detail_month_left">%1$s left</string>
     <string name="budget_year_detail_month_over">%1$s over</string>
-    <string name="budget_year_detail_month_budget">budget %1$s</string>
+    <string name="budget_year_detail_month_budget">budget</string>
     <string name="budget_year_detail_month_no_budget">no budget</string>
     <string name="budget_year_detail_month_open">Open the %1$s budget</string>
     <string name="budget_year_detail_create">Create</string>
@@ -338,6 +339,8 @@
     <string name="budget_year_breakdown_other">Other adjustments</string>
     <string name="budget_year_breakdown_total">Left until December</string>
     <string name="budget_year_breakdown_total_ended">Left at year end</string>
+    <string name="budget_year_breakdown_total_over">Over until December</string>
+    <string name="budget_year_breakdown_total_over_ended">Over at year end</string>
     <string name="budget_year_detail_not_found">This category has no data for %1$d.</string>
     <string name="budget_year_over_the_year">over for the year</string>
     <string name="budget_year_detail_over_the_year">Over for the year</string>

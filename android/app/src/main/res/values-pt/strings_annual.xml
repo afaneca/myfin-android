@@ -212,6 +212,7 @@
     <string name="budget_year_plan_months_title">Sobras de cada mês</string>
     <string name="budget_year_plan_months_to_spend">por gastar</string>
     <string name="budget_year_plan_breakdown_title">Como chegámos aos %1$s</string>
+    <string name="budget_year_plan_breakdown_title_over">Como gastámos %1$s a mais</string>
     <string name="budget_year_plan_breakdown_budgets">Orçamentos de janeiro a dezembro</string>
     <string name="budget_year_plan_breakdown_margin">Margem anual</string>
     <string name="budget_year_plan_breakdown_received">Recebido de outras categorias</string>
@@ -343,7 +344,7 @@
     <string name="budget_year_detail_month_running">a decorrer</string>
     <string name="budget_year_detail_month_left">faltam %1$s</string>
     <string name="budget_year_detail_month_over">%1$s acima</string>
-    <string name="budget_year_detail_month_budget">orçamento %1$s</string>
+    <string name="budget_year_detail_month_budget">orçamento</string>
     <string name="budget_year_detail_month_no_budget">sem orçamento</string>
     <string name="budget_year_detail_month_open">Abrir o orçamento de %1$s</string>
     <string name="budget_year_detail_create">Criar</string>
@@ -355,6 +356,8 @@
     <string name="budget_year_breakdown_other">Outros acertos</string>
     <string name="budget_year_breakdown_total">Livres até dezembro</string>
     <string name="budget_year_breakdown_total_ended">Ficaram livres</string>
+    <string name="budget_year_breakdown_total_over">Acima do previsto até dezembro</string>
+    <string name="budget_year_breakdown_total_over_ended">Acima do previsto no fim do ano</string>
     <string name="budget_year_detail_not_found">Esta categoria não tem dados em %1$d.</string>
     <string name="budget_year_over_the_year">acima no ano</string>
     <string name="budget_year_detail_over_the_year">Acima no ano</string>

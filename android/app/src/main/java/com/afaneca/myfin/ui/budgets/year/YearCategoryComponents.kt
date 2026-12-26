@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,10 +27,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,7 +52,6 @@ import com.afaneca.myfin.ui.common.goalIconForKey
 import com.afaneca.myfin.ui.goals.GOAL_SECONDARY_ALPHA
 import com.afaneca.myfin.ui.goals.GoalColors
 import com.afaneca.myfin.ui.goals.GoalIconCircle
-import com.afaneca.myfin.ui.goals.GoalPill
 import com.afaneca.myfin.ui.goals.goalColors
 import com.afaneca.myfin.ui.goals.goalFill
 import com.afaneca.myfin.ui.goals.joinWithAnd
@@ -74,6 +78,8 @@ data class CategoryHeadline(
     val pill: FigurePill?,
     val fill: Float,
     val isOver: Boolean,
+    /** The part of [detail] set in bold: the amount left until December. */
+    val detailEmphasis: String? = null,
 )
 
 @Composable
@@ -110,6 +116,7 @@ fun categoryHeadline(figures: CategoryFigures, year: Int, currency: String, isHe
             pill = figurePill(figures, currency),
             fill = month.spentShare,
             isOver = isOver,
+            detailEmphasis = if (isHeader) null else untilDecember?.abs()?.wholeMoney(currency),
         )
     }
     val untilDecember = figures.untilDecember
@@ -181,7 +188,7 @@ fun figurePill(figures: CategoryFigures, currency: String, isLong: Boolean = fal
         return when (planGap(belowPlan)) {
             PlanGap.BELOW -> FigurePill(
                 stringResource(if (isLong) R.string.budget_year_detail_below_plan else R.string.budget_year_pill_below, amount),
-                Icons.Filled.Check,
+                Icons.Filled.CheckCircle,
                 isAbove = false,
             )
             PlanGap.ABOVE -> FigurePill(
@@ -197,7 +204,7 @@ fun figurePill(figures: CategoryFigures, currency: String, isLong: Boolean = fal
         FigurePill(
             text = text,
             icon = when (status) {
-                SpendStatus.UNDER -> Icons.Filled.Check
+                SpendStatus.UNDER -> Icons.Filled.CheckCircle
                 SpendStatus.OVER, SpendStatus.WAY_OVER -> Icons.Filled.Speed
                 else -> null
             },
@@ -250,7 +257,7 @@ fun CategoryTile(
     val colors = goalColors(colorGradient)
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(colors.container)
             .goalFill(headline.fill, colors.fill)
             .clickable(role = Role.Button, onClick = onClick)
@@ -261,92 +268,132 @@ fun CategoryTile(
                 .fillMaxWidth()
                 .fillMaxHeight()
                 .heightIn(min = 168.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
         ) {
             GoalIconCircle(iconKey = iconKey, colors = colors, size = 40.dp, iconSize = 22.dp)
             Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = name,
-                    fontSize = 15.sp,
-                    lineHeight = 19.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 18.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     color = colors.content,
                 )
                 Text(
                     text = headline.amount,
-                    fontSize = 26.sp,
-                    lineHeight = 32.sp,
+                    fontSize = 32.sp,
+                    lineHeight = 38.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.content,
                     modifier = Modifier.padding(top = 6.dp),
                 )
                 Text(
                     text = headline.caption,
-                    fontSize = 13.sp,
-                    lineHeight = 17.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
                     color = colors.content.copy(alpha = GOAL_SECONDARY_ALPHA),
                 )
                 headline.detail?.let {
                     Text(
-                        text = it,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
+                        text = withBold(it, headline.detailEmphasis),
+                        fontSize = 13.sp,
+                        lineHeight = 17.sp,
                         color = colors.content.copy(alpha = GOAL_SECONDARY_ALPHA),
                         modifier = Modifier.padding(top = 6.dp),
                     )
                 }
-                // Below the text, where a two-column tile has room for it.
-                headline.pill?.let { FigureGoalPill(it, colors, modifier = Modifier.padding(top = 10.dp)) }
+            }
+            // At the foot of the tile, so the pills of a row line up.
+            headline.pill?.let {
+                Spacer(modifier = Modifier.weight(1f))
+                FigureGoalPill(it, colors, modifier = Modifier.padding(top = 12.dp))
             }
         }
     }
 }
 
-/** A [FigurePill] on a category's tint, on the same neutral surface as the goal pills. */
-@Composable
-fun FigureGoalPill(pill: FigurePill, colors: GoalColors, modifier: Modifier = Modifier) {
-    GoalPill(text = pill.text, colors = colors, icon = pill.icon, modifier = modifier)
+/** [text] with [bold], where it appears in it, set in bold. */
+fun withBold(text: String, bold: String?): AnnotatedString = buildAnnotatedString {
+    append(text)
+    val start = if (bold.isNullOrEmpty()) -1 else text.indexOf(bold)
+    if (start >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, start + bold!!.length)
 }
 
-/** A [FigurePill] on the screen background: a white badge with a green check or an amber gauge. */
+/** A [FigurePill] on a category's tint: a neutral, nearly white pill with a dark icon, so it reads on every colour. */
 @Composable
-fun FigureBadge(text: String, icon: ImageVector?, iconTint: Color, modifier: Modifier = Modifier) {
+fun FigureGoalPill(pill: FigurePill, colors: GoalColors, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            // Rounded rather than a capsule, so a long amount that wraps in a narrow tile still looks right.
+            .background(colors.iconBackground, RoundedCornerShape(16.dp))
+            .padding(horizontal = 9.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        icon?.let { Icon(it, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp)) }
-        Text(text = text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+        pill.icon?.let {
+            Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
+        }
+        Text(
+            text = pill.text,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 
+/** Light background and text colour of a badge or chip. */
+data class StatusTone(val container: Color, val content: Color)
+
+/** Below plan: the theme's light green. */
 @Composable
-fun FigureBadge(pill: FigurePill, modifier: Modifier = Modifier) {
-    FigureBadge(
-        text = pill.text,
-        icon = pill.icon,
-        iconTint = if (pill.isAbove) AnnualColors.warning else AnnualColors.success,
-        modifier = modifier,
+fun belowPlanTone() = StatusTone(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+
+/** Above plan: a light amber, with darker amber text in the light theme. */
+@Composable
+fun abovePlanTone(): StatusTone {
+    val amber = AnnualColors.warning
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return StatusTone(
+        container = lerp(MaterialTheme.colorScheme.surfaceContainerLow, amber, if (isDark) 0.3f else 0.16f),
+        content = if (isDark) amber else lerp(amber, Color.Black, 0.3f),
     )
 }
 
-/** A category's icon on a soft circle of its colour, for list rows. */
+/** On plan: grey-blue. */
+@Composable
+fun onPlanTone() = StatusTone(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurfaceVariant)
+
+/** A count on the screen background: a light green badge with a check, or a light amber one with a gauge. */
+@Composable
+fun FigureBadge(text: String, icon: ImageVector?, tone: StatusTone, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(tone.container)
+            .padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        icon?.let { Icon(it, contentDescription = null, tint = tone.content, modifier = Modifier.size(16.dp)) }
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = tone.content, maxLines = 1)
+    }
+}
+
+/** A category's icon on a filled circle of its colour, for list rows. */
 @Composable
 fun CategoryIconCircle(colorGradient: String?, iconKey: String?, modifier: Modifier = Modifier) {
-    val colors = goalColors(colorGradient)
+    val accent = goalColors(colorGradient).accent
+    // White reads on most category colours; very light ones, such as yellow, get a dark icon.
+    val tint = if (accent.luminance() > 0.5f) Color.Black.copy(alpha = 0.8f) else Color.White
     Box(
         modifier = modifier
             .size(40.dp)
-            .background(colors.container, CircleShape),
+            .background(accent, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(goalIconForKey(iconKey), contentDescription = null, tint = colors.content, modifier = Modifier.size(22.dp))
+        Icon(goalIconForKey(iconKey), contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -374,12 +421,22 @@ fun CategoryProgressBar(progress: Float, colorGradient: String?, isOver: Boolean
 /** Status pill on the list rows of categories without a yearly margin. */
 @Composable
 fun StatusChip(text: String, status: SpendStatus) {
-    val color = when (status) {
-        SpendStatus.UNDER -> AnnualColors.success
-        SpendStatus.OVER, SpendStatus.WAY_OVER -> AnnualColors.warning
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    val tone = when (status) {
+        SpendStatus.UNDER -> belowPlanTone()
+        SpendStatus.OVER, SpendStatus.WAY_OVER -> abovePlanTone()
+        else -> onPlanTone()
     }
-    AnnualChip(label = text, color = color)
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = tone.content,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(tone.container)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    )
 }
 
 /** Per-month pace under the header of a category with a yearly margin. */

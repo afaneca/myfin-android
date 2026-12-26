@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,7 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ExpandLess
@@ -49,9 +50,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.YearActivityEntry
 import com.afaneca.myfin.domain.model.YearActivityType
@@ -72,7 +73,7 @@ private val RowEdge = 16.dp
 
 /** From this font scale on, favourite tiles take the full width so their figures fit. */
 // From this font scale tiles go one to a row and row chips move under the text.
-private const val LARGE_FONT_SCALE = 1.5f
+internal const val LARGE_FONT_SCALE = 1.5f
 
 @Composable
 fun BudgetYearContent(
@@ -429,18 +430,17 @@ private fun YearHero(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // A small year switcher on the left; the arrow's own padding lines the chevron up with the text below.
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = (-12).dp)) {
             IconButton(onClick = { onEvent(Event.PreviousYearClicked) }) {
                 Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.annual_previous_year))
             }
             Text(
                 text = year.toString(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 12.dp),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
             )
             IconButton(onClick = { onEvent(Event.NextYearClicked) }) {
                 Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.annual_next_year))
@@ -453,7 +453,6 @@ private fun YearHero(
             style = MaterialTheme.typography.displayMedium,
             fontWeight = FontWeight.Bold,
             color = if (isOver) AnnualColors.warning else MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
         )
         Text(
             text = when {
@@ -471,28 +470,27 @@ private fun YearHero(
                 )
                 else -> pluralStringResource(R.plurals.budget_year_hero_running, overview.categories, overview.categories)
             },
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
         )
         if (overview.below > 0 || overview.above > 0) {
             FlowRow(
                 modifier = Modifier.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (overview.below > 0) {
                     FigureBadge(
                         text = pluralStringResource(R.plurals.budget_year_badge_below, overview.below, overview.below),
-                        icon = Icons.Filled.Check,
-                        iconTint = AnnualColors.success,
+                        icon = Icons.Filled.CheckCircle,
+                        tone = belowPlanTone(),
                     )
                 }
                 if (overview.above > 0) {
                     FigureBadge(
                         text = pluralStringResource(R.plurals.budget_year_badge_above, overview.above, overview.above),
                         icon = Icons.Filled.Speed,
-                        iconTint = AnnualColors.warning,
+                        tone = abovePlanTone(),
                     )
                 }
             }
@@ -651,7 +649,8 @@ private fun CategoryRowLayout(
                 Text(
                     text = category.name,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     color = if (category.isExcludedFromBudgets) colors.onSurfaceVariant else colors.onSurface,
@@ -705,8 +704,9 @@ private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier.padding(start = 4.dp, top = 6.dp),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
@@ -729,7 +729,12 @@ internal fun YearSearchField(query: String, onQueryChanged: (String) -> Unit, on
             null
         },
         shape = RoundedCornerShape(50),
-        colors = mfOutlinedTextFieldColors(),
+        // A filled, tonal field: the outline shows only while it has focus.
+        colors = mfOutlinedTextFieldColors().copy(
+            unfocusedIndicatorColor = Color.Transparent,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
     )
 }
 /*endregion*/

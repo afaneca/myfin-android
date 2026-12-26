@@ -122,6 +122,29 @@ class YearCategoryFiguresTest {
         assertEquals(YearOverview(overview.total, categories = 3, below = 1, above = 1), overview)
     }
 
+    @Test fun inDecemberTheServerGivesNoPaceSoNothingIsBelowOrAbovePlan() {
+        val december = YearTime(YearPhase.RUNNING, 12)
+        val plan = annualPlanDetails(
+            currentMonth = 12,
+            closedMonths = 11,
+            categories = listOf(
+                annualPlanCategory(id = 1, closedMonths = 11, spentYtd = "400", expectedToDate = "500", pace = AnnualPlanPace.NONE),
+                annualPlanCategory(id = 2, closedMonths = 11, spentYtd = "700", expectedToDate = "500", pace = AnnualPlanPace.NONE),
+            ),
+        )
+
+        val figures = plan.categories.map { it.figures(december) }
+        val overview = yearOverview(plan, december)
+
+        figures.forEach {
+            assertNull(it.belowPlan)
+            // One month left: no monthly pace that would repeat the amount left.
+            assertNull(it.perMonth)
+        }
+        assertEquals(0, overview.below)
+        assertEquals(0, overview.above)
+    }
+
     @Test fun withoutMarginsTheOverviewIsTheSpendingAgainstTheBudgets() {
         val summary = yearSummary(
             categories = listOf(
