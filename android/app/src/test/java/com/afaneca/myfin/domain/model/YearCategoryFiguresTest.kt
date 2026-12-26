@@ -167,11 +167,14 @@ class YearCategoryFiguresTest {
         // Day 10 of 20: half the month gone, so up to 55% spent is on track.
         assertEquals(MonthPace.ON_TRACK, month("55").pace(dayOfMonth = 10, daysInMonth = 20))
         assertEquals(MonthPace.FAST, month("56").pace(dayOfMonth = 10, daysInMonth = 20))
-        // Day 1 of 31: a little over 3% gone.
-        assertEquals(MonthPace.ON_TRACK, month("8").pace(dayOfMonth = 1, daysInMonth = 31))
-        assertEquals(MonthPace.FAST, month("9").pace(dayOfMonth = 1, daysInMonth = 31))
-        // The last day: anything within the budget is on track.
-        assertEquals(MonthPace.ON_TRACK, month("100").pace(dayOfMonth = 31, daysInMonth = 31))
+        // The first seven days show no pace; from the eighth it shows.
+        assertNull(month("50").pace(dayOfMonth = 1, daysInMonth = 31))
+        assertNull(month("50").pace(dayOfMonth = 7, daysInMonth = 31))
+        assertEquals(MonthPace.FAST, month("50").pace(dayOfMonth = 8, daysInMonth = 31))
+        assertEquals(MonthPace.ON_TRACK, month("30").pace(dayOfMonth = 8, daysInMonth = 31))
+        // From 95% spent there is no pace either.
+        assertEquals(MonthPace.ON_TRACK, month("94").pace(dayOfMonth = 31, daysInMonth = 31))
+        assertNull(month("95").pace(dayOfMonth = 31, daysInMonth = 31))
         // No badge once over budget, without a budget, or outside the current month.
         assertNull(month("101").pace(dayOfMonth = 31, daysInMonth = 31))
         assertNull(month("0", planned = "0").pace(dayOfMonth = 10, daysInMonth = 31))

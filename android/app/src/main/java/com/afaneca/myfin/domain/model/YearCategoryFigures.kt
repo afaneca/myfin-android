@@ -109,14 +109,22 @@ enum class MonthPace { ON_TRACK, FAST }
 /** How much leeway, in share of the month, spending may run ahead of the days gone before it counts as fast. */
 private const val MONTH_PACE_SLACK = 0.05
 
+/** The first days of a month say too little about its pace. */
+private const val MONTH_PACE_FIRST_DAY = 8
+
+/** Once nearly all of the month's budget is spent, the pace adds nothing to what is left. */
+private const val MONTH_PACE_MAX_SPENT = 0.95
+
 /**
  * This month's pace: on track while the share of the budget spent stays within five points of the share of the
- * month gone, fast beyond. None without a budget this month, once the month is over its budget, or outside it.
+ * month gone, fast beyond. None without a budget this month, in its first seven days, once 95% of it is spent,
+ * or outside it.
  */
 fun CategoryMonth?.pace(dayOfMonth: Int, daysInMonth: Int): MonthPace? {
     val month = this ?: return null
     if (month.stage != MonthStage.CURRENT || month.planned.signum() <= 0 || month.left.signum() < 0) return null
     val spentShare = month.spent.toDouble() / month.planned.toDouble()
+    if (dayOfMonth < MONTH_PACE_FIRST_DAY || spentShare >= MONTH_PACE_MAX_SPENT - 1e-9) return null
     val monthGone = dayOfMonth.toDouble() / daysInMonth
     return if (spentShare <= monthGone + MONTH_PACE_SLACK + 1e-9) MonthPace.ON_TRACK else MonthPace.FAST
 }
