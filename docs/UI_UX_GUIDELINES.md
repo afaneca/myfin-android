@@ -129,6 +129,16 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 - With annual planning on, Year to date ends with an Activity card, collapsed by default: what the rules sent between categories, what left the budget and what was moved by hand, newest first, built in the app from the yearly plan (no extra endpoint). Type, category and month filters use the searchable selection sheet, and entries show 10 at a time with previous and next buttons. A field that opens to change an amount (such as the yearly margin) is focused with its value selected, so typing replaces it.
 - In Portuguese, money a month did not spend is "excedente", never "sobras".
 
+### Goals
+
+- Goals open from the drawer, right after Budgets. The list is a two-column grid of tiles; the details screen has a tinted header; and the editor is a full screen.
+- A goal's colour tints its tile and header: `goalColors` mixes it into `surfaceContainerLow`, and `goalFill` draws the funded share as a second, stronger tint from the left. Text on a tint uses `onSurface` or the accent mixed toward it, never `error`, so it holds up with dark mode and phone colours.
+- Icons and colours are only shown as choices when the server stores them: its `Api-Version` is at least `MIN_GOAL_APPEARANCE_API_VERSION` (`data/repository/GoalRepository.kt`), or the goals it returns carry `icon_key`. On older servers the editor hides the picker and leaves both fields out of the request. Every goal then shows the "goal" icon, and its colour is taken from its id.
+- The "goal" icon (`TrackChanges`) is only for goals. The category icon picker doesn't offer it.
+- Priority is a number with −/+ buttons. A sentence under it says what the number means and where the goal sits ("Higher numbers get money first. With 50, this goal is 2nd of 5."). If two goals share a priority, the older goal goes first.
+- The server funds every goal it returns, archived ones included, so the app loads archived goals only when it shows them (the list's "Show archived" view, or an archived goal opened from it).
+- Updates always send `is_archived`, because a request without it unarchives the goal.
+
 ## Reusable Compose components
 
 | Component | Location | Use for |
@@ -154,6 +164,8 @@ This is a living product and engineering reference for UI/UX decisions, reusable
 | `BudgetAnnualCard` | `ui/budgets/year/BudgetAnnualCard.kt` | Yearly plan summary tiles at the top of the budgets list |
 | `AnnualRowBadge`, `AnnualRowDetails` | `ui/budgets/year/BudgetRowAnnualComponents.kt` | Alert badge on a budget category row and the year section of a budget category |
 | `YearPlanContent` | `ui/budgets/year/YearPlanContent.kt` | The full-screen "Plan the year" editor: margins, surplus destinations and balance moves of a year |
+| `goalColors`, `Modifier.goalFill`, `GoalIconCircle`, `GoalFundedBadge` | `ui/goals/GoalComponents.kt` | A goal's tinted surfaces, the progress fill drawn behind a tile or header, its icon on a light circle and the funded check |
+| `goalIconForKey`, `supportedGoalIconKeys` | `ui/common/CategoryIconComponents.kt` | Goal icons: the category icon set plus the goal-only "goal" icon |
 
 Before creating a new component, check this list and the `ui/common` package for an existing pattern. Extend a shared component when the behavior is genuinely common; keep feature-specific layout in the feature's Content composable.
 
