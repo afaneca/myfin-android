@@ -1,6 +1,8 @@
 package com.afaneca.myfin.ui.budgets.year
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.afaneca.myfin.domain.model.YearPhase
@@ -31,6 +33,8 @@ class FavoriteCategoryCardUiTest : ComposeFlowTest() {
         compose.onNodeWithText("€5").assertIsDisplayed()
         compose.onNodeWithText("over budget in December").assertIsDisplayed()
         compose.onNodeWithText("€30 over the €120 for 2026").assertIsDisplayed()
+        // Over this month's budget: no pace badge.
+        compose.onAllNodesWithText("Spending fast").assertCountEquals(0)
         compose.onNodeWithText("Fun").performClick()
         compose.runOnIdle { assertTrue(opened) }
     }

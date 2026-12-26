@@ -18,12 +18,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +44,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.afaneca.myfin.R
 import com.afaneca.myfin.domain.model.CategoryFigures
+import com.afaneca.myfin.domain.model.CategoryMonth
 import com.afaneca.myfin.domain.model.MarginNote
+import com.afaneca.myfin.domain.model.MonthPace
+import com.afaneca.myfin.domain.model.pace
 import com.afaneca.myfin.domain.model.PlanGap
 import com.afaneca.myfin.domain.model.SpendStatus
 import com.afaneca.myfin.domain.model.YearPhase
@@ -263,8 +266,8 @@ fun marginNoteText(note: MarginNote?, categoryNames: Map<Int, String>, currency:
 }
 
 /**
- * A favourite category as a full-width card in the look of the goal tiles: this month's figure first and a pill with
- * what is left of the year, or how far it went over. The darker tint fills from the left with the share spent.
+ * A favourite category as a full-width card in the look of the goal tiles: this month's figure first, a line with
+ * what is left of the year or how far it went over, and this month's pace when there is one. The darker tint fills from the left with the share spent.
  */
 @Composable
 fun FavoriteCategoryCard(
@@ -287,7 +290,7 @@ fun FavoriteCategoryCard(
             .background(colors.container)
             .goalFillFromStart(headline.fill, colors.fill)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 18.dp),
+            .padding(horizontal = 20.dp, vertical = 18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GoalIconCircle(iconKey = category.iconKey, colors = colors, size = 40.dp, iconSize = 22.dp)
@@ -302,7 +305,6 @@ fun FavoriteCategoryCard(
                 color = colors.content,
                 modifier = Modifier.weight(1f),
             )
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = secondary)
         }
         Row(modifier = Modifier.padding(top = 14.dp, end = 8.dp)) {
             Text(
@@ -335,7 +337,18 @@ fun FavoriteCategoryCard(
                 )
             }
         }
-        yearPill(figures, year, currency)?.let { FigureGoalPill(it, colors, modifier = Modifier.padding(top = 14.dp)) }
+        // When the year already leads, its line would repeat the big figure.
+        if (month != null) yearPill(figures, year, currency)?.let {
+            Text(
+                text = it.text,
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
+                color = secondary,
+                modifier = Modifier.padding(top = 4.dp, end = 8.dp),
+            )
+        }
+        // Last, and only when there is a pace: without it the card is shorter.
+        monthPaceBadge(month)?.let { Box(modifier = Modifier.padding(top = 14.dp)) { it() } }
     }
 }
 
@@ -345,17 +358,23 @@ fun yearPill(figures: CategoryFigures, year: Int, currency: String): FigurePill?
     val left = figures.yearRemaining ?: return null
     val total = figures.plannedYear.wholeMoney(currency)
     return if (left.signum() < 0) {
-        FigurePill(
-            stringResource(R.string.budget_year_pill_year_over, left.abs().wholeMoney(currency), total, year),
-            Icons.Filled.Speed,
-            isAbove = true,
-        )
+        FigurePill(stringResource(R.string.budget_year_pill_year_over, left.abs().wholeMoney(currency), total, year), null, isAbove = true)
     } else {
-        FigurePill(
-            stringResource(R.string.budget_year_pill_year_left, left.wholeMoney(currency), total, year),
-            Icons.Filled.CheckCircle,
-            isAbove = false,
-        )
+        FigurePill(stringResource(R.string.budget_year_pill_year_left, left.wholeMoney(currency), total, year), null, isAbove = false)
+    }
+}
+
+/** This month's pace as a short badge on its own tonal background, readable on any tile; null when there is none. */
+@Composable
+private fun monthPaceBadge(month: CategoryMonth?): (@Composable () -> Unit)? {
+    val today = remember { java.util.Calendar.getInstance() }
+    val pace = month.pace(today.get(java.util.Calendar.DAY_OF_MONTH), today.getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+        ?: return null
+    return {
+        when (pace) {
+            MonthPace.ON_TRACK -> FigureBadge(stringResource(R.string.budget_year_pace_on_track), Icons.Filled.CheckCircle, belowPlanTone())
+            MonthPace.FAST -> FigureBadge(stringResource(R.string.budget_year_pace_fast), Icons.Filled.Speed, abovePlanTone())
+        }
     }
 }
 

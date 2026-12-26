@@ -323,6 +323,8 @@
     <string name="budget_year_row_on_budget">No orçamento</string>
     <string name="budget_year_row_left_amount">%1$s livres</string>
     <string name="budget_year_row_over_amount">%1$s acima</string>
+    <string name="budget_year_pace_on_track">No ritmo</string>
+    <string name="budget_year_pace_fast">A gastar depressa</string>
     <string name="budget_year_pill_below">%1$s abaixo este ano</string>
     <string name="budget_year_pill_above">%1$s acima este ano</string>
     <string name="budget_year_pill_on_plan">No plano este ano</string>

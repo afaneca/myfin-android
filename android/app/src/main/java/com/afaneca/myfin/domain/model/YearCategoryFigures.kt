@@ -104,6 +104,23 @@ val CategoryFigures.yearRemaining: BigDecimal?
         else -> untilDecember ?: (plannedYear - spentYear)
     }
 
+enum class MonthPace { ON_TRACK, FAST }
+
+/** How much leeway, in share of the month, spending may run ahead of the days gone before it counts as fast. */
+private const val MONTH_PACE_SLACK = 0.05
+
+/**
+ * This month's pace: on track while the share of the budget spent stays within five points of the share of the
+ * month gone, fast beyond. None without a budget this month, once the month is over its budget, or outside it.
+ */
+fun CategoryMonth?.pace(dayOfMonth: Int, daysInMonth: Int): MonthPace? {
+    val month = this ?: return null
+    if (month.stage != MonthStage.CURRENT || month.planned.signum() <= 0 || month.left.signum() < 0) return null
+    val spentShare = month.spent.toDouble() / month.planned.toDouble()
+    val monthGone = dayOfMonth.toDouble() / daysInMonth
+    return if (spentShare <= monthGone + MONTH_PACE_SLACK + 1e-9) MonthPace.ON_TRACK else MonthPace.FAST
+}
+
 /** Whether the server estimated some of the year's budgets from the last one, for months without a budget yet. */
 val AnnualPlanCategory.hasEstimatedMonths: Boolean
     get() = months.any { it.isEstimate }

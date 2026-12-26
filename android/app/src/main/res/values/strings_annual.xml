@@ -307,6 +307,8 @@
     <string name="budget_year_row_on_budget">On budget</string>
     <string name="budget_year_row_left_amount">%1$s left</string>
     <string name="budget_year_row_over_amount">%1$s over</string>
+    <string name="budget_year_pace_on_track">On track</string>
+    <string name="budget_year_pace_fast">Spending fast</string>
     <string name="budget_year_pill_below">%1$s below this year</string>
     <string name="budget_year_pill_above">%1$s over this year</string>
     <string name="budget_year_pill_on_plan">On plan this year</string>
