@@ -381,6 +381,11 @@ class RetrofitNetworkDataSource @Inject constructor(
         runCatching { response()?.errorBody()?.string() }.getOrNull()
             ?.contains(BREAKDOWN_CONFLICT_CODE) == true
 
+    override suspend fun createBudget(month: Int, year: Int): Result<Int, DomainError> =
+        safeApiCall(transientDataSource) {
+            apiServices.createBudget(month = month, year = year, categoryValues = "[]")
+        }.map { it.budgetId }
+
     override suspend fun updateBudgetStatus(
         budgetId: Int,
         isOpen: Boolean,

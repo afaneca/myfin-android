@@ -37,6 +37,8 @@ fun DashboardScreen(
     goToAccounts: () -> Unit,
     goToBudgets: () -> Unit,
     goToBudgetDetails: (Int) -> Unit,
+    goToBudgetYear: (Int) -> Unit,
+    goToYearCategory: (year: Int, categoryId: Int) -> Unit,
     transactionAddedEvents: Flow<Boolean>,
 ) {
     val context = LocalContext.current
@@ -107,6 +109,8 @@ fun DashboardScreen(
                     DashboardContract.Effect.GoToTransactions -> goToTransactions()
                     DashboardContract.Effect.GoToBudgets -> goToBudgets()
                     is DashboardContract.Effect.GoToBudgetDetails -> goToBudgetDetails(effect.budgetId)
+                    is DashboardContract.Effect.GoToBudgetYear -> goToBudgetYear(effect.year)
+                    is DashboardContract.Effect.GoToYearCategory -> goToYearCategory(effect.year, effect.categoryId)
                 }
             }
     }
@@ -134,6 +138,8 @@ fun DashboardScreen(
             onBudgetsClicked = ::onBudgetsClicked,
             onMonthBudgetClicked = ::onMonthBudgetClicked,
             onTransactionsClicked = ::onTransactionsClicked,
+            onYearPlanClicked = { viewModel.triggerEvent(DashboardContract.Event.YearPlanClicked) },
+            onFavoriteClicked = { viewModel.triggerEvent(DashboardContract.Event.FavoriteClicked(it)) },
             onRefresh = { viewModel.triggerEvent(DashboardContract.Event.Refresh) },
         )
     }

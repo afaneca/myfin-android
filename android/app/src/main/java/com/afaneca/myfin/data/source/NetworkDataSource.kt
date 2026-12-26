@@ -169,6 +169,9 @@ interface NetworkDataSource {
         breakdown: BudgetBreakdownUpdate? = null,
     ): Result<Unit, DomainError>
 
+    /** Creates an empty, open budget and gives its id. */
+    suspend fun createBudget(month: Int, year: Int): Result<Int, DomainError>
+
     suspend fun updateBudgetStatus(
         budgetId: Int,
         isOpen: Boolean,

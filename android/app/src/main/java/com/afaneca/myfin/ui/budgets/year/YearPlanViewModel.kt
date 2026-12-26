@@ -55,7 +55,7 @@ class YearPlanViewModel @Inject constructor(
         when (event) {
             is Event.Init -> if (mainState.value.year == 0) {
                 _mainState.update { it.copy(year = event.year) }
-                load()
+                load(openCategoryId = event.categoryId)
             }
             Event.Retry -> load()
             is Event.QueryUpdated -> updatePlan { it.copy(query = event.query) }
@@ -143,7 +143,7 @@ class YearPlanViewModel @Inject constructor(
         }
     }
 
-    private fun load() = viewModelScope.launch {
+    private fun load(openCategoryId: Int? = null) = viewModelScope.launch {
         val year = mainState.value.year
         _mainState.update { it.copy(isLoading = true, hasLoadFailed = false) }
         val config = async { getAnnualPlanConfigUseCase(year) }
@@ -180,7 +180,14 @@ class YearPlanViewModel @Inject constructor(
                     availableTotal = plan?.totalFreeNow,
                     yearBudgets = yearSummary?.categories.orEmpty()
                         .associate { category -> category.id to category.plannedYear },
-                ),
+                ).let { editor ->
+                    // Opened from a category: start on its detail, when it can be planned.
+                    if (openCategoryId != null && editor.categories.any { category -> category.id == openCategoryId }) {
+                        editor.select(openCategoryId)
+                    } else {
+                        editor
+                    }
+                },
             )
         }
     }

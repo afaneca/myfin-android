@@ -192,6 +192,12 @@
     <string name="dashboard_across_accounts">Across all accounts</string>
     <string name="dashboard_accounts_count">%1$d accounts</string>
     <string name="dashboard_no_activity">Your latest activity will appear here.</string>
+    <string name="dashboard_year_plan_title">Year Plan</string>
+    <string name="dashboard_year_plan_favorites_in">Favorites in %1$s</string>
+    <string name="dashboard_year_plan_no_favorites">No favorites</string>
+    <string name="dashboard_year_plan_pick_hint">Mark categories as favorites to see them here.</string>
+    <string name="dashboard_year_plan_favorites_without_budget">Your favorites have no budget in %1$s.</string>
+    <string name="dashboard_year_plan_pick">Choose favorites</string>
     <string name="dashboard_month_budget_title">%1$s budget</string>
     <plurals name="dashboard_month_budget_days_left">
         <item quantity="one">%1$d day left</item>

@@ -3,21 +3,25 @@ package com.afaneca.myfin.ui.budgets.year
 import androidx.annotation.StringRes
 import com.afaneca.myfin.domain.model.AnnualPlanCategory
 import com.afaneca.myfin.domain.model.AnnualPlanDetails
-import com.afaneca.myfin.domain.model.AnnualPlanPace
 import com.afaneca.myfin.domain.model.AnnualPlanRoute
-import com.afaneca.myfin.domain.model.Budget
 import com.afaneca.myfin.domain.model.BudgetYearSummary
-import com.afaneca.myfin.domain.model.YearSummaryCategory
+import com.afaneca.myfin.domain.model.CategoryFigures
 import com.afaneca.myfin.domain.model.YearActivityEntry
 import com.afaneca.myfin.domain.model.YearActivityType
-import com.afaneca.myfin.domain.model.YearPlanBalance
+import com.afaneca.myfin.domain.model.YearOverview
+import com.afaneca.myfin.domain.model.YearPhase
+import com.afaneca.myfin.domain.model.YearSummaryCategory
 import com.afaneca.myfin.domain.model.YearSummaryMonth
+import com.afaneca.myfin.domain.model.YearTime
 import com.afaneca.myfin.domain.model.buildYearActivity
+import com.afaneca.myfin.domain.model.figures
 import com.afaneca.myfin.domain.model.rank
 import com.afaneca.myfin.domain.model.spentRatio
-import com.afaneca.myfin.domain.model.yearPlanBalance
+import com.afaneca.myfin.domain.model.yearOverview
+import com.afaneca.myfin.domain.model.yearTime
 import java.math.BigDecimal
 import java.text.Normalizer
+import java.util.Calendar
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -39,12 +43,17 @@ object BudgetYearContract {
         val plan: AnnualPlanDetails? = null,
         val favoriteIds: Set<Int> = emptySet(),
         val query: String = "",
-        /** The year's budgets, loaded only while the year has not started. */
-        val yearBudgets: List<Budget> = emptyList(),
-        /** The plan's surplus rules, for the percentages in the activity log; empty until loaded. */
+        /** The plan's surplus rules, for the notes under each category and the activity log; empty until loaded. */
         val routes: List<AnnualPlanRoute> = emptyList(),
         val activity: ActivityState = ActivityState(),
+        /** While January's budget is being created, to keep the action from running twice. */
+        val isCreatingBudget: Boolean = false,
+        val thisYear: Int = Calendar.getInstance().get(Calendar.YEAR),
+        val thisMonth: Int = Calendar.getInstance().get(Calendar.MONTH) + 1,
     ) {
+        val time: YearTime
+            get() = yearTime(year, plan, thisYear, thisMonth)
+
         /** Everything the plan did this year, newest first. */
         val yearActivity: List<YearActivityEntry>
             get() = plan?.let { buildYearActivity(it, routes) }.orEmpty()
@@ -56,10 +65,6 @@ object BudgetYearContract {
                     (activity.month == null || entry.month == activity.month)
             }
 
-        /** What the year's budgets and yearly margins add up to, shown only before the year starts. */
-        val yearPlan: YearPlanBalance?
-            get() = if (summary?.lastMonthToDate == 0) yearPlanBalance(yearBudgets, plan) else null
-
         val sections: YearSections
             get() = buildYearSections(summary, plan, favoriteIds, query)
 
@@ -67,7 +72,6 @@ object BudgetYearContract {
             get() = summary?.categories.orEmpty().associate { it.id to it.name } +
                 plan?.categories.orEmpty().associate { it.id to it.name }
     }
-
 
     sealed interface Event {
         data class Init(val year: Int) : Event
@@ -77,18 +81,25 @@ object BudgetYearContract {
         data object NextYearClicked : Event
         data class QueryUpdated(val query: String) : Event
         data object ClearQueryClicked : Event
-        data class FavoriteToggled(val categoryId: Int) : Event
+        data class CategoryClicked(val categoryId: Int) : Event
         data object PlanClicked : Event
         data object ActivityToggled : Event
         data class ActivityTypeSelected(val type: YearActivityType?) : Event
         data class ActivityCategorySelected(val categoryId: Int?) : Event
         data class ActivityMonthSelected(val month: Int?) : Event
         data class ActivityPageChanged(val page: Int) : Event
+        /** For a year without budgets: asks before creating January's. */
+        data object CreateBudgetClicked : Event
+        data object CreateBudgetConfirmed : Event
     }
 
     sealed interface Effect {
         data class ShowGenericError(@StringRes val errorMessage: Int? = null) : Effect
         data class GoToYearPlan(val year: Int) : Effect
+        data class GoToCategory(val year: Int, val categoryId: Int) : Effect
+        data class GoToBudget(val budgetId: Int) : Effect
+        /** Asks before creating an empty budget for January of [year]. */
+        data class ConfirmCreateBudget(val year: Int) : Effect
     }
 }
 
@@ -143,8 +154,29 @@ fun buildYearSections(
 ): YearSections {
     if (summary == null) return YearSections()
     val planById = plan?.categories.orEmpty().associateBy { it.id }
+    val all = yearCategories(summary, plan)
+    val visible = all
+        .sortedWith(
+            compareBy<YearSummaryCategory> { it.isExcludedFromBudgets }
+                .thenByDescending { it.spentRatio() }
+                .thenBy { it.name.lowercase() },
+        )
+        .filter { it.name.matchesQuery(query) }
+        .sortedBy { planById[it.id]?.pace.rank() }
+        .map { YearCategoryItem(category = it, plan = planById[it.id], isFavorite = it.id in favoriteIds) }
+    val others = visible.filterNot { it.isFavorite }
+    return YearSections(
+        favorites = visible.filter { it.isFavorite },
+        plannedOthers = others.filter { it.plan != null },
+        others = others.filter { it.plan == null },
+        hasCategories = all.isNotEmpty(),
+    )
+}
+
+/** The year's categories: the summary's, plus those with a yearly margin but nothing planned or spent yet. */
+fun yearCategories(summary: BudgetYearSummary, plan: AnnualPlanDetails?): List<YearSummaryCategory> {
     val listedIds = summary.categories.map { it.id }.toSet()
-    val planOnly = planById.values
+    val planOnly = plan?.categories.orEmpty()
         .filter { it.id !in listedIds }
         .map { categoryPlan ->
             YearSummaryCategory(
@@ -167,33 +199,35 @@ fun buildYearSections(
                 plannedYear = BigDecimal.ZERO,
             )
         }
-    val all = summary.categories + planOnly
-    val visible = all
-        .sortedWith(
-            compareBy<YearSummaryCategory> { it.isExcludedFromBudgets }
-                .thenByDescending { it.spentRatio() }
-                .thenBy { it.name.lowercase() },
-        )
-        .filter { it.name.matchesQuery(query) }
-        .sortedBy { planById[it.id]?.pace.rank() }
-        .map { YearCategoryItem(category = it, plan = planById[it.id], isFavorite = it.id in favoriteIds) }
-    val others = visible.filterNot { it.isFavorite }
-    return YearSections(
-        favorites = visible.filter { it.isFavorite },
-        plannedOthers = others.filter { it.plan != null },
-        others = others.filter { it.plan == null },
-        hasCategories = all.isNotEmpty(),
+    return summary.categories + planOnly
+}
+
+/** One category of the year, with its plan when it has a yearly margin; null when the year doesn't have it. */
+fun yearCategoryItem(
+    summary: BudgetYearSummary,
+    plan: AnnualPlanDetails?,
+    categoryId: Int,
+    favoriteIds: Set<Int>,
+): YearCategoryItem? = yearCategories(summary, plan).firstOrNull { it.id == categoryId }?.let { category ->
+    YearCategoryItem(
+        category = category,
+        plan = plan?.categories?.firstOrNull { it.id == categoryId },
+        isFavorite = categoryId in favoriteIds,
     )
 }
 
-/** How many categories are on pace, need attention, or have no yearly margin, for the summary at the top. */
-data class YearPaceCounts(val onPace: Int, val attention: Int, val withoutMargin: Int)
+/** The figures a category shows for the year: from its yearly plan when it has a margin. */
+fun YearCategoryItem.figures(time: YearTime): CategoryFigures = plan?.figures(time) ?: category.figures(time)
 
-/** One entry of the Year to date list, in display order. Building it up front lets the screen scroll to an entry. */
+/** One entry of the Year to date list, in display order. */
 sealed interface YearEntry {
     val key: String
 
-    data class Hero(val counts: YearPaceCounts?) : YearEntry {
+    /**
+     * [overview] is null until the year loads. [hasNoBudgets] is a year still to come or running without any budget:
+     * the server estimates its months from the last budget, so the top offers to create one instead of showing totals.
+     */
+    data class Hero(val overview: YearOverview?, val hasMargins: Boolean, val hasNoBudgets: Boolean = false) : YearEntry {
         override val key = "hero"
     }
 
@@ -205,16 +239,8 @@ sealed interface YearEntry {
         override val key = "nothing-to-date"
     }
 
-    data class PlanBalance(val balance: YearPlanBalance) : YearEntry {
-        override val key = "plan-balance"
-    }
-
     data object NoPlannedCategories : YearEntry {
         override val key = "no-planned"
-    }
-
-    data object Stats : YearEntry {
-        override val key = "stats"
     }
 
     data object Search : YearEntry {
@@ -233,8 +259,9 @@ sealed interface YearEntry {
         override val key = "favorites-title"
     }
 
+    /** One full-width card per favourite. */
     data class Favorite(val item: YearCategoryItem) : YearEntry {
-        override val key = "favorite-${item.category.id}"
+        override val key = "favorites-" + item.category.id
     }
 
     data object FavoritesHint : YearEntry {
@@ -243,10 +270,6 @@ sealed interface YearEntry {
 
     data class PlannedGroup(val items: List<YearCategoryItem>) : YearEntry {
         override val key = "planned"
-    }
-
-    data object LeftBudget : YearEntry {
-        override val key = "left-budget"
     }
 
     data class OthersGroup(val items: List<YearCategoryItem>) : YearEntry {
@@ -261,25 +284,19 @@ sealed interface YearEntry {
 fun buildYearEntries(state: BudgetYearContract.MainState): List<YearEntry> = buildList {
     val summary = state.summary
     val plan = state.plan
-    val counts = plan?.let {
-        val plannedIds = it.categories.map { category -> category.id }.toSet()
-        YearPaceCounts(
-            onPace = it.categories.count { category -> category.pace == AnnualPlanPace.GREEN },
-            attention = it.categories.count { category ->
-                category.pace == AnnualPlanPace.AMBER || category.pace == AnnualPlanPace.RED
-            },
-            withoutMargin = summary?.categories.orEmpty().count { category -> category.id !in plannedIds },
-        )
+    val hasMargins = plan != null && plan.categories.isNotEmpty()
+    val overview = when {
+        hasMargins -> yearOverview(plan, state.time)
+        summary != null -> yearOverview(summary)
+        else -> null
     }
-    add(YearEntry.Hero(counts))
+    val hasNoBudgets = summary != null && summary.budgetMonths.isEmpty() && state.time.phase != YearPhase.ENDED
+    add(YearEntry.Hero(overview, hasMargins, hasNoBudgets))
     if (state.hasLoadFailed) add(YearEntry.LoadFailed)
     if (summary == null) return@buildList
     val sections = state.sections
-    state.yearPlan?.let { add(YearEntry.PlanBalance(it)) }
-    // With a plan card the note moves into its info icon.
-    if (summary.lastMonthToDate == 0 && state.yearPlan == null) add(YearEntry.NothingToDate)
+    if (summary.lastMonthToDate == 0 && !hasMargins && !hasNoBudgets) add(YearEntry.NothingToDate)
     if (plan != null && plan.categories.isEmpty()) add(YearEntry.NoPlannedCategories)
-    if (plan == null) add(YearEntry.Stats)
     if (sections.hasCategories) add(YearEntry.Search) else add(YearEntry.NoData)
     if (sections.hasCategories && !sections.hasMatches) add(YearEntry.NoMatches)
     if (sections.favorites.isNotEmpty()) {
@@ -289,7 +306,6 @@ fun buildYearEntries(state: BudgetYearContract.MainState): List<YearEntry> = bui
         add(YearEntry.FavoritesHint)
     }
     if (sections.plannedOthers.isNotEmpty()) add(YearEntry.PlannedGroup(sections.plannedOthers))
-    if (plan != null && plan.leftBudgetMonths.isNotEmpty() && state.query.isBlank()) add(YearEntry.LeftBudget)
     if (sections.others.isNotEmpty()) add(YearEntry.OthersGroup(sections.others))
     if (plan != null && state.query.isBlank()) add(YearEntry.Activity)
 }

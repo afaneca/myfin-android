@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.usecase.GetAccountsUseCase
+import com.afaneca.myfin.domain.usecase.GetAnnualPlanningEnabledUseCase
+import com.afaneca.myfin.domain.usecase.GetFavoriteCategoriesUseCase
 import com.afaneca.myfin.domain.usecase.GetMonthBudgetSummaryUseCase
 import com.afaneca.myfin.domain.usecase.GetTransactionListByPageUseCase
 import com.afaneca.myfin.domain.usecase.ObserveBalanceDigestUseCase
@@ -27,6 +29,8 @@ class DashboardViewModel @Inject constructor(
     private val getAccountsUseCase: GetAccountsUseCase,
     private val getTransactionListByPageUseCase: GetTransactionListByPageUseCase,
     private val getMonthBudgetSummaryUseCase: GetMonthBudgetSummaryUseCase,
+    private val getFavoriteCategoriesUseCase: GetFavoriteCategoriesUseCase,
+    private val getAnnualPlanningEnabledUseCase: GetAnnualPlanningEnabledUseCase,
     observeBalanceDigestUseCase: ObserveBalanceDigestUseCase,
 ) : ViewModel(), DashboardContract.ViewModel {
     private val _mainState = MutableStateFlow(DashboardContract.MainState())
@@ -68,6 +72,15 @@ class DashboardViewModel @Inject constructor(
             DashboardContract.Event.BudgetsClicked -> {
                 _effect.tryEmit(DashboardContract.Effect.GoToBudgets)
             }
+            DashboardContract.Event.YearPlanClicked -> _effect.tryEmit(
+                DashboardContract.Effect.GoToBudgetYear(mainState.value.favorites?.year ?: currentYear()),
+            )
+            is DashboardContract.Event.FavoriteClicked -> _effect.tryEmit(
+                DashboardContract.Effect.GoToYearCategory(
+                    mainState.value.favorites?.year ?: currentYear(),
+                    event.categoryId,
+                ),
+            )
             DashboardContract.Event.MonthBudgetClicked -> {
                 val budgetId = mainState.value.monthBudget?.budgetId
                 _effect.tryEmit(
@@ -106,6 +119,8 @@ class DashboardViewModel @Inject constructor(
 
     private suspend fun load(isFirstLoad: Boolean) = coroutineScope {
         val monthBudgetLoaded = async { loadMonthBudget() }
+        // Favourites are stored on the device: cheap, and they only filter the month already loaded.
+        launch { loadFavorites() }
         val accountsResult = async { getAccountsUseCase(Unit) }
         val transactionsResult = async {
             getTransactionListByPageUseCase(
@@ -145,6 +160,14 @@ class DashboardViewModel @Inject constructor(
             _effect.tryEmit(DashboardContract.Effect.ShowGenericError())
         }
     }
+
+    private suspend fun loadFavorites() {
+        val isOn = getAnnualPlanningEnabledUseCase() == true
+        val ids = if (isOn) getFavoriteCategoriesUseCase() else emptySet()
+        _mainState.update { it.copy(isYearPlannerOn = isOn, favoriteIds = ids) }
+    }
+
+    private fun currentYear(): Int = Calendar.getInstance().get(Calendar.YEAR)
 
     /** Returns whether the budget could be loaded. */
     private suspend fun loadMonthBudget(): Boolean {

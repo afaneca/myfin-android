@@ -3,12 +3,11 @@ package com.afaneca.myfin.ui.budgets.year
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.usecase.CreateBudgetUseCase
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanConfigUseCase
 import com.afaneca.myfin.domain.usecase.GetAnnualPlanOverviewUseCase
 import com.afaneca.myfin.domain.usecase.GetBudgetYearSummaryUseCase
 import com.afaneca.myfin.domain.usecase.GetFavoriteCategoriesUseCase
-import com.afaneca.myfin.domain.usecase.GetYearBudgetsUseCase
-import com.afaneca.myfin.domain.usecase.ToggleFavoriteCategoryUseCase
 import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.Event
 import com.afaneca.myfin.ui.budgets.year.BudgetYearContract.MainState
 import com.afaneca.myfin.ui.common.EffectMutableSharedFlow
@@ -27,9 +26,8 @@ class BudgetYearViewModel @Inject constructor(
     private val getBudgetYearSummaryUseCase: GetBudgetYearSummaryUseCase,
     private val getAnnualPlanOverviewUseCase: GetAnnualPlanOverviewUseCase,
     private val getFavoriteCategoriesUseCase: GetFavoriteCategoriesUseCase,
-    private val toggleFavoriteCategoryUseCase: ToggleFavoriteCategoryUseCase,
-    private val getYearBudgetsUseCase: GetYearBudgetsUseCase,
     private val getAnnualPlanConfigUseCase: GetAnnualPlanConfigUseCase,
+    private val createBudgetUseCase: CreateBudgetUseCase,
 ) : ViewModel(), BudgetYearContract.ViewModel {
     private val _mainState = MutableStateFlow(MainState())
     override val mainState = _mainState.asStateFlow()
@@ -47,8 +45,11 @@ class BudgetYearViewModel @Inject constructor(
                     loadFavorites()
                     load()
                 }
-                // Back on the screen, for example after planning the year: refresh quietly.
-                else -> if (mainState.value.summary != null) load(isRefresh = true)
+                // Back on the screen, for example after planning the year or starring a category: refresh quietly.
+                else -> {
+                    loadFavorites()
+                    if (mainState.value.summary != null) load(isRefresh = true)
+                }
             }
             Event.Refresh -> load(isRefresh = true)
             Event.Retry -> load()
@@ -56,20 +57,35 @@ class BudgetYearViewModel @Inject constructor(
             Event.NextYearClicked -> changeYear(mainState.value.year + 1)
             is Event.QueryUpdated -> _mainState.update { it.copy(query = event.query) }
             Event.ClearQueryClicked -> _mainState.update { it.copy(query = "") }
-            is Event.FavoriteToggled -> viewModelScope.launch {
-                val favorites = toggleFavoriteCategoryUseCase(event.categoryId)
-                _mainState.update { it.copy(favoriteIds = favorites) }
-            }
+            is Event.CategoryClicked -> _effect.tryEmit(
+                BudgetYearContract.Effect.GoToCategory(mainState.value.year, event.categoryId),
+            )
 
             Event.PlanClicked -> _effect.tryEmit(BudgetYearContract.Effect.GoToYearPlan(mainState.value.year))
-            Event.ActivityToggled -> {
+            Event.ActivityToggled ->
                 _mainState.update { it.copy(activity = it.activity.copy(isOpen = !it.activity.isOpen)) }
-                if (mainState.value.activity.isOpen) loadRoutes()
-            }
             is Event.ActivityTypeSelected -> updateActivity { it.copy(type = event.type, page = 0) }
             is Event.ActivityCategorySelected -> updateActivity { it.copy(categoryId = event.categoryId, page = 0) }
             is Event.ActivityMonthSelected -> updateActivity { it.copy(month = event.month, page = 0) }
             is Event.ActivityPageChanged -> updateActivity { it.copy(page = event.page.coerceAtLeast(0)) }
+            Event.CreateBudgetClicked -> if (!mainState.value.isCreatingBudget) {
+                _effect.tryEmit(BudgetYearContract.Effect.ConfirmCreateBudget(mainState.value.year))
+            }
+            Event.CreateBudgetConfirmed -> createJanuaryBudget()
+        }
+    }
+
+    private fun createJanuaryBudget() {
+        val state = mainState.value
+        if (state.isCreatingBudget) return
+        viewModelScope.launch {
+            _mainState.update { it.copy(isCreatingBudget = true) }
+            val result = createBudgetUseCase(CreateBudgetUseCase.Params(month = 1, year = state.year))
+            _mainState.update { it.copy(isCreatingBudget = false) }
+            when (result) {
+                is Result.Success -> _effect.tryEmit(BudgetYearContract.Effect.GoToBudget(result.data))
+                is Result.Error -> _effect.tryEmit(BudgetYearContract.Effect.ShowGenericError())
+            }
         }
     }
 
@@ -79,25 +95,16 @@ class BudgetYearViewModel @Inject constructor(
                 year = year,
                 summary = null,
                 plan = null,
-                yearBudgets = emptyList(),
                 routes = emptyList(),
                 activity = ActivityState(isOpen = it.activity.isOpen),
                 hasLoadFailed = false,
             )
         }
         load()
-        if (mainState.value.activity.isOpen) loadRoutes()
     }
 
     private fun updateActivity(change: (ActivityState) -> ActivityState) =
         _mainState.update { it.copy(activity = change(it.activity)) }
-
-    /** The rules only add their percentages to the activity log, so they load when the log opens. */
-    private fun loadRoutes() = viewModelScope.launch {
-        val year = mainState.value.year
-        val routes = (getAnnualPlanConfigUseCase(year) as? Result.Success)?.data?.routes ?: return@launch
-        _mainState.update { if (it.year == year) it.copy(routes = routes) else it }
-    }
 
     private fun loadFavorites() = viewModelScope.launch {
         val favorites = getFavoriteCategoriesUseCase()
@@ -116,12 +123,8 @@ class BudgetYearViewModel @Inject constructor(
             val summaryResult = summary.await()
             // Older servers have no yearly plan: the screen then works as a plain year summary.
             val plan = (overview.await() as? Result.Success)?.data?.takeIf { it.isEnabled }?.plan
-            // Before the year starts, its budgets show what the year's plan adds up to.
-            val yearBudgets = if ((summaryResult as? Result.Success)?.data?.lastMonthToDate == 0) {
-                (getYearBudgetsUseCase(year) as? Result.Success)?.data
-            } else {
-                emptyList()
-            }
+            // The rules only add notes to the rows and percentages to the activity log.
+            val routes = if (plan != null) (getAnnualPlanConfigUseCase(year) as? Result.Success)?.data?.routes else null
             _mainState.update {
                 when (summaryResult) {
                     is Result.Success -> it.copy(
@@ -129,7 +132,7 @@ class BudgetYearViewModel @Inject constructor(
                         isRefreshing = false,
                         summary = summaryResult.data,
                         plan = plan,
-                        yearBudgets = yearBudgets ?: it.yearBudgets,
+                        routes = routes ?: it.routes.takeIf { plan != null }.orEmpty(),
                     )
 
                     is Result.Error -> it.copy(

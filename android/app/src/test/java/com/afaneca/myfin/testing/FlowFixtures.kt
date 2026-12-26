@@ -267,8 +267,8 @@ fun FakeAuth.mainViewModel(accounts: FakeAccounts = FakeAccounts(), bio: FakeBio
         ObserveBalanceDigestUseCase(accounts), ObserveAuthenticatedUseCase(this), ObserveSessionInvalidationUseCase(this), LogoutUseCase(this, bio),
         HasSessionDataUseCase(this), HasCompletedOnboardingUseCase(onboarding))
 
-fun monthlyCategory(planned: String, spent: String, excluded: Boolean = false) = StatsMonthlyCategory(
-    id = 1, name = "Food", colorGradient = null, iconKey = null, income = BigDecimal.ZERO,
+fun monthlyCategory(planned: String, spent: String, excluded: Boolean = false, id: Int = 1, name: String = "Food") = StatsMonthlyCategory(
+    id = id, name = name, colorGradient = null, iconKey = null, income = BigDecimal.ZERO,
     expense = spent.toBigDecimal(), plannedExpense = planned.toBigDecimal(), isExcludedFromBudgets = excluded,
 )
 

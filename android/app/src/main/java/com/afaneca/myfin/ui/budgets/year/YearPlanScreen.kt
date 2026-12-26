@@ -38,6 +38,7 @@ fun YearPlanScreen(
     year: Int,
     currency: String,
     goBack: () -> Unit,
+    categoryId: Int? = null,
     viewModel: YearPlanViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -51,7 +52,7 @@ fun YearPlanScreen(
     }
 
     LaunchedEffect(year) {
-        viewModel.triggerEvent(Event.Init(year))
+        viewModel.triggerEvent(Event.Init(year, categoryId))
     }
 
     LaunchedEffect(lifecycleOwner) {

@@ -9,6 +9,8 @@ data class MonthBudgetSummary(
     val planned: BigDecimal,
     val spent: BigDecimal,
     val budgetId: Int? = null,
+    /** The month's categories that count for the budget, with what each planned and spent. */
+    val categories: List<MonthBudgetCategory> = emptyList(),
 ) {
     /** Spending alone does not make a budget: something has to be planned. */
     val hasBudget: Boolean
@@ -28,4 +30,28 @@ data class MonthBudgetSummary(
             !hasBudget -> 0f
             else -> (spent.toFloat() / planned.toFloat()).coerceIn(0f, 1f)
         }
+}
+
+data class MonthBudgetCategory(
+    val id: Int,
+    val name: String,
+    val colorGradient: String?,
+    val iconKey: String?,
+    val planned: BigDecimal,
+    val spent: BigDecimal,
+) {
+    /** Negative when the category went over its budget. */
+    val left: BigDecimal
+        get() = planned - spent
+
+    val isOver: Boolean
+        get() = left.signum() < 0
+
+    /** Share of the month's budget already spent, from 0 to 1; full when over. */
+    val spentShare: Float
+        get() = share(spent, planned)
+
+    /** Planned something, or spent without a plan. */
+    val hasBudget: Boolean
+        get() = planned.signum() > 0 || spent.signum() > 0
 }
