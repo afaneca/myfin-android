@@ -128,6 +128,19 @@ class GoalsUiTest : ComposeFlowTest() {
         compose.onNodeWithText("€%,d a month needed to make it".format(monthly.toInt())).assertExists()
     }
 
+    @Test fun theMilestoneTrackSaysWhatIsLeftToTheNextMilestone() {
+        details(goal(1, amount = "1000", funded = "480"))
+        compose.onNodeWithText("€20 to go to 50%").assertIsDisplayed()
+        compose.onNodeWithContentDescription("25%, reached").assertExists()
+        compose.onNodeWithContentDescription("50%, not reached yet").assertExists()
+    }
+
+    @Test fun aFundedGoalSaysItIsReached() {
+        details(goal(1, amount = "300", funded = "300"))
+        compose.onNodeWithText("Goal reached!").assertIsDisplayed()
+        compose.onNodeWithContentDescription("100%, reached").assertExists()
+    }
+
     @Test fun detailsSayWhenTheDueDateHasPassed() {
         details(goal(1, amount = "10000", funded = "2000", dueDate = 1_600_000_000L))
         compose.onNodeWithText("Past the due date").assertExists()

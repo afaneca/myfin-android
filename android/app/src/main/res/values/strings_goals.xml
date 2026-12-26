@@ -42,6 +42,8 @@
     <string name="goals_no_funding_accounts">No account pays into this goal yet.</string>
     <string name="goals_milestone_reached">%1$d%%, reached</string>
     <string name="goals_milestone_not_reached">%1$d%%, not reached yet</string>
+    <string name="goals_milestone_to_go">%1$s to go to %2$d%%</string>
+    <string name="goals_milestone_done">Goal reached!</string>
     <string name="goals_archived_label">Archived</string>
     <string name="goals_archive">Archive</string>
     <string name="goals_unarchive">Unarchive</string>

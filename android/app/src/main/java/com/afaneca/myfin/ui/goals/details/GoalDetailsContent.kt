@@ -1,6 +1,15 @@
 package com.afaneca.myfin.ui.goals.details
 
 import androidx.compose.foundation.background
+import com.afaneca.myfin.domain.model.progressFraction
+import com.afaneca.myfin.domain.model.nextMilestone
+import com.afaneca.myfin.domain.model.isMilestoneReached
+import com.afaneca.myfin.domain.model.goalMilestones
+import com.afaneca.myfin.domain.model.amountToMilestone
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,10 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -70,7 +75,6 @@ import com.afaneca.myfin.ui.main.MainContract.LocalLoadingState
 import com.afaneca.myfin.ui.theme.LocalSpacing
 import com.afaneca.myfin.ui.utils.formatLocalizedCurrency
 
-private val milestones = listOf(25, 50, 75, 100)
 
 @Composable
 fun GoalDetailsContent(
@@ -289,67 +293,161 @@ private fun GoalDetailsHeader(
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                MilestoneDots(progress = goal.progressPercent, colors = colors)
+                MilestoneTrack(goal = goal, colors = colors, currency = currency)
             }
         }
     }
 }
 
+private val trackInset = 12.dp
+private val pointSize = 28.dp
+private val labelWidth = 56.dp
+
+/**
+ * Where the filled part of the milestone track ends, from the track start, for [progress] (0 to 1).
+ * Points sit at each milestone's share of [trackWidth]. Between two points the fill grows with the progress made in
+ * that stretch, but stops [gap] before the edge of the next point, so a point only looks reached once it is.
+ */
+internal fun milestoneFillPosition(progress: Float, trackWidth: Float, pointRadius: Float, gap: Float): Float {
+    var previousMilestone = 0f
+    var previousX = 0f
+    goalMilestones.forEachIndexed { index, milestone ->
+        val share = milestone / 100f
+        val x = trackWidth * share
+        if (progress < share) {
+            val start = if (index == 0) 0f else previousX + pointRadius
+            val end = (x - pointRadius - gap).coerceAtLeast(start)
+            val within = (progress - previousMilestone) / (share - previousMilestone)
+            return start + (end - start) * within.coerceIn(0f, 1f)
+        }
+        previousMilestone = share
+        previousX = x
+    }
+    return trackWidth
+}
+
 @Composable
-private fun MilestoneDots(progress: Int, colors: GoalColors) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        milestones.forEach { milestone ->
-            val reached = progress >= milestone
-            val description = stringResource(
-                if (reached) R.string.goals_milestone_reached else R.string.goals_milestone_not_reached,
-                milestone,
-            )
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description },
-            ) {
+private fun MilestoneTrack(goal: Goal, colors: GoalColors, currency: String) {
+    val progress = progressFraction(goal.currentlyFundedAmount, goal.amount)
+    val next = nextMilestone(goal.currentlyFundedAmount, goal.amount)
+    val onMilestone = goalMilestones.any { progress == it / 100f }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val density = LocalDensity.current
+            val trackWidth = maxWidth - trackInset * 2
+            val fillEnd = with(density) {
+                milestoneFillPosition(
+                    progress = progress,
+                    trackWidth = trackWidth.toPx(),
+                    pointRadius = (pointSize / 2).toPx(),
+                    gap = 4.dp.toPx(),
+                ).toDp()
+            }
+            Box(modifier = Modifier.fillMaxWidth().height(pointSize)) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .then(
-                            if (reached) {
-                                Modifier.background(colors.content, CircleShape)
-                            } else {
-                                Modifier.drawBehind {
-                                    val stroke = 2.dp.toPx()
-                                    drawRoundRect(
-                                        color = colors.content,
-                                        cornerRadius = CornerRadius(size.minDimension / 2),
-                                        style = Stroke(
-                                            width = stroke,
-                                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
-                                        ),
-                                    )
-                                }
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (reached) {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = null,
-                            tint = colors.container,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
+                        .align(Alignment.CenterStart)
+                        .padding(horizontal = trackInset)
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .background(colors.content.copy(alpha = 0.18f), CircleShape),
+                )
+                if (fillEnd > 0.dp) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = trackInset)
+                            .width(fillEnd)
+                            .height(6.dp)
+                            .background(colors.content, CircleShape),
+                    )
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "$milestone%",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.content,
+                if (progress > 0f && progress < 1f && !onMilestone) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = trackInset + fillEnd - 9.dp)
+                            .size(18.dp)
+                            .background(colors.container, CircleShape)
+                            .padding(3.dp)
+                            .background(colors.content, CircleShape),
+                    )
+                }
+            }
+            goalMilestones.forEach { milestone ->
+                val reached = isMilestoneReached(goal.currentlyFundedAmount, goal.amount, milestone)
+                MilestonePoint(
+                    milestone = milestone,
+                    reached = reached,
+                    isNext = milestone == next,
+                    colors = colors,
+                    modifier = Modifier.offset(x = trackInset + trackWidth * (milestone / 100f) - labelWidth / 2),
                 )
             }
         }
+        Text(
+            text = if (next == null) {
+                stringResource(R.string.goals_milestone_done)
+            } else {
+                stringResource(
+                    R.string.goals_milestone_to_go,
+                    amountToMilestone(goal.currentlyFundedAmount, goal.amount, next)
+                        .formatLocalizedCurrency(currency, wholeUnits = true),
+                    next,
+                )
+            },
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = colors.content,
+        )
+    }
+}
+
+@Composable
+private fun MilestonePoint(
+    milestone: Int,
+    reached: Boolean,
+    isNext: Boolean,
+    colors: GoalColors,
+    modifier: Modifier = Modifier,
+) {
+    val description = stringResource(
+        if (reached) R.string.goals_milestone_reached else R.string.goals_milestone_not_reached,
+        milestone,
+    )
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier
+            .width(labelWidth)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+    ) {
+        val circle = when {
+            reached -> Modifier.background(colors.content, CircleShape)
+            isNext -> Modifier
+                .background(colors.container, CircleShape)
+                .border(2.5.dp, colors.content, CircleShape)
+            else -> Modifier
+                .background(colors.container.copy(alpha = 0.92f), CircleShape)
+                .border(2.dp, colors.content.copy(alpha = 0.35f), CircleShape)
+        }
+        Box(modifier = Modifier.size(pointSize).then(circle), contentAlignment = Alignment.Center) {
+            if (reached) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = colors.container,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+        Text(
+            text = "$milestone%",
+            fontSize = 12.sp,
+            fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
+            // Later milestones are lighter, but no lighter than captions, so they still read on every goal colour.
+            color = if (reached || isNext) colors.content else colors.content.copy(alpha = GOAL_SECONDARY_ALPHA),
+        )
     }
 }
 

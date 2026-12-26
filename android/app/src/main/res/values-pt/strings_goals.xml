@@ -43,6 +43,8 @@
     <string name="goals_no_funding_accounts">Ainda nenhuma conta financia este objetivo.</string>
     <string name="goals_milestone_reached">%1$d%%, alcançado</string>
     <string name="goals_milestone_not_reached">%1$d%%, ainda por alcançar</string>
+    <string name="goals_milestone_to_go">Faltam %1$s para os %2$d%%</string>
+    <string name="goals_milestone_done">Objetivo cumprido!</string>
     <string name="goals_archived_label">Arquivado</string>
     <string name="goals_archive">Arquivar</string>
     <string name="goals_unarchive">Desarquivar</string>

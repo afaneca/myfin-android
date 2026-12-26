@@ -41,6 +41,31 @@ fun monthlyAmountNeeded(
 fun isPastDue(dueDateSeconds: Long, nowMillis: Long = System.currentTimeMillis()): Boolean =
     dueDateSeconds * 1000 <= nowMillis
 
+/** The progress milestones of a goal, in percent. */
+val goalMilestones = listOf(25, 50, 75, 100)
+
+/** Whether [funded] has reached [milestone] percent of [target]. */
+fun isMilestoneReached(funded: BigDecimal, target: BigDecimal, milestone: Int): Boolean =
+    funded.multiply(BigDecimal(100)) >= target.multiply(BigDecimal(milestone))
+
+/** The first milestone not reached yet, or null once the goal is funded. */
+fun nextMilestone(funded: BigDecimal, target: BigDecimal): Int? =
+    goalMilestones.firstOrNull { !isMilestoneReached(funded, target, it) }
+
+/** What is still missing to reach [milestone], rounded up to a whole unit. */
+fun amountToMilestone(funded: BigDecimal, target: BigDecimal, milestone: Int): BigDecimal =
+    target.multiply(BigDecimal(milestone))
+        .divide(BigDecimal(100))
+        .subtract(funded)
+        .max(BigDecimal.ZERO)
+        .setScale(0, RoundingMode.CEILING)
+
+/** The exact share funded, from 0 to 1. */
+fun progressFraction(funded: BigDecimal, target: BigDecimal): Float {
+    if (target <= BigDecimal.ZERO) return 0f
+    return funded.divide(target, 4, RoundingMode.DOWN).toFloat().coerceIn(0f, 1f)
+}
+
 /** Where a goal sits in the funding order of the active goals. */
 data class GoalRank(val position: Int, val total: Int)
 
