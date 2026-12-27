@@ -45,6 +45,25 @@ class Navigator(val state: NavigationState) {
     }
 
     /**
+     * Opens a screen picked in the drawer. A top-level route opens at its root, even when it is already the current
+     * top-level route with other screens on top. Any other screen is pushed on the current stack, unless it is already
+     * there: then the screens above it are closed instead of pushing a second copy.
+     */
+    fun navigateFromDrawer(route: NavKey) {
+        if (route in state.backStacks.keys) {
+            navigateToTopLevelRoot(route)
+            return
+        }
+        val stack = state.backStacks.getValue(state.topLevelRoute)
+        val index = stack.lastIndexOf(route)
+        if (index >= 0) {
+            stack.subList(index + 1, stack.size).clear()
+        } else {
+            navigate(route)
+        }
+    }
+
+    /**
      * Tries to go back in the backstack. If it can't (already at the start route), it returns false.
      * Returns true otherwise.
      */

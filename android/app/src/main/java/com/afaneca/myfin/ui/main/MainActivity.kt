@@ -352,9 +352,7 @@ class MainActivity : AppCompatActivity() {
                                     icon = R.drawable.dashboard_24,
                                     selected = navigationState.currentRoute == AppRoute.Home,
                                     onClick = {
-                                        navigator.navigate(
-                                            route = AppRoute.Home,
-                                        )
+                                        navigator.navigateFromDrawer(AppRoute.Home)
                                         scope.launch { drawerState.close() }
                                     },
                                 )
@@ -363,7 +361,7 @@ class MainActivity : AppCompatActivity() {
                                     icon = R.drawable.list_alt_24,
                                     selected = navigationState.currentRoute == AppRoute.Transactions,
                                     onClick = {
-                                        navigator.navigate(AppRoute.Transactions)
+                                        navigator.navigateFromDrawer(AppRoute.Transactions)
                                         scope.launch { drawerState.close() }
                                     },
                                 )
@@ -373,7 +371,7 @@ class MainActivity : AppCompatActivity() {
                                     icon = R.drawable.dashboard_24,
                                     selected = navigationState.currentRoute == AppRoute.Budgets,
                                     onClick = {
-                                        navigator.navigate(AppRoute.Budgets)
+                                        navigator.navigateFromDrawer(AppRoute.Budgets)
                                         scope.launch { drawerState.close() }
                                     },
                                 )
@@ -383,7 +381,7 @@ class MainActivity : AppCompatActivity() {
                                     icon = R.drawable.track_changes_24,
                                     selected = navigationState.currentRoute == AppRoute.Goals,
                                     onClick = {
-                                        navigator.navigate(AppRoute.Goals)
+                                        navigator.navigateFromDrawer(AppRoute.Goals)
                                         scope.launch { drawerState.close() }
                                     },
                                 )
@@ -402,7 +400,7 @@ class MainActivity : AppCompatActivity() {
                                     icon = R.drawable.sell_24,
                                     selected = navigationState.currentRoute == AppRoute.Categories,
                                     onClick = {
-                                        navigator.navigate(AppRoute.Categories)
+                                        navigator.navigateFromDrawer(AppRoute.Categories)
                                         scope.launch { drawerState.close() }
                                     },
                                 )
@@ -412,7 +410,7 @@ class MainActivity : AppCompatActivity() {
                                     icon = R.drawable.business_24,
                                     selected = navigationState.currentRoute == AppRoute.Entities,
                                     onClick = {
-                                        navigator.navigate(AppRoute.Entities)
+                                        navigator.navigateFromDrawer(AppRoute.Entities)
                                         scope.launch { drawerState.close() }
                                     },
                                 )
@@ -422,7 +420,7 @@ class MainActivity : AppCompatActivity() {
                                     icon = R.drawable.trending_up_24,
                                     selected = navigationState.currentRoute == AppRoute.Stats,
                                     onClick = {
-                                        navigator.navigateToTopLevelRoot(AppRoute.Stats)
+                                        navigator.navigateFromDrawer(AppRoute.Stats)
                                         scope.launch { drawerState.close() }
                                     },
                                 )
