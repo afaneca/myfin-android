@@ -7,6 +7,12 @@ import com.squareup.moshi.JsonClass
 import java.math.BigDecimal
 
 @JsonClass(generateAdapter = true)
+data class AccountPageDto(
+    val results: List<AccountListItemDto>,
+    val count: Int,
+)
+
+@JsonClass(generateAdapter = true)
 data class AccountListItemDto(
     @Json(name = "account_id")
     val accountId: Int?,

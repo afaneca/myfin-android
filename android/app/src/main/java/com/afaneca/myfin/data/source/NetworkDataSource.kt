@@ -12,7 +12,7 @@ import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.BudgetListItemDto
 import com.afaneca.myfin.data.model.BudgetDetailsDto
 import com.afaneca.myfin.data.model.TransactionDto
-import com.afaneca.myfin.data.model.AccountListItemDto
+import com.afaneca.myfin.data.model.AccountPageDto
 import com.afaneca.myfin.data.model.CategoryDto
 import com.afaneca.myfin.data.model.EntityDto
 import com.afaneca.myfin.data.model.GoalRequestDto
@@ -87,7 +87,12 @@ interface NetworkDataSource {
         accountToId: Int,
     ): Result<AutoCatResponseDto, DomainError>
 
-    suspend fun getAccounts(): Result<List<AccountListItemDto>, DomainError>
+    suspend fun getAccountPage(
+        page: Int,
+        pageSize: Int,
+        search: String?,
+        type: String?,
+    ): Result<AccountPageDto, DomainError>
 
     suspend fun createAccount(
         name: String,

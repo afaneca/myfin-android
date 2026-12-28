@@ -44,6 +44,20 @@ class FakeAccounts : AccountGateway {
     override fun refreshBalanceDigest(accounts: List<UserAccount>, expectedSessionVersion: Long): Boolean { refreshedAccounts = accounts; return true }
     override fun observeBalanceDigest(): Flow<BalanceDigest> = digest
     override suspend fun getAccounts(): Result<List<UserAccount>, DomainError> { loads++; return loadResponse() }
+    val requestedPages = mutableListOf<Int>()
+    override suspend fun getAccountPage(page: Int, pageSize: Int, search: String?, type: AccountType?): Result<AccountPage, DomainError> {
+        requestedPages += page
+        return when (val response = getAccounts()) {
+            is Result.Error -> response
+            is Result.Success -> {
+                val matches = response.data.filter {
+                    (type == null || it.type == type) && (search == null ||
+                        it.name.contains(search, true) || it.description.orEmpty().contains(search, true))
+                }
+                Result.Success(AccountPage(matches.drop(page * pageSize).take(pageSize), matches.size))
+            }
+        }
+    }
     override suspend fun createAccount(name: String, type: AccountType, description: String?, status: String,
         excludeFromBudgets: Boolean, currentBalance: BigDecimal, colorGradient: String?): Result<Unit, DomainError> {
         writes += Write(null, name, type, description, status, excludeFromBudgets, colorGradient, currentBalance)

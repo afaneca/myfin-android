@@ -1,6 +1,7 @@
 package com.afaneca.myfin.data.repository
 
 import com.afaneca.myfin.data.model.AccountListItemDto
+import com.afaneca.myfin.data.model.AccountPageDto
 import com.afaneca.myfin.data.network.MyFinApiServices
 import com.afaneca.myfin.data.source.InMemoryDataSource
 import com.afaneca.myfin.data.source.RetrofitNetworkDataSource
@@ -69,6 +70,29 @@ class AccountSessionPublicationTest {
         assertEquals(BalanceDigest(), memory.observeBalanceDigest().first())
     }
 
+    @Test fun filteredPagesNeverPublishPartialBalancesAndFullReadsFetchEveryPage() = runBlocking {
+        val memory = memory()
+        val requests = mutableListOf<Int>()
+        val rows = (1..101).map {
+            AccountListItemDto(it, "Account $it", "CHEAC", null, "Ativa", null, 0, "1.25", 1)
+        }
+        val service = Proxy.newProxyInstance(MyFinApiServices::class.java.classLoader,
+            arrayOf(MyFinApiServices::class.java)) { _, method, args ->
+            check(method.name == "getAccountPage")
+            val page = args[0] as Int
+            val size = args[1] as Int
+            requests += page
+            val matches = if (args[2] == null) rows else rows.take(1)
+            AccountPageDto(matches.drop(page * size).take(size), matches.size)
+        } as MyFinApiServices
+        val repository = AccountRepository(RetrofitNetworkDataSource(service, memory), memory)
+        repository.getAccountPage(0, 20, "Account 1", null)
+        assertEquals(BalanceDigest(), memory.observeBalanceDigest().first())
+        repository.getAccounts()
+        assertEquals(listOf(0, 0, 1), requests)
+        assertEquals("126.25", memory.observeBalanceDigest().first().netWorth.toPlainString())
+    }
+
     private fun memory() = InMemoryDataSource().apply {
         setSessionData(SessionData("user-a", "synthetic-a", "EUR", "https://first.invalid/"))
         setAuthenticated()
@@ -78,8 +102,8 @@ class AccountSessionPublicationTest {
         val account = AccountListItemDto(1, "User A account", null, null, "Ativa", null, 0, "777.00", 1)
         val service = Proxy.newProxyInstance(MyFinApiServices::class.java.classLoader,
             arrayOf(MyFinApiServices::class.java)) { _, method, _ ->
-            check(method.name == "getAccounts")
-            listOf(account)
+            check(method.name == "getAccountPage")
+            AccountPageDto(listOf(account), 1)
         } as MyFinApiServices
         return AccountRepository(RetrofitNetworkDataSource(service, memory), memory)
     }

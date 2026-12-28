@@ -4,6 +4,7 @@ import com.afaneca.myfin.data.model.toDomain
 import com.afaneca.myfin.data.source.NetworkDataSource
 import com.afaneca.myfin.data.source.TransientDataSource
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.model.AccountPage
 import com.afaneca.myfin.domain.model.AccountType
 import com.afaneca.myfin.domain.model.BalanceDigest
 import com.afaneca.myfin.domain.model.UserAccount
@@ -42,18 +43,46 @@ class AccountRepository @Inject constructor(
         return transientDataSource.observeBalanceDigest()
     }
 
+    override suspend fun getAccountPage(
+        page: Int,
+        pageSize: Int,
+        search: String?,
+        type: AccountType?,
+    ): Result<AccountPage, DomainError> {
+        val version = transientDataSource.sessionVersion
+        val result = networkDataSource.getAccountPage(page, pageSize, search, type?.value)
+        if (version != transientDataSource.sessionVersion) throw CancellationException("Session changed")
+        return when (result) {
+            is Result.Error -> result
+            is Result.Success -> Result.Success(
+                AccountPage(result.data.results.map { it.toDomain() }, result.data.count),
+            )
+        }
+    }
+
+    // Dashboard balances and account pickers require the complete, unfiltered set.
     override suspend fun getAccounts(): Result<List<UserAccount>, DomainError> {
         val version = transientDataSource.sessionVersion
-        return when (val result = networkDataSource.getAccounts()) {
-            is Result.Error -> result
-            is Result.Success -> {
-                val accounts = result.data.map { it.toDomain() }
-                if (!refreshBalanceDigest(accounts, version)) {
-                    throw CancellationException("Session changed before account publication")
-                }
-                Result.Success(accounts)
+        val accounts = mutableListOf<UserAccount>()
+        var page = 0
+        while (true) {
+            val batch = when (val result = getAccountPage(page++, 100, null, null)) {
+                is Result.Error -> return result
+                is Result.Success -> result.data
             }
+            accounts.addAll(batch.results)
+            if (accounts.size >= batch.count) {
+                if (accounts.distinctBy { it.id }.size != batch.count || accounts.size != batch.count) {
+                    return Result.Error(DomainError.InvalidFormat)
+                }
+                break
+            }
+            if (batch.results.isEmpty()) return Result.Error(DomainError.InvalidFormat)
         }
+        if (!refreshBalanceDigest(accounts, version)) {
+            throw CancellationException("Session changed before account publication")
+        }
+        return Result.Success(accounts)
     }
 
     override suspend fun createAccount(

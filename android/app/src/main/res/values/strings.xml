@@ -178,6 +178,7 @@
     <string name="account_type_meal">Meal</string>
     <string name="account_exclude_from_budgets">Exclude from budgets</string>
     <string name="account_exclude_from_budgets_description">Do not include this account in budget totals</string>
+    <string name="accounts_retry">Retry</string>
     <string name="account_no_results">No accounts match your filters</string>
     <string name="account_name_required">Enter an account name</string>
     <string name="account_added">Account added</string>

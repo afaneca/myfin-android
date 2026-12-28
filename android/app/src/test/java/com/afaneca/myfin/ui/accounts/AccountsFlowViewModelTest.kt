@@ -2,6 +2,7 @@ package com.afaneca.myfin.ui.accounts
 
 import com.afaneca.myfin.testing.*
 import com.afaneca.myfin.domain.common.Result
+import com.afaneca.myfin.domain.model.AccountType
 import com.afaneca.myfin.domain.error.DomainError
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,15 +49,55 @@ class AccountsFlowViewModelTest {
         assertFalse(vm.mainState.value.isRefreshing)
     }
 
-    @Test fun searchAndClearDoNotRefetchTheList() = runTest {
-        val gateway = FakeAccounts()
+    @Test fun pagesOncePerRequestRetriesFailuresAndStopsAtCount() = runTest {
+        val gateway = FakeAccounts().apply { items = (1..41).map { account(it) } }
         val vm = gateway.viewModel()
         vm.triggerEvent(Event.Init); runCurrent()
-        vm.triggerEvent(Event.QueryUpdated("query"))
-        assertEquals("query", vm.mainState.value.query)
-        vm.triggerEvent(Event.ClearQueryClicked)
-        assertEquals("", vm.mainState.value.query)
-        assertEquals(1, gateway.loads)
+        assertEquals(20, vm.mainState.value.accounts.size)
+        val pending = CompletableDeferred<Unit>()
+        gateway.loadResponse = { pending.await(); Result.Error(DomainError.Network) }
+        vm.triggerEvent(Event.LoadMore); runCurrent()
+        vm.triggerEvent(Event.LoadMore); runCurrent()
+        assertTrue(vm.mainState.value.isLoadingMore)
+        pending.complete(Unit); runCurrent()
+        assertEquals(20, vm.mainState.value.accounts.size)
+        assertEquals(1, vm.mainState.value.failedPage)
+        gateway.loadResponse = { Result.Success(gateway.items) }
+        vm.triggerEvent(Event.LoadMore); runCurrent()
+        vm.triggerEvent(Event.Retry); runCurrent()
+        assertEquals(40, vm.mainState.value.accounts.size)
+        vm.triggerEvent(Event.LoadMore); runCurrent()
+        vm.triggerEvent(Event.LoadMore); runCurrent()
+        assertEquals(listOf(0, 1, 1, 2), gateway.requestedPages)
+        assertEquals(gateway.items, vm.mainState.value.accounts)
+        assertFalse(vm.mainState.value.hasMore)
+    }
+
+    @Test fun typingCancelsPendingPageAndSearchesAllDescriptionsWithType() = runTest {
+        val target = account(42, "Reserve", AccountType.SAVINGS).copy(description = "Rainy Day")
+        val gateway = FakeAccounts().apply {
+            items = (1..41).map { account(it, "Rainy Day") } + target
+        }
+        val vm = gateway.viewModel()
+        vm.triggerEvent(Event.Init); runCurrent()
+        val pending = CompletableDeferred<Unit>()
+        gateway.loadResponse = { pending.await(); Result.Success(gateway.items) }
+        vm.triggerEvent(Event.LoadMore); runCurrent()
+        gateway.loadResponse = { Result.Success(gateway.items) }
+        vm.triggerEvent(Event.QueryUpdated("r")); runCurrent()
+        vm.triggerEvent(Event.QueryUpdated("  rainy  ")); runCurrent()
+        advanceTimeBy(250)
+        assertEquals(listOf(0, 1), gateway.requestedPages)
+        vm.triggerEvent(Event.TypeFilterUpdated(AccountType.SAVINGS)); runCurrent()
+        pending.complete(Unit); advanceUntilIdle()
+        assertEquals(listOf(target), vm.mainState.value.accounts)
+        assertEquals(listOf(0, 1, 0), gateway.requestedPages)
+        vm.triggerEvent(Event.QueryUpdated("missing")); advanceUntilIdle()
+        assertTrue(vm.mainState.value.accounts.isEmpty())
+        vm.triggerEvent(Event.ClearQueryClicked); runCurrent()
+        assertEquals(listOf(target), vm.mainState.value.accounts)
+        vm.triggerEvent(Event.TypeFilterUpdated(null)); runCurrent()
+        assertEquals(gateway.items.take(20), vm.mainState.value.accounts)
     }
 
     @Test fun blankNameIsRejectedAtTheViewModelBoundary() = runTest {

@@ -1,6 +1,9 @@
 package com.afaneca.myfin.ui.flows
 
+import android.os.Looper
 import androidx.compose.ui.test.*
+import java.time.Duration
+import org.robolectric.Shadows.shadowOf
 import com.afaneca.myfin.testing.*
 import com.afaneca.myfin.ui.accounts.AccountsScreen
 import com.afaneca.myfin.ui.categories.CategoriesScreen
@@ -34,9 +37,11 @@ abstract class CrudFlowUiTest : ComposeFlowTest() {
     @Test fun searchFiltersAndClearRestoresRows() {
         launch()
         search().performTextInput(original)
+        if (kind == "account") compose.runOnIdle { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350)) }
         compose.onNode(hasText(original) and !hasSetTextAction()).assertIsDisplayed()
         compose.onNodeWithText(other).assertDoesNotExist()
         search().performTextReplacement("no matching fixture")
+        if (kind == "account") compose.runOnIdle { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350)) }
         compose.onNode(hasText(original) and !hasSetTextAction()).assertDoesNotExist()
         search().performTextClearance()
         compose.onNodeWithText(other).assertIsDisplayed()
@@ -106,6 +111,20 @@ abstract class CrudFlowUiTest : ComposeFlowTest() {
 
 class AccountsFlowUiTest : CrudFlowUiTest() {
     override val kind = "account"
+    @Test fun scrollingLoadsEachPageAndStopsAtTheLastAccount() {
+        val gateway = FakeAccounts().apply { items = (1..43).map { account(it, "Account $it") } }
+        val vm = own(gateway.viewModel())
+        content { AccountsScreen("EUR", {}, {}, viewModel = vm) }
+        val list = compose.onNode(hasScrollToIndexAction())
+        list.performScrollToIndex(19)
+        compose.waitForIdle()
+        list.performScrollToIndex(39)
+        compose.waitForIdle()
+        list.performScrollToIndex(42)
+        compose.onNodeWithText("Account 43").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf(0, 1, 2), gateway.requestedPages) }
+    }
+
     @Test fun accountTypeFilterCombinesWithSearch() {
         val gateway = FakeAccounts()
         val vm = own(gateway.viewModel())
@@ -114,6 +133,7 @@ class AccountsFlowUiTest : CrudFlowUiTest() {
         compose.onNodeWithText("Savings account").assertIsDisplayed()
         compose.onNodeWithText("Everyday account").assertDoesNotExist()
         compose.onNode(hasSetTextAction()).performTextInput("Everyday")
+        compose.runOnIdle { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350)) }
         compose.onNodeWithText("No accounts match your filters").assertIsDisplayed()
         compose.onNode(hasSetTextAction()).performTextClearance()
         compose.onNode(hasText("All types") and isSelectable()).performScrollTo().performClick()

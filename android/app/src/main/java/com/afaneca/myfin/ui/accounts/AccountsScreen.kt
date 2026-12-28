@@ -61,8 +61,10 @@ fun AccountsScreen(
     }
 
     LaunchedEffect(initialTypeFilter) {
-        viewModel.triggerEvent(AccountsContract.Event.Init)
-        viewModel.triggerEvent(AccountsContract.Event.TypeFilterUpdated(initialTypeFilter))
+        if (!viewModel.mainState.value.isInitialized) {
+            viewModel.triggerEvent(AccountsContract.Event.TypeFilterUpdated(initialTypeFilter))
+            viewModel.triggerEvent(AccountsContract.Event.Init)
+        }
     }
 
     LaunchedEffect(lifecycleOwner) {
@@ -112,6 +114,8 @@ fun AccountsScreen(
             modifier = Modifier
                 .padding(padding)
                 .consumeWindowInsets(padding),
+            onLoadMore = { viewModel.triggerEvent(AccountsContract.Event.LoadMore) },
+            onRetry = { viewModel.triggerEvent(AccountsContract.Event.Retry) },
             onQueryUpdated = {
                 viewModel.triggerEvent(AccountsContract.Event.QueryUpdated(it))
             },
