@@ -206,7 +206,17 @@ fun AccountsContent(
                 },
             )
 
-            Spacer(modifier = Modifier.height(spacing.small))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(spacing.small)
+                    .padding(horizontal = spacing.medium),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (uiState.isRefreshing) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+            }
 
             if (uiState.accounts.isEmpty()) {
                 Box(
@@ -274,14 +284,6 @@ fun AccountsContent(
             Icon(
                 painter = painterResource(R.drawable.add_24),
                 contentDescription = stringResource(R.string.add_account),
-            )
-        }
-
-        if (uiState.isRefreshing) {
-            LinearProgressIndicator(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.TopCenter),
             )
         }
     }
