@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -32,25 +35,29 @@ class AccountsViewModel @Inject constructor(
     private val _effect = EffectMutableSharedFlow<AccountsContract.Effect>()
     override val effect = _effect.asSharedFlow()
 
+    private var request: Job? = null
+    private var nextPage = 0
+
     override fun triggerEvent(event: AccountsContract.Event) {
         when (event) {
             AccountsContract.Event.Init -> init()
-            AccountsContract.Event.Refresh -> refresh()
+            AccountsContract.Event.Refresh -> loadPage(0)
+            AccountsContract.Event.LoadMore -> {
+                val state = mainState.value
+                if (state.hasMore && state.failedPage == null && request?.isActive != true) {
+                    loadPage(nextPage)
+                }
+            }
+            AccountsContract.Event.Retry -> mainState.value.failedPage?.let { loadPage(it) }
             AccountsContract.Event.NavigationIconClicked -> {
                 _effect.tryEmit(AccountsContract.Effect.OpenNavigationDrawer)
             }
             AccountsContract.Event.ToolbarSettingsClicked -> {
                 _effect.tryEmit(AccountsContract.Effect.GoToSettings)
             }
-            is AccountsContract.Event.QueryUpdated -> {
-                _mainState.update { it.copy(query = event.query) }
-            }
-            AccountsContract.Event.ClearQueryClicked -> {
-                _mainState.update { it.copy(query = "") }
-            }
-            is AccountsContract.Event.TypeFilterUpdated -> {
-                _mainState.update { it.copy(selectedType = event.type) }
-            }
+            is AccountsContract.Event.QueryUpdated -> updateFilters(query = event.query)
+            AccountsContract.Event.ClearQueryClicked -> updateFilters(query = "")
+            is AccountsContract.Event.TypeFilterUpdated -> updateFilters(type = event.type)
             AccountsContract.Event.AddAccountClicked -> {
                 _mainState.update { it.copy(editor = AccountsContract.EditorState()) }
             }
@@ -88,47 +95,67 @@ class AccountsViewModel @Inject constructor(
     private fun init() {
         if (mainState.value.isInitialized) return
         _mainState.update { it.copy(isInitialized = true) }
-        loadAccounts(showLoading = true)
+        loadPage(0)
     }
 
-    private fun refresh() {
-        loadAccounts(showLoading = false, showRefreshIndicator = true)
-    }
-
-    private fun loadAccounts(
-        showLoading: Boolean,
-        showRefreshIndicator: Boolean = false,
-    ) = viewModelScope.launch {
-        fetchAccounts(showLoading = showLoading, showRefreshIndicator = showRefreshIndicator)
-    }
-
-    private suspend fun fetchAccounts(
-        showLoading: Boolean,
-        showRefreshIndicator: Boolean,
+    private fun updateFilters(
+        query: String = mainState.value.query,
+        type: AccountType? = mainState.value.selectedType,
     ) {
+        val old = mainState.value
+        _mainState.update { it.copy(query = query, selectedType = type) }
+        if (!old.isInitialized || (old.query.trim() == query.trim() && old.selectedType == type)) return
+        loadPage(0, reset = true, debounce = query.isNotBlank() && old.selectedType == type)
+    }
+
+    private fun loadPage(page: Int, reset: Boolean = false, debounce: Boolean = false) {
+        request?.cancel()
+        val state = mainState.value
+        val append = page > 0
+        val initial = state.accounts.isEmpty() && !reset
         _mainState.update {
             it.copy(
-                isLoading = showLoading,
-                isRefreshing = showRefreshIndicator,
+                accounts = if (reset) emptyList() else it.accounts,
+                isLoading = initial,
+                isRefreshing = !append && !initial,
+                isLoadingMore = append,
+                hasMore = false,
+                failedPage = null,
             )
         }
-        when (val result = getAccountsUseCase(Unit)) {
-            is Result.Error -> {
-                _mainState.update {
-                    it.copy(isLoading = false, isRefreshing = false)
+        request = viewModelScope.launch {
+            if (debounce) delay(300)
+            val result = getAccountsUseCase.page(page, AccountsContract.PAGE_SIZE, state.query, state.selectedType)
+            ensureActive()
+            when (result) {
+                is Result.Error -> {
+                    _mainState.update {
+                        it.copy(isLoading = false, isRefreshing = false, isLoadingMore = false, failedPage = page)
+                    }
+                    _effect.tryEmit(AccountsContract.Effect.ShowGenericError())
                 }
-                _effect.tryEmit(AccountsContract.Effect.ShowGenericError())
-            }
-            is Result.Success -> {
-                _mainState.update {
-                    it.copy(
-                        isLoading = false,
-                        isRefreshing = false,
-                        accounts = result.data,
-                    )
+                is Result.Success -> {
+                    val batch = result.data
+                    nextPage = page + 1
+                    _mainState.update {
+                        val rows = if (append) it.accounts + batch.results else batch.results
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            isLoadingMore = false,
+                            accounts = rows.distinctBy { account -> account.id },
+                            hasMore = batch.results.isNotEmpty() && nextPage * AccountsContract.PAGE_SIZE < batch.count,
+                        )
+                    }
                 }
             }
         }
+    }
+
+    private fun reloadAfterWrite() {
+        loadPage(0)
+        // The shared balance digest must never be calculated from a filtered page.
+        viewModelScope.launch { getAccountsUseCase(Unit) }
     }
 
     private fun updateEditor(transform: (AccountsContract.EditorState) -> AccountsContract.EditorState) {
@@ -183,7 +210,7 @@ class AccountsViewModel @Inject constructor(
                     _effect.tryEmit(AccountsContract.Effect.ShowGenericError())
                 }
                 is Result.Success -> {
-                    fetchAccounts(showLoading = false, showRefreshIndicator = false)
+                    reloadAfterWrite()
                     _mainState.update {
                         it.copy(isSaving = false, editor = null)
                     }
@@ -211,7 +238,7 @@ class AccountsViewModel @Inject constructor(
                             editor = null,
                         )
                     }
-                    fetchAccounts(showLoading = false, showRefreshIndicator = false)
+                    reloadAfterWrite()
                     _effect.tryEmit(AccountsContract.Effect.ShowAccountDeleted)
                 }
             }

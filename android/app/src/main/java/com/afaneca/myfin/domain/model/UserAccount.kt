@@ -2,6 +2,8 @@ package com.afaneca.myfin.domain.model
 
 import java.math.BigDecimal
 
+data class AccountPage(val results: List<UserAccount>, val count: Int)
+
 data class UserAccount(
     val id: Int,
     val name: String,

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
 object AccountsContract {
+    const val PAGE_SIZE = 20
     const val ACTIVE_STATUS = "Ativa"
     const val INACTIVE_STATUS = "Inativa"
 
@@ -22,6 +23,9 @@ object AccountsContract {
         val isInitialized: Boolean = false,
         val isLoading: Boolean = false,
         val isRefreshing: Boolean = false,
+        val isLoadingMore: Boolean = false,
+        val hasMore: Boolean = false,
+        val failedPage: Int? = null,
         val isSaving: Boolean = false,
         val isDeleting: Boolean = false,
         val query: String = "",
@@ -50,6 +54,8 @@ object AccountsContract {
     sealed interface Event {
         data object Init : Event
         data object Refresh : Event
+        data object LoadMore : Event
+        data object Retry : Event
         data object NavigationIconClicked : Event
         data object ToolbarSettingsClicked : Event
         data class QueryUpdated(val query: String) : Event

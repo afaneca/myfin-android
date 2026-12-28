@@ -16,7 +16,7 @@ import com.afaneca.myfin.data.model.CreateBudgetResponseDto
 import com.afaneca.myfin.data.model.SaveAnnualPlanConfigRequestDto
 import com.afaneca.myfin.data.model.FilteredResultsByPageDto
 import com.afaneca.myfin.data.model.TransactionDto
-import com.afaneca.myfin.data.model.AccountListItemDto
+import com.afaneca.myfin.data.model.AccountPageDto
 import com.afaneca.myfin.data.model.CategoryDto
 import com.afaneca.myfin.data.model.EntityDto
 import com.afaneca.myfin.data.model.GoalRequestDto
@@ -116,7 +116,13 @@ interface MyFinApiServices {
 
     /*region Accounts*/
     @GET("accounts/")
-    suspend fun getAccounts(): List<AccountListItemDto>
+    suspend fun getAccountPage(
+        @Query("page") page: Int,
+        @Query("page_size") pageSize: Int,
+        @Query("search") search: String?,
+        @Query("types") type: String?,
+        @Query("search_description") searchDescription: Boolean = true,
+    ): AccountPageDto
 
     @FormUrlEncoded
     @POST("accounts/")

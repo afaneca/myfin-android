@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 
 import androidx.compose.foundation.verticalScroll
@@ -34,6 +35,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -123,6 +126,8 @@ fun AccountsContent(
     uiState: AccountsContract.MainState,
     currency: String,
     modifier: Modifier = Modifier,
+    onLoadMore: () -> Unit,
+    onRetry: () -> Unit,
     onQueryUpdated: (String) -> Unit,
     onClearQueryClicked: () -> Unit,
     onTypeFilterUpdated: (AccountType?) -> Unit,
@@ -131,15 +136,6 @@ fun AccountsContent(
 ) {
     val loadingState = LocalLoadingState.current
     val spacing = LocalSpacing.current
-    val normalizedQuery = uiState.query.trim()
-    val filteredAccounts = uiState.accounts.filter { account ->
-        val matchesType = uiState.selectedType == null || account.type == uiState.selectedType
-        val matchesQuery = normalizedQuery.isBlank() ||
-            account.name.contains(normalizedQuery, ignoreCase = true) ||
-            account.description.orEmpty().contains(normalizedQuery, ignoreCase = true)
-        matchesType && matchesQuery
-    }
-
     LaunchedEffect(uiState.isLoading) {
         loadingState.setLoading(uiState.isLoading)
     }
@@ -212,7 +208,7 @@ fun AccountsContent(
 
             Spacer(modifier = Modifier.height(spacing.small))
 
-            if (filteredAccounts.isEmpty()) {
+            if (uiState.accounts.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -220,13 +216,27 @@ fun AccountsContent(
                         .padding(horizontal = spacing.medium),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = stringResource(R.string.account_no_results),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (uiState.failedPage != null) {
+                        TextButton(onClick = onRetry) { Text(stringResource(R.string.accounts_retry)) }
+                    } else if (!uiState.isLoading && !uiState.isRefreshing) {
+                        Text(
+                            text = stringResource(R.string.account_no_results),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             } else {
+                val listState = rememberLazyListState()
+                if (uiState.hasMore) {
+                    LaunchedEffect(listState, uiState.accounts.size) {
+                        val threshold = (uiState.accounts.size - 4).coerceAtLeast(0)
+                        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+                            .first { it >= threshold }
+                        onLoadMore()
+                    }
+                }
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
@@ -234,15 +244,21 @@ fun AccountsContent(
                     contentPadding = PaddingValues(bottom = spacing.larger3),
                     verticalArrangement = Arrangement.spacedBy(spacing.small),
                 ) {
-                    items(
-                        items = filteredAccounts,
-                        key = { it.id },
-                    ) { account ->
+                    items(uiState.accounts, key = { it.id }) { account ->
                         AccountListItem(
                             account = account,
                             currency = currency,
                             onEditClicked = { onEditAccountClicked(account) },
                         )
+                    }
+                    if (uiState.isLoadingMore) {
+                        item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    } else if (uiState.failedPage != null) {
+                        item {
+                            TextButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.accounts_retry))
+                            }
+                        }
                     }
                 }
             }

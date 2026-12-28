@@ -159,9 +159,9 @@ class RetrofitNetworkDataSource @Inject constructor(
         }
     }
 
-    override suspend fun getAccounts() =
+    override suspend fun getAccountPage(page: Int, pageSize: Int, search: String?, type: String?) =
         safeApiCall(transientDataSource) {
-            apiServices.getAccounts()
+            apiServices.getAccountPage(page, pageSize, search, type)
         }
 
     override suspend fun createAccount(

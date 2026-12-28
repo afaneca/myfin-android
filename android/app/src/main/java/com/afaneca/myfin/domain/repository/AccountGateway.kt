@@ -2,6 +2,7 @@ package com.afaneca.myfin.domain.repository
 
 import com.afaneca.myfin.domain.common.Result
 import com.afaneca.myfin.domain.error.DomainError
+import com.afaneca.myfin.domain.model.AccountPage
 import com.afaneca.myfin.domain.model.AccountType
 import com.afaneca.myfin.domain.model.BalanceDigest
 import com.afaneca.myfin.domain.model.UserAccount
@@ -13,6 +14,13 @@ interface AccountGateway {
     fun observeBalanceDigest() : Flow<BalanceDigest>
 
     suspend fun getAccounts(): Result<List<UserAccount>, DomainError>
+
+    suspend fun getAccountPage(
+        page: Int,
+        pageSize: Int,
+        search: String?,
+        type: AccountType?,
+    ): Result<AccountPage, DomainError>
 
     suspend fun createAccount(
         name: String,
